@@ -140,9 +140,9 @@ android {
         minSdk = 24
         targetSdk = 36
         // Nuvio Plus: goes up by one with every new Nuvio version, so the box always sees a newer
-        // build (x 100 + build number: beta.13.N was 1078NN, 1.2.0-beta.1.N is 1079NN, 1.2.0-beta.4.N is 1080NN, 1.2.0-beta.5.N is 1081NN, 1.2.0-beta.6.N is 1082NN).
-        versionCode = 1082
-        versionName = "1.2.0-beta.6"
+        // build (x 100 + build number: beta.13.N was 1078NN, 1.2.0-beta.1.N is 1079NN, 1.2.0-beta.4.N is 1080NN, 1.2.0-beta.5.N is 1081NN, 1.2.0-beta.6.N is 1082NN, 1.2.0-beta.9.N is 1083NN).
+        versionCode = 1083
+        versionName = "1.2.0-beta.9"
 
         buildConfigField("String", "PARENTAL_GUIDE_API_URL", "\"${localProperties.getProperty("PARENTAL_GUIDE_API_URL", "")}\"")
         buildConfigField("String", "INTRODB_API_URL", "\"${localProperties.getProperty("INTRODB_API_URL", "")}\"")
@@ -557,6 +557,7 @@ dependencies {
     baselineProfile(project(":baselineprofile"))
     implementation(libs.androidx.core.ktx)
     implementation("androidx.core:core-splashscreen:1.0.1")
+    implementation("com.airbnb.android:lottie:6.7.1")
     implementation(libs.androidx.appcompat)
     implementation(libs.androidx.profileinstaller)
     implementation("androidx.recyclerview:recyclerview:1.4.0")
@@ -642,7 +643,7 @@ dependencies {
         "libs/lib-decoder-mpegh-release.aar"
     ))
     add("fullImplementation", files("libs/lib-decoder-iamf-release.aar"))
-    implementation(files("libs/lib-nuvio-engine-android-0.1.7.aar"))
+    implementation(files("libs/lib-nuvio-engine-android-0.1.9.aar"))
     if (useLocalFfmpegDecoder) {
         implementation(project(":ffmpeg-decoder-downmix"))
     } else {
