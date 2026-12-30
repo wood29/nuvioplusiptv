@@ -1,0 +1,4 @@
+# The Nuvio Apple TV release avonioTV Home is built from. To update: new tag + its commit.
+REPO=https://github.com/bobsupra/NuvioTVOS.git
+TAG=tvos-beta-3.6.1
+COMMIT=2c41e4f4781ef5fdf384c87d43df97db43f16098
