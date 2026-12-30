@@ -101,9 +101,22 @@ sub(branding, "    var id: String { rawValue }\n\n    var label: String {\n     
 # The Christmas hat is drawn to fit Nuvio's lettering.
 sub(branding, "        enabled && isChristmas(date)\n", "        false\n")
 
-# Updates come through TestFlight, not from Nuvio's GitHub page.
+# Updates are installed from the MacBook, not from Nuvio's GitHub page.
 sub(APP / "Sources/Core/Updates/ReleaseUpdateService.swift",
     "isEnabled = (defaults.object(forKey: Self.enabledKey) as? Bool) ?? true",
     "isEnabled = false")
+
+# Live TV is why this app exists: on from the start (Nuvio hides it until it is switched on).
+KEY = "SettingsKey.nativeIPTVEnabled"
+APPSTORAGE = f"@AppStorage({KEY}) private var nativeIPTVEnabled = "
+READ, READ_ON = f"ProfileSettings.current.bool(forKey: {KEY})", f"(ProfileSettings.current.object(forKey: {KEY}) as? Bool ?? true)"
+main = APP / "Sources/NuvioTVApp.swift"
+sub(main, APPSTORAGE + "false", APPSTORAGE + "true", 2)
+sub(main, READ, READ_ON, 3)
+sub(main, f"defaults.object(forKey: {KEY}) as? Bool ?? false", f"defaults.object(forKey: {KEY}) as? Bool ?? true")
+sub(main, f"bool({KEY}, false)", f"bool({KEY}, true)")
+sub(APP / "Sources/UI/Settings/SettingsView.swift", APPSTORAGE + "false", APPSTORAGE + "true")
+sub(APP / "Sources/UI/Settings/WhatsNewSettingsView.swift", APPSTORAGE + "false", APPSTORAGE + "true")
+sub(APP / "Sources/UI/Downloads/DownloadsView.swift", READ, READ_ON)
 
 print("avonioTV Home applied")
