@@ -6,4 +6,4 @@ The rest of the app is unchanged; all credit goes to its authors.
 
 - `appletv/UPSTREAM`: the Nuvio release used. Change the tag and commit to update.
 - `appletv/apply.py`: the changes we make.
-- `.github/workflows/appletv.yml`: test build on every push, TestFlight when the commit message says so.
+- The build itself runs on our own Mac, from a private repository.
