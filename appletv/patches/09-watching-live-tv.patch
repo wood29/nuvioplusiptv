@@ -1,0 +1,1812 @@
+diff --git a/tvosApp/NuvioTV/Resources/SettingsSearchIndex.json b/tvosApp/NuvioTV/Resources/SettingsSearchIndex.json
+index 2f8a031..e82cad9 100644
+--- a/tvosApp/NuvioTV/Resources/SettingsSearchIndex.json
++++ b/tvosApp/NuvioTV/Resources/SettingsSearchIndex.json
+@@ -11933,6 +11933,30 @@
+    "valueDefault": false,
+    "valueKey": "nuvio.tv.settings.liveTV.showProgramTimes"
+   },
++  {
++   "category": "Live TV",
++   "groupText": "Guide Layout",
++   "kind": "toggle",
++   "leaf": "livetv",
++   "pages": [],
++   "section": "Guide Layout",
++   "subtitleText": "4K, FHD, HD or SD next to channels you've watched",
++   "titleText": "Quality Badges",
++   "valueDefault": true,
++   "valueKey": "nuvio.tv.settings.liveTV.showQualityBadges"
++  },
++  {
++   "category": "Live TV",
++   "groupText": "Guide Layout",
++   "kind": "toggle",
++   "leaf": "livetv",
++   "pages": [],
++   "section": "Guide Layout",
++   "subtitleText": "Shows how smooth the channel is (25, 30, 50 or 60 FPS) next to the picture size while watching full screen. Handy for live sports.",
++   "titleText": "Frame Rate on the Info Bar",
++   "valueDefault": true,
++   "valueKey": "nuvio.tv.settings.liveTV.showFrameRate"
++  },
+   {
+    "category": "Live TV",
+    "groupText": "Guide Layout",
+@@ -12039,6 +12063,50 @@
+    "valueDefault": false,
+    "valueKey": "nuvio.tv.settings.liveTV.reverseZap"
+   },
++  {
++   "category": "Live TV",
++   "groupText": "Opening & Channel Surfing",
++   "kind": "toggle",
++   "leaf": "livetv",
++   "pages": [],
++   "section": "Opening & Channel Surfing",
++   "subtitleText": "Left while watching shows the channel list over the video. Off: Left goes back to the guide.",
++   "titleText": "Overlay Mode",
++   "valueDefault": true,
++   "valueKey": "nuvio.tv.settings.liveTV.overlayMode"
++  },
++  {
++   "category": "Live TV",
++   "groupText": "Opening & Channel Surfing",
++   "kind": "toggle",
++   "leaf": "livetv",
++   "pages": [],
++   "section": "Opening & Channel Surfing",
++   "subtitleText": "Up and Down show what's on other channels on the info bar without switching. What you're watching keeps playing until you press OK on the one you want. Back keeps you where you are.",
++   "titleText": "Channel Surfing (Browse Before Switching)",
++   "valueDefault": false,
++   "valueKey": "nuvio.tv.settings.liveTV.channelSurf"
++  },
++  {
++   "category": "Live TV",
++   "groupText": "Opening & Channel Surfing",
++   "kind": "choice",
++   "leaf": "livetv",
++   "pages": [],
++   "section": "Opening & Channel Surfing",
++   "subtitleText": "Pressing OK while watching shows a row of channels to jump to: the ones you watched recently (adult channels are never listed), or your favorites",
++   "titleText": "Channel Row in the Info Panel"
++  },
++  {
++   "category": "Live TV",
++   "groupText": "Opening & Channel Surfing",
++   "kind": "choice",
++   "leaf": "livetv",
++   "pages": [],
++   "section": "Opening & Channel Surfing",
++   "subtitleText": "How dark the play bar is. Standard or Darkest makes the text easier to read over bright, busy pictures.",
++   "titleText": "Play Bar Background"
++  },
+   {
+    "category": "Live TV",
+    "groupText": "Opening & Channel Surfing",
+@@ -12051,56 +12119,158 @@
+   },
+   {
+    "category": "Live TV",
+-   "groupText": "On-Screen Clock",
++   "groupText": "Picture, Sound & Clock",
+    "kind": "choice",
+    "leaf": "livetv",
+    "pages": [],
+-   "section": "On-Screen Clock",
++   "section": "Picture, Sound & Clock",
+    "subtitleText": "A clock in the corner while you watch",
+    "titleText": "Show Clock"
+   },
+   {
+    "category": "Live TV",
+-   "groupText": "On-Screen Clock",
++   "groupText": "Picture, Sound & Clock",
+    "kind": "choice",
+    "leaf": "livetv",
+    "pages": [],
+-   "section": "On-Screen Clock",
++   "section": "Picture, Sound & Clock",
+    "subtitleText": "Which corner of the screen",
+    "titleText": "Clock Position"
+   },
+   {
+    "category": "Live TV",
+-   "groupText": "On-Screen Clock",
++   "groupText": "Picture, Sound & Clock",
+    "kind": "choice",
+    "leaf": "livetv",
+    "pages": [],
+-   "section": "On-Screen Clock",
++   "section": "Picture, Sound & Clock",
+    "subtitleText": "How big the time is",
+    "titleText": "Clock Size"
+   },
+   {
+    "category": "Live TV",
+-   "groupText": "On-Screen Clock",
++   "groupText": "Picture, Sound & Clock",
+    "kind": "choice",
+    "leaf": "livetv",
+    "pages": [],
+-   "section": "On-Screen Clock",
++   "section": "Picture, Sound & Clock",
+    "subtitleText": "Lower is more see-through, so it doesn't distract",
+    "titleText": "Clock Opacity"
+   },
+   {
+    "category": "Live TV",
+-   "groupText": "On-Screen Clock",
++   "groupText": "Picture, Sound & Clock",
+    "kind": "toggle",
+    "leaf": "livetv",
+    "pages": [],
+-   "section": "On-Screen Clock",
++   "section": "Picture, Sound & Clock",
+    "subtitleText": "A soft dark box behind the time, so it's easy to read on bright pictures",
+    "titleText": "Clock Background",
+    "valueDefault": true,
+    "valueKey": "nuvio.tv.settings.liveTV.clock.background"
+   },
++  {
++   "category": "Live TV",
++   "groupText": "Picture, Sound & Clock",
++   "kind": "toggle",
++   "leaf": "livetv",
++   "pages": [],
++   "section": "Picture, Sound & Clock",
++   "subtitleText": "Turns captions on when a channel has them. You can still switch them off with the captions button.",
++   "titleText": "Captions On by Default",
++   "valueDefault": false,
++   "valueKey": "nuvio.tv.settings.liveTV.captionsByDefault"
++  },
++  {
++   "category": "Live TV",
++   "groupText": "Picture, Sound & Clock",
++   "kind": "toggle",
++   "leaf": "livetv",
++   "pages": [],
++   "section": "Picture, Sound & Clock",
++   "subtitleText": "Switches the TV to the channel's frame rate (for example 50 Hz for European channels) for smoother motion. Match Content must be on in the Apple TV's own settings.",
++   "titleText": "Match Frame Rate",
++   "valueDefault": true,
++   "valueKey": "nuvio.tv.settings.liveTV.matchFrameRate"
++  },
++  {
++   "category": "Live TV",
++   "groupText": "Picture, Sound & Clock",
++   "kind": "toggle",
++   "leaf": "livetv",
++   "pages": [],
++   "section": "Picture, Sound & Clock",
++   "subtitleText": "Pause a channel and carry on from there, or skip back in it. It is kept on this Apple TV and deleted when you change channel.",
++   "titleText": "Pause and Rewind Live TV",
++   "valueDefault": true,
++   "valueKey": "nuvio.tv.settings.liveTV.timeshift.isOn"
++  },
++  {
++   "category": "Live TV",
++   "groupText": "Picture, Sound & Clock",
++   "kind": "choice",
++   "leaf": "livetv",
++   "pages": [],
++   "section": "Picture, Sound & Clock",
++   "subtitleText": "How far back you can go, as long as there is room on this Apple TV",
++   "titleText": "Keep Up To"
++  },
++  {
++   "category": "Live TV",
++   "groupText": "Picture, Sound & Clock",
++   "kind": "toggle",
++   "leaf": "livetv",
++   "pages": [],
++   "section": "Picture, Sound & Clock",
++   "subtitleText": "Asks Xtream providers for replays in HLS first, so skipping works better. Falls back to TS if the provider doesn't offer it.",
++   "titleText": "Prefer HLS for Catch-Up",
++   "valueDefault": true,
++   "valueKey": "nuvio.tv.settings.liveTV.catchupPreferHls"
++  },
++  {
++   "category": "Live TV",
++   "groupText": "Picture, Sound & Clock",
++   "kind": "choice",
++   "leaf": "livetv",
++   "pages": [],
++   "section": "Picture, Sound & Clock",
++   "subtitleText": "If replays start the show before (or after) the one you picked, move the time asked for by that much. Example: it plays the show an hour earlier, set +1 h.",
++   "titleText": "Catch-Up Time Shift"
++  },
++  {
++   "category": "Live TV",
++   "groupText": "Picture, Sound & Clock",
++   "kind": "choice",
++   "leaf": "livetv",
++   "pages": [],
++   "section": "Picture, Sound & Clock",
++   "subtitleText": "Larger rides out a slow connection or provider; smaller changes channels a little faster. None is the closest to live, but any hiccup shows as a pause.",
++   "titleText": "Buffer Size"
++  },
++  {
++   "category": "Live TV",
++   "groupText": "Picture, Sound & Clock",
++   "kind": "toggle",
++   "leaf": "livetv",
++   "pages": [],
++   "section": "Picture, Sound & Clock",
++   "subtitleText": "Tries the stream again by itself if it drops or freezes",
++   "titleText": "Reconnect Automatically",
++   "valueDefault": true,
++   "valueKey": "nuvio.tv.settings.liveTV.autoReconnect"
++  },
++  {
++   "category": "Live TV",
++   "groupText": "Picture, Sound & Clock",
++   "kind": "toggle",
++   "leaf": "livetv",
++   "pages": [],
++   "section": "Picture, Sound & Clock",
++   "subtitleText": "If a channel won't play, switch to another channel with the same name from another group or playlist",
++   "titleText": "Switch to a Backup Channel",
++   "valueDefault": true,
++   "valueKey": "nuvio.tv.settings.liveTV.autoBackupChannel"
++  },
+   {
+    "category": "Live TV",
+    "groupText": "Guide Listings",
+@@ -12131,16 +12301,6 @@
+    "subtitleText": "Moves all listings earlier or later, for a guide that's out of step with what's playing",
+    "titleText": "Guide Time Shift"
+   },
+-  {
+-   "category": "Live TV",
+-   "groupText": "Catch-Up",
+-   "kind": "choice",
+-   "leaf": "livetv",
+-   "pages": [],
+-   "section": "Catch-Up",
+-   "subtitleText": "If replays start the show before (or after) the one you picked, move the time asked for by that much. Example: it plays the show an hour earlier, set +1 h.",
+-   "titleText": "Catch-Up Time Shift"
+-  },
+   {
+    "category": "Live TV",
+    "groupText": "Recordings",
+diff --git a/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVCatchupURLBuilder.swift b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVCatchupURLBuilder.swift
+index 2d58943..4c0b94b 100644
+--- a/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVCatchupURLBuilder.swift
++++ b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVCatchupURLBuilder.swift
+@@ -174,6 +174,34 @@ enum IPTVCatchupURLBuilder {
+ 
+     // MARK: - Private Builders
+ 
++    /// The same Xtream replay as HLS. nil when it already is, or isn't an Xtream one.
++    static func hlsVariant(of url: URL, catchup: IPTVCatchupInfo, hasCredentials: Bool) -> URL? {
++        guard catchup.mode == .xtream, hasCredentials, url.path.contains("/timeshift/"),
++              var components = URLComponents(url: url, resolvingAgainstBaseURL: false),
++              components.percentEncodedPath.hasSuffix(".ts") else { return nil }
++        components.percentEncodedPath = String(components.percentEncodedPath.dropLast(3)) + ".m3u8"
++        return components.url
++    }
++
++    static func answersAsHLS(_ url: URL, headers: [String: String]) async -> Bool {
++        var request = URLRequest(url: url, timeoutInterval: 5)
++        headers.forEach { request.setValue($0.value, forHTTPHeaderField: $0.key) }
++        // Some providers answer with the endless TS file whatever is asked for, so only the start is read.
++        guard let (bytes, response) = try? await URLSession.shared.bytes(for: request),
++              (response as? HTTPURLResponse).map({ (200..<300).contains($0.statusCode) }) ?? false else { return false }
++        defer { bytes.task.cancel() }
++        var start = Data()
++        do {
++            for try await byte in bytes {
++                start.append(byte)
++                if start.count >= 16 { break }
++            }
++        } catch {
++            return false
++        }
++        return String(decoding: start, as: UTF8.self).contains("#EXTM3U")
++    }
++
+     private static func buildXtreamTimeshiftURL(
+         credentials: IPTVXtreamCredentials,
+         streamID: String,
+diff --git a/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVLivePlaybackBridge.swift b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVLivePlaybackBridge.swift
+index 483b532..84ff614 100644
+--- a/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVLivePlaybackBridge.swift
++++ b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVLivePlaybackBridge.swift
+@@ -31,6 +31,10 @@ final class IPTVLivePlaybackBridge: ObservableObject {
+     @Published private(set) var currentBackupIndex: Int = 0
+     @Published private(set) var currentAddonAttempt: Int = 0
+ 
++    /// Favorites and recently watched channels, also those outside `channels`.
++    private var rowChannels: [String: IPTVBaseChannel] = [:]
++    /// Every channel, for one by the same name when this one doesn't play.
++    private var allChannels: () -> [IPTVBaseChannel] = { [] }
+     private var pendingZapChannelID: String?
+     /// The last failover found nothing: the player shows its error and asks again only on Retry.
+     private var failoverExhausted = false
+@@ -42,13 +46,39 @@ final class IPTVLivePlaybackBridge: ObservableObject {
+ 
+     var currentChannel: IPTVBaseChannel? {
+         guard let currentChannelID else { return nil }
+-        return channels.first(where: { $0.id == currentChannelID })
++        return channels.first(where: { $0.id == currentChannelID }) ?? rowChannels[currentChannelID]
+     }
+ 
++    /// The channels to jump to under the player's buttons.
++    func panelRow(_ row: LiveTVOptions.PanelRow, limit: Int = 12) -> [IPTVBaseChannel] {
++        let ids: [String]
++        switch row {
++        case .off: return []
++        case .recent: ids = recentChannelIDs
++        case .favorites: ids = channels.map(\.id).filter(favoriteChannelIDs.contains) + favoriteChannelIDs.subtracting(channels.map(\.id)).sorted()
++        }
++        let known = Dictionary(channels.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first }).merging(rowChannels) { first, _ in first }
++        return Array(
++            ids.lazy.filter { $0 != self.currentChannelID }.compactMap { known[$0] }
++                .filter { row == .favorites || !LiveTVLock.isAdult($0.group) }.prefix(limit)
++        )
++    }
++
++    /// The channel watched before this one.
++    var previousChannel: IPTVBaseChannel? {
++        guard let id = recentChannelIDs.first(where: { $0 != currentChannelID }) else { return nil }
++        return channels.first { $0.id == id } ?? rowChannels[id]
++    }
++
++    /// Looking at other channels ended without picking one.
++    func cancelPendingZap() { pendingZapChannelID = nil }
++
+     func configure(
+         channels: [IPTVBaseChannel],
+         favoriteChannelIDs: Set<String>,
+         recentChannelIDs: [String],
++        rowChannels: [IPTVBaseChannel] = [],
++        allChannels: @escaping () -> [IPTVBaseChannel] = { [] },
+         currentChannelID: String,
+         guideProvider: @escaping (IPTVBaseChannel) -> [IPTVProgramme],
+         resolveStream: @escaping StreamResolver,
+@@ -57,6 +87,8 @@ final class IPTVLivePlaybackBridge: ObservableObject {
+         self.channels = channels
+         self.favoriteChannelIDs = favoriteChannelIDs
+         self.recentChannelIDs = recentChannelIDs
++        self.allChannels = allChannels
++        self.rowChannels = Dictionary(rowChannels.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+         self.currentChannelID = currentChannelID
+         self.currentBackupIndex = 0
+         self.currentAddonAttempt = 0
+@@ -84,6 +116,8 @@ final class IPTVLivePlaybackBridge: ObservableObject {
+         channels = []
+         favoriteChannelIDs = []
+         recentChannelIDs = []
++        rowChannels = [:]
++        allChannels = { [] }
+         currentChannelID = nil
+         currentBackupIndex = 0
+         currentAddonAttempt = 0
+@@ -188,8 +222,9 @@ final class IPTVLivePlaybackBridge: ObservableObject {
+             }
+         }
+ 
++        let usesBackups = LiveTVOptions.current.backupChannel
+         // Build candidate backup indices wrapping through backups (1...backups.count) and 0 (primary).
+-        let totalOptions = 1 + channel.backups.count
++        let totalOptions = usesBackups ? 1 + channel.backups.count : 1
+         for offset in 1..<totalOptions {
+             let candidateIndex = (currentBackupIndex + offset) % totalOptions
+             let scheme = activeTargetURL(for: channel, backupIndex: candidateIndex)?.scheme?.lowercased()
+@@ -203,6 +238,21 @@ final class IPTVLivePlaybackBridge: ObservableObject {
+                 }
+             }
+         }
++        // Then a channel by the same name from another group or playlist. The channel stays the picked
++        // one, so the next try starts from it again.
++        if usesBackups, !failedURLs.isEmpty {
++            let everything = allChannels()
++            let others = await Self.sameName(as: channel, in: everything.isEmpty ? channels : everything)
++            for other in others {
++                if let resolved = try? await resolveStream(other, 0, 0), !failedURLs.contains(resolved.url.absoluteString) {
++                    return IPTVResolvedLiveStream(
++                        url: resolved.url, headers: resolved.headers, channel: channel, backupIndex: currentBackupIndex,
++                        addonAttempt: currentAddonAttempt, backupLabel: other.name,
++                        programmes: resolved.programmes.isEmpty ? programmes(for: channel) : resolved.programmes
++                    )
++                }
++            }
++        }
+         // Nothing else is left. The player excludes nothing when the current target deserves one
+         // more request (a new portal link, a second connection), and its URL after that.
+         if failedURLs.isEmpty,
+@@ -213,6 +263,17 @@ final class IPTVLivePlaybackBridge: ObservableObject {
+         return nil
+     }
+ 
++    /// Up to three; run away from the main thread, because a playlist can have tens of thousands.
++    nonisolated static func sameName(as channel: IPTVBaseChannel, in channels: [IPTVBaseChannel]) async -> [IPTVBaseChannel] {
++        await Task.detached(priority: .userInitiated) {
++            let name = IPTVChannelNameNormalizer.canonicalKey(for: channel.name)
++            guard !name.isEmpty else { return [] }
++            return Array(channels.lazy.filter {
++                $0.id != channel.id && !LiveTVLock.isAdult($0.group) && IPTVChannelNameNormalizer.canonicalKey(for: $0.name) == name
++            }.prefix(3))
++        }.value
++    }
++
+     private func activeTargetURL(for channel: IPTVBaseChannel, backupIndex: Int) -> URL? {
+         if backupIndex == 0 {
+             return channel.streamURL
+diff --git a/tvosApp/NuvioTV/Sources/Core/IPTV/LiveTVOptions.swift b/tvosApp/NuvioTV/Sources/Core/IPTV/LiveTVOptions.swift
+index 6177c48..8ed8cec 100644
+--- a/tvosApp/NuvioTV/Sources/Core/IPTV/LiveTVOptions.swift
++++ b/tvosApp/NuvioTV/Sources/Core/IPTV/LiveTVOptions.swift
+@@ -77,7 +77,35 @@ struct LiveTVOptions: Equatable, Sendable {
+         }
+     }
+ 
++    /// The row of channels under the player's buttons.
++    enum PanelRow: String, CaseIterable, Sendable {
++        case recent = "Recently Watched"
++        case favorites = "Favorites"
++        case off = "Off"
++    }
++
++    /// How dark the picture gets behind the player's buttons, or the guide's panel.
++    enum Darkness: String, CaseIterable, Sendable {
++        case lightest = "Lightest"
++        case standard = "Standard"
++        case darkest = "Darkest"
++    }
++
+     private static let prefix = "nuvio.tv.settings.liveTV."
++    static let pausesLiveKey = prefix + "timeshift.isOn"
++    static let rewindMinutesKey = prefix + "timeshift.minutes"
++    static let hlsCatchupKey = prefix + "catchupPreferHls"
++    static let bufferSizeKey = prefix + "bufferSize"
++    static let autoReconnectKey = prefix + "autoReconnect"
++    static let backupChannelKey = prefix + "autoBackupChannel"
++    static let captionsKey = prefix + "captionsByDefault"
++    static let matchFrameRateKey = prefix + "matchFrameRate"
++    static let panelRowKey = prefix + "panelRow"
++    static let playBarDarknessKey = prefix + "panelBackground"
++    static let channelSurfKey = prefix + "channelSurf"
++    static let overlayModeKey = prefix + "overlayMode"
++    static let qualityBadgesKey = prefix + "showQualityBadges"
++    static let frameRateKey = prefix + "showFrameRate"
+     static let infoSummaryKey = prefix + "info.summary"
+     static let postersKey = prefix + "showPosters"
+     static let episodesKey = prefix + "showEpisodeNumbers"
+@@ -145,7 +173,9 @@ struct LiveTVOptions: Equatable, Sendable {
+         recordEarlyKey, recordLateKey, homeRowSourceKey, homeRowTitleKey, homeRowOrderKey, homeRowCountKey,
+         homeRowHideEmptyKey, lockAdultKey, hideScoresKey, onlyMyGamesKey,
+         infoSummaryKey, postersKey, episodesKey, nameRemovalsKey, playlistHoursKey, guideHoursKey, daysAheadKey, pastHoursKey,
+-        clockModeKey, clockPositionKey, clockSizeKey, clockOpacityKey, clockBackgroundKey, LiveTVOwnGroups.key
++        clockModeKey, clockPositionKey, clockSizeKey, clockOpacityKey, clockBackgroundKey, LiveTVOwnGroups.key,
++        pausesLiveKey, rewindMinutesKey, hlsCatchupKey, bufferSizeKey, autoReconnectKey, backupChannelKey, captionsKey, matchFrameRateKey,
++        panelRowKey, playBarDarknessKey, channelSurfKey, overlayModeKey, qualityBadgesKey, frameRateKey
+     ]
+ 
+     var guideSize = GuideSize.standard
+@@ -193,7 +223,7 @@ struct LiveTVOptions: Equatable, Sendable {
+     /// 0: only when asked for.
+     var playlistHours = 48
+     var guideHours = 24
+-    var daysAhead = 2
++    var daysAhead = 3
+     var pastHours = 6
+     var clockMode = ClockMode.controls
+     var clockPosition = ClockPosition.topRight
+@@ -201,6 +231,20 @@ struct LiveTVOptions: Equatable, Sendable {
+     var clockOpacity = 70
+     var clockBackground = true
+     var updateRequestedAt = Date.distantPast
++    var pausesLive = true
++    var rewindMinutes = 10
++    var hlsCatchup = true
++    var bufferSize = BufferSize.normal
++    var autoReconnect = true
++    var backupChannel = true
++    var captions = false
++    var matchFrameRate = true
++    var panelRow = PanelRow.recent
++    var playBarDarkness = Darkness.standard
++    var channelSurf = false
++    var overlayMode = true
++    var qualityBadges = true
++    var showFrameRate = true
+ 
+     var playlistLifetime: TimeInterval { playlistHours == 0 ? .infinity : TimeInterval(playlistHours) * 3_600 }
+     var guideLifetime: TimeInterval { guideHours == 0 ? .infinity : TimeInterval(guideHours) * 3_600 }
+@@ -273,13 +317,27 @@ struct LiveTVOptions: Equatable, Sendable {
+         options.nameRemovals = defaults.string(forKey: nameRemovalsKey) ?? ""
+         options.playlistHours = min(max(number(playlistHoursKey, 48), 0), 168)
+         options.guideHours = min(max(number(guideHoursKey, 24), 0), 168)
+-        options.daysAhead = min(max(number(daysAheadKey, 2), 1), 7)
++        options.daysAhead = min(max(number(daysAheadKey, 3), 1), 7)
+         options.pastHours = min(max(number(pastHoursKey, 6), 6), 72)
+         options.clockMode = defaults.string(forKey: clockModeKey).flatMap(ClockMode.init(rawValue:)) ?? .controls
+         options.clockPosition = defaults.string(forKey: clockPositionKey).flatMap(ClockPosition.init(rawValue:)) ?? .topRight
+         options.clockSize = defaults.string(forKey: clockSizeKey).flatMap(ClockSize.init(rawValue:)) ?? .medium
+         options.clockOpacity = min(max(number(clockOpacityKey, 70), 10), 100)
+         options.clockBackground = bool(clockBackgroundKey, true)
++        options.pausesLive = bool(pausesLiveKey, true)
++        options.rewindMinutes = min(max(number(rewindMinutesKey, 10), 5), 60)
++        options.hlsCatchup = bool(hlsCatchupKey, true)
++        options.bufferSize = defaults.string(forKey: bufferSizeKey).flatMap(BufferSize.init(rawValue:)) ?? .normal
++        options.autoReconnect = bool(autoReconnectKey, true)
++        options.backupChannel = bool(backupChannelKey, true)
++        options.captions = bool(captionsKey, false)
++        options.matchFrameRate = bool(matchFrameRateKey, true)
++        options.panelRow = defaults.string(forKey: panelRowKey).flatMap(PanelRow.init(rawValue:)) ?? .recent
++        options.playBarDarkness = defaults.string(forKey: playBarDarknessKey).flatMap(Darkness.init(rawValue:)) ?? .standard
++        options.channelSurf = bool(channelSurfKey, false)
++        options.overlayMode = bool(overlayModeKey, true)
++        options.qualityBadges = bool(qualityBadgesKey, true)
++        options.showFrameRate = bool(frameRateKey, true)
+         options.updateRequestedAt = defaults.object(forKey: updateRequestedKey) as? Date ?? .distantPast
+         return options
+     }
+diff --git a/tvosApp/NuvioTV/Sources/Core/IPTV/LiveTVPlayback.swift b/tvosApp/NuvioTV/Sources/Core/IPTV/LiveTVPlayback.swift
+new file mode 100644
+index 0000000..2c27f8c
+--- /dev/null
++++ b/tvosApp/NuvioTV/Sources/Core/IPTV/LiveTVPlayback.swift
+@@ -0,0 +1,143 @@
++import AetherEngine
++import Foundation
++
++extension LiveTVOptions {
++    /// Android's name and usual value: Normal. Larger waits longer before a channel starts.
++    enum BufferSize: String, CaseIterable, Sendable {
++        case none = "None"
++        case small = "Small"
++        case normal = "Normal"
++        case large = "Large"
++        case extraLarge = "Extra Large"
++
++        /// Seconds of the channel held back behind the broadcast.
++        var cushion: Double? {
++            switch self {
++            case .none: return nil
++            case .small: return 1.5
++            case .normal: return 3
++            case .large: return 6
++            case .extraLarge: return 10
++            }
++        }
++
++        /// Seconds that must be there before a channel that ran dry goes on.
++        var resume: Double {
++            switch self {
++            case .none: return 0.75
++            case .small: return 1.25
++            case .normal: return 2.5
++            case .large, .extraLarge: return 3
++            }
++        }
++    }
++
++    /// How much of a channel can be kept. The player gives a channel at most 2 GB, which is about an hour.
++    static let rewindLengths = [10, 15, 30, 60]
++
++    static func rewindLabel(_ minutes: Int) -> String {
++        let megabytes = minutes * 35
++        let size = megabytes >= 1_000 ? String(format: "%.1f GB", locale: Locale(identifier: "en_US_POSIX"), Double(megabytes) / 1_024) : "\(megabytes) MB"
++        return "\(minutes) min · about \(size)"
++    }
++
++    /// nil: the channel can't be paused and carried on.
++    var rewindWindow: Double? { pausesLive ? Double(rewindMinutes * 60) : nil }
++
++    /// What the settings change about how a live channel is opened.
++    func apply(to options: inout LoadOptions) {
++        options.dvrWindowSeconds = rewindWindow
++        options.liveEdgeCushionSeconds = bufferSize.cushion
++        options.liveRebufferResumeSeconds = bufferSize.resume
++    }
++}
++
++/// Where a live channel stands between the oldest moment kept and the broadcast.
++struct LiveRewindPosition: Equatable {
++    /// From this many seconds behind the broadcast it counts as behind.
++    static let behindThreshold = 12.0
++
++    let range: ClosedRange<Double>
++    let current: Double
++    let behind: Double
++
++    var isBehind: Bool { behind >= Self.behindThreshold }
++    /// Seconds one can go back from here.
++    var available: Double { max(0, current - range.lowerBound) }
++
++    /// The place `seconds` away. nil: that is past the broadcast, so go to it.
++    func target(_ seconds: Double, from start: Double? = nil) -> Double? {
++        let wanted = (start ?? current) + seconds
++        guard wanted < range.upperBound - 3 else { return nil }
++        // Not the very first moment: it is dropped while the seek is on its way.
++        return max(wanted, min(range.lowerBound + 2, range.upperBound))
++    }
++}
++
++@MainActor
++extension AetherPlaybackController {
++    /// nil: this channel has nothing to go back to.
++    var liveRewindPosition: LiveRewindPosition? {
++        guard engine.isLive, let range = engine.seekableLiveRange,
++              range.lowerBound.isFinite, range.upperBound.isFinite else { return nil }
++        let behind = engine.behindLiveSeconds
++        return LiveRewindPosition(range: range, current: engine.clock.currentTime, behind: behind.isFinite ? max(0, behind) : 0)
++    }
++
++    var liveFrameRate: Double? { engine.sourceVideoFrameRate }
++
++    func goToLive() {
++        Task { @MainActor [weak self] in
++            guard let self else { return }
++            await self.engine.seekToLiveEdge()
++            self.playPlayback()
++        }
++    }
++}
++
++/// The picture quality seen on each channel the last time it played, for the small 4K, FHD, HD and SD
++/// signs. Belongs to this Apple TV, so it isn't synced.
++@MainActor
++final class LiveTVQuality {
++    static let shared = LiveTVQuality()
++    private static let key = "nuvio.tv.liveTV.channelQuality"
++    private static let limit = 3_000
++
++    private var loadedProfile: String?
++    private var byChannel: [String: String] = [:]
++
++    private init() {}
++
++    nonisolated static func label(width: Int, height: Int) -> String? {
++        guard width > 0, height > 0 else { return nil }
++        if width >= 3_000 || height >= 2_000 { return "4K" }
++        if width >= 1_800 || height >= 1_000 { return "FHD" }
++        if width >= 1_200 || height >= 700 { return "HD" }
++        return "SD"
++    }
++
++    /// "50 FPS": 49.97 counts as 50.
++    nonisolated static func frameRateLabel(_ rate: Double?) -> String? {
++        guard let rate, rate.isFinite, rate > 5, rate < 130 else { return nil }
++        return "\(Int(rate.rounded())) FPS"
++    }
++
++    private func load() {
++        let profile = ProfileSettings.activeProfileID ?? ""
++        guard loadedProfile != profile else { return }
++        loadedProfile = profile
++        byChannel = ProfileSettings.current.dictionary(forKey: Self.key) as? [String: String] ?? [:]
++    }
++
++    subscript(channelID: String) -> String? {
++        load()
++        return byChannel[channelID]
++    }
++
++    func note(channelID: String, width: Int, height: Int) {
++        guard let label = Self.label(width: width, height: height), self[channelID] != label else { return }
++        if byChannel.count >= Self.limit { byChannel = [:] }
++        byChannel[channelID] = label
++        ProfileSettings.current.set(byChannel, forKey: Self.key)
++    }
++}
+diff --git a/tvosApp/NuvioTV/Sources/Core/Player/AetherPlaybackController.swift b/tvosApp/NuvioTV/Sources/Core/Player/AetherPlaybackController.swift
+index 739bf4f..43032c8 100644
+--- a/tvosApp/NuvioTV/Sources/Core/Player/AetherPlaybackController.swift
++++ b/tvosApp/NuvioTV/Sources/Core/Player/AetherPlaybackController.swift
+@@ -6398,7 +6398,7 @@ final class AetherPlaybackController: UIViewController, PlaybackEngineControllin
+         let matchContent = Self.resolvedMatchContentEnabled(
+             systemMatchContent: systemMatchContentEnabled(),
+             fallback: true
+-        )
++        ) && (!request.isLiveStream || LiveTVOptions.current.matchFrameRate)
+ 
+         // Supported HDR formats do not establish the display's current output mode.
+         // Use current EDR headroom as the positive HDR signal for this load.
+@@ -6586,6 +6586,7 @@ final class AetherPlaybackController: UIViewController, PlaybackEngineControllin
+             nativeVideoFrameRecovery: isLive
+         )
+         builtOptions.lineArt = lineArtSettings
++        if isLive { LiveTVOptions.current.apply(to: &builtOptions) }
+         // Preserve native DD+ Atmos instead of silently dropping it for SDR upscaling when
+         // Spatial Audio isn't decoding E-AC-3 JOC to a bed (UpscaleRouteDecision.costsAtmos).
+         builtOptions.upscaleYieldsToAtmos = true
+diff --git a/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVLiveView.swift b/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVLiveView.swift
+index 6f83b0a..e185bad 100644
+--- a/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVLiveView.swift
++++ b/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVLiveView.swift
+@@ -3684,11 +3684,10 @@ struct IPTVLiveView: View {
+         guard let streamURL = channel.streamURL,
+               let catchup = channel.catchupInfo else { return }
+ 
++        let shifted = LiveTVOptions.shifted(programme, minutes: liveOptions.catchupShiftMinutes)
++        let credentials = xtreamCredentials(for: channel)
+         guard let builtURL = IPTVCatchupURLBuilder.buildURL(
+-            channelStreamURL: streamURL,
+-            catchup: catchup,
+-            programme: LiveTVOptions.shifted(programme, minutes: liveOptions.catchupShiftMinutes),
+-            xtreamCredentials: xtreamCredentials(for: channel)
++            channelStreamURL: streamURL, catchup: catchup, programme: shifted, xtreamCredentials: credentials
+         ) else {
+             errorMessage = L10n.string("iptv_catchup_unavailable", fallback: "Catch-up replay is unavailable for this program.")
+             return
+@@ -3696,13 +3695,26 @@ struct IPTVLiveView: View {
+ 
+         let resolvedURL = resolvedLiveStreamURL(builtURL, sourceID: channel.sourceID)
+         let headers = playbackHeaders(for: channel.sourceID)
++        guard liveOptions.hlsCatchup,
++              let hlsURL = IPTVCatchupURLBuilder.hlsVariant(of: resolvedURL, catchup: catchup, hasCredentials: credentials != nil) else {
++            startCatchup(resolvedURL, channel: channel, programme: programme, headers: headers)
++            return
++        }
++        // Not every provider keeps its replays as HLS, so ask first.
++        Task { @MainActor in
++            let answers = await IPTVCatchupURLBuilder.answersAsHLS(hlsURL, headers: headers)
++            startCatchup(answers ? hlsURL : resolvedURL, channel: channel, programme: programme, headers: headers)
++        }
++    }
++
++    private func startCatchup(_ url: URL, channel: IPTVBaseChannel, programme: IPTVProgramme, headers: [String: String]) {
+         stopInlinePreview(releaseAetherEngine: true)
+         inlinePreviewChannelID = nil
+         IPTVLivePreviewHandoffStore.shared.discard()
+         IPTVLivePlaybackBridge.shared.clear()
+         externalFullscreenReturnChannelID = nil
+ 
+-        onPlay(resolvedURL, catchupMeta(channel: channel, programme: programme), headers, [])
++        onPlay(url, catchupMeta(channel: channel, programme: programme), headers, [])
+     }
+ 
+     private func play(
+@@ -3752,6 +3764,8 @@ struct IPTVLiveView: View {
+             channels: orderedChannels,
+             favoriteChannelIDs: favIDs,
+             recentChannelIDs: recIDs,
++            rowChannels: preparedLineup.baseChannels.filter { favIDs.contains($0.id) || recIDs.contains($0.id) },
++            allChannels: { [channels = preparedLineup.baseChannels] in channels },
+             currentChannelID: currentChannelID,
+             guideProvider: { channel in
+                 programmes(for: channel)
+@@ -7871,6 +7885,8 @@ private final class IPTVInlineAetherPreviewController {
+             nativeVideoFrameRecovery: true
+         )
+         options.deinterlaceDecomb = AetherPlaybackController.isProgressiveDeinterlacingEnabled()
++        // Full screen takes this picture over as it is, so it already keeps what was shown.
++        LiveTVOptions.current.apply(to: &options)
+ 
+         loadTask = Task { @MainActor [weak self] in
+             guard let self, !Task.isCancelled, self.generation == gen else { return }
+@@ -7896,6 +7912,7 @@ private final class IPTVInlineAetherPreviewController {
+         let width = Int(engine.sourceVideoWidth > 0 ? engine.sourceVideoWidth : probe?.videoWidth ?? 0)
+         let height = Int(engine.sourceVideoHeight > 0 ? engine.sourceVideoHeight : probe?.videoHeight ?? 0)
+         let resolution = (width > 0 && height > 0) ? "\(width)x\(height)" : nil
++        if let activeChannelID { LiveTVQuality.shared.note(channelID: activeChannelID, width: width, height: height) }
+         let telemetry = engine.liveTelemetry
+         PlaybackDiagnosticsSnapshotStore.shared.updateSession(
+             PlaybackDiagnosticSessionSnapshot(
+diff --git a/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVOneScreenView.swift b/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVOneScreenView.swift
+index 6b93acf..85be783 100644
+--- a/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVOneScreenView.swift
++++ b/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVOneScreenView.swift
+@@ -235,6 +235,14 @@ struct IPTVOneScreenView<Picture: View>: View {
+                             .foregroundColor(.white.opacity(0.78))
+                             .lineLimit(1)
+                     }
++                    if options.qualityBadges, let quality = LiveTVQuality.shared[shown.channel.id] {
++                        Text(quality)
++                            .font(.system(size: 15, weight: .bold))
++                            .foregroundColor(.white.opacity(0.7))
++                            .padding(.horizontal, 6)
++                            .padding(.vertical, 2)
++                            .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(Color.white.opacity(0.35), lineWidth: 1))
++                    }
+                 }
+                 if options.infoTitle {
+                     Text(programme?.title ?? L10n.string("avonio_guide_no_info", fallback: "No programme information"))
+@@ -986,6 +994,14 @@ private struct IPTVOneScreenRow: View, Equatable {
+                     .minimumScaleFactor(0.7)
+             }
+             Spacer(minLength: 0)
++            if options.qualityBadges, let quality = LiveTVQuality.shared[channel.id] {
++                Text(quality)
++                    .font(.system(size: 12, weight: .bold))
++                    .foregroundColor(.white.opacity(0.7))
++                    .padding(.horizontal, 6)
++                    .padding(.vertical, 2)
++                    .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(Color.white.opacity(0.35), lineWidth: 1))
++            }
+             if isFavorite {
+                 Image(systemName: "heart.fill").font(.system(size: 14)).foregroundColor(IPTVOneScreenColor.live)
+             }
+diff --git a/tvosApp/NuvioTV/Sources/UI/IPTV/LiveTVClock.swift b/tvosApp/NuvioTV/Sources/UI/IPTV/LiveTVClock.swift
+index 882b52d..7b391dd 100644
+--- a/tvosApp/NuvioTV/Sources/UI/IPTV/LiveTVClock.swift
++++ b/tvosApp/NuvioTV/Sources/UI/IPTV/LiveTVClock.swift
+@@ -1,6 +1,6 @@
+ import SwiftUI
+ 
+-/// The time in a corner while Live TV plays, as set under Settings → Live TV → On-Screen Clock.
++/// The time in a corner while Live TV plays, as set under Settings → Live TV → Picture, Sound & Clock.
+ struct LiveTVClock: View {
+     let areControlsVisible: Bool
+     @State private var options = LiveTVOptions.standard
+diff --git a/tvosApp/NuvioTV/Sources/UI/IPTV/PlayerLiveZapBanner.swift b/tvosApp/NuvioTV/Sources/UI/IPTV/PlayerLiveZapBanner.swift
+index 1e3f383..eb4e102 100644
+--- a/tvosApp/NuvioTV/Sources/UI/IPTV/PlayerLiveZapBanner.swift
++++ b/tvosApp/NuvioTV/Sources/UI/IPTV/PlayerLiveZapBanner.swift
+@@ -6,10 +6,13 @@ struct PlayerLiveZapBanner: View {
+     let channel: IPTVBaseChannel
+     let badgeText: String?
+     let programmes: [IPTVProgramme]
++    /// "FHD · 50 FPS"
++    var pictureLabel = ""
++    @ObservedObject var clock: PlaybackClock
+ 
+     @State private var game: IPTVSportsEvent?
+ 
+-    private var now: Date { Date() }
++    private var now: Date { Date().addingTimeInterval(-clock.liveBehind) }
+ 
+     private var currentProgramme: IPTVProgramme? {
+         IPTVChannelGuideLookup.currentProgramme(in: programmes, at: now)
+@@ -53,6 +56,21 @@ struct PlayerLiveZapBanner: View {
+                                 .padding(.vertical, 4)
+                                 .background(Capsule().fill(Color.white.opacity(0.14)))
+                         }
++
++                        if !pictureLabel.isEmpty {
++                            Text(pictureLabel)
++                                .font(.system(size: 14, weight: .bold))
++                                .foregroundStyle(.white.opacity(0.85))
++                                .padding(.horizontal, 10)
++                                .padding(.vertical, 4)
++                                .overlay(Capsule().strokeBorder(Color.white.opacity(0.35), lineWidth: 1))
++                        }
++
++                        if clock.liveBehind > 0 {
++                            Text("\(PlayerTime.formatted(time: clock.liveBehind)) behind live")
++                                .font(.system(size: 14, weight: .bold).monospacedDigit())
++                                .foregroundStyle(.white.opacity(0.85))
++                        }
+                     }
+ 
+                     if let current = currentProgramme {
+diff --git a/tvosApp/NuvioTV/Sources/UI/Player/PlayerControls.swift b/tvosApp/NuvioTV/Sources/UI/Player/PlayerControls.swift
+index 79df099..c58741c 100644
+--- a/tvosApp/NuvioTV/Sources/UI/Player/PlayerControls.swift
++++ b/tvosApp/NuvioTV/Sources/UI/Player/PlayerControls.swift
+@@ -4,6 +4,12 @@ import AVKit
+ import CoreGraphics
+ 
+ enum PlayerControlFocus: Hashable {
++    case livePlayPause
++    case liveBack
++    case liveForward
++    case goLive
++    /// A channel in the row under the buttons, by its id.
++    case liveRowChannel(String)
+     case liveMultiview
+     case livePrevChannel
+     case liveNextChannel
+@@ -88,6 +94,7 @@ struct PlayerControls: View {
+     @State private var presetNameToSave = ""
+     @State private var renamingPresetID: String?
+     @State private var activeQuickMenu: PlayerQuickMenu?
++    @State private var liveRow: [IPTVBaseChannel] = []
+     @State private var quickMenuPage: PlayerQuickMenuPage = .root
+     @State private var quickMenuReturnFocusID: String?
+     @State private var quickMenuPresentationID = UUID()
+@@ -182,6 +189,10 @@ struct PlayerControls: View {
+             }
+         }
+         .onExitCommand(perform: handleExit)
++        .onChange(of: viewModel.showControls, initial: true) { _, isVisible in
++            if isVisible { reloadLiveRow() }
++        }
++        .onChange(of: viewModel.title) { _, _ in reloadLiveRow() }
+         .onChange(of: requestedFocus) { _, target in
+             guard let target,
+                   viewModel.showControls,
+@@ -445,6 +456,11 @@ struct PlayerControls: View {
+             if let activeQuickMenu, !order.contains(activeQuickMenu.focusKey) {
+                 closeQuickMenu(restoreFocus: false)
+             }
++            // Go Live and Forward leave once the picture is back at the live moment.
++            if focusedControl == .goLive || focusedControl == .liveForward,
++               !order.contains(.goLive) {
++                DispatchQueue.main.async { focusedControl = .livePlayPause }
++            }
+         }
+         .onDisappear {
+             closeQuickMenu(restoreFocus: false)
+@@ -1425,9 +1441,13 @@ struct PlayerControls: View {
+ 
+     /// Left-to-right order of currently visible transport buttons.
+     private var transportFocusOrder: [PlayerControlFocus] {
+-        let liveButtons: [PlayerControlFocus] = viewModel.canShowLiveChannelsPanel
+-            ? [.liveMultiview, .livePrevChannel, .liveNextChannel, .liveChannels]
++        let watching: [PlayerControlFocus] = viewModel.isLiveStream && didReportPlaybackStarted
++            ? [.livePlayPause] + (viewModel.canRewindLive ? [.liveBack] : [])
++                + (viewModel.canRewindLive && viewModel.isBehindLive ? [.liveForward, .goLive] : [])
+             : []
++        let liveButtons: [PlayerControlFocus] = watching + (viewModel.canShowLiveChannelsPanel
++            ? [.liveMultiview, .livePrevChannel, .liveNextChannel, .liveChannels]
++            : [])
+         return liveButtons + availableTransportButtons.map(\.focusKey) + [.settings]
+     }
+ 
+@@ -1452,6 +1472,13 @@ struct PlayerControls: View {
+         }
+     }
+ 
++    private func reloadLiveRow() {
++        let row = viewModel.canShowLiveChannelsPanel
++            ? IPTVLivePlaybackBridge.shared.panelRow(LiveTVOptions.current.panelRow)
++            : []
++        if row.map(\.id) != liveRow.map(\.id) { liveRow = row }
++    }
++
+     private func reloadPlayerButtonOrder() {
+         let order = TVPlayerButtonOrder.currentOrder()
+         guard playerButtonOrder != order else { return }
+@@ -1520,6 +1547,25 @@ struct PlayerControls: View {
+         if viewModel.moveSuppressed { return }
+         if viewModel.isScrubbing && (direction == .up || direction == .down) { return }
+ 
++        if case let .liveRowChannel(id) = origin {
++            guard let index = liveRow.firstIndex(where: { $0.id == id }) else {
++                moveFocus(to: transportFocusOrder.first ?? .settings)
++                return
++            }
++            switch direction {
++            case .up:
++                viewModel.suppressTransportUpBriefly()
++                moveFocus(to: transportFocusOrder.first ?? .settings)
++            case .left where index > 0:
++                moveFocus(to: .liveRowChannel(liveRow[index - 1].id))
++            case .right where index < liveRow.count - 1:
++                moveFocus(to: .liveRowChannel(liveRow[index + 1].id))
++            default:
++                break
++            }
++            return
++        }
++
+         switch direction {
+         case .up:
+             viewModel.cancelMoveSeekTracking()
+@@ -1547,7 +1593,9 @@ struct PlayerControls: View {
+                     moveFocus(to: .timeline)
+                 }
+             } else if origin != .timeline, viewModel.isLiveStream {
+-                if viewModel.isSceneEnabled {
++                if let first = liveRow.first {
++                    moveFocus(to: .liveRowChannel(first.id))
++                } else if viewModel.isSceneEnabled {
+                     viewModel.openScene()
+                 }
+             } else if origin == .timeline {
+@@ -1638,14 +1686,115 @@ struct PlayerControls: View {
+                     .transition(.opacity)
+             }
+             timelineBar
++            if viewModel.isLiveStream, !liveRow.isEmpty { liveChannelRow }
+         }
+         .padding(.horizontal, 60)
+-        .padding(.bottom, 54)
++        .padding(.bottom, viewModel.isLiveStream && !liveRow.isEmpty ? 34 : 54)
+         .animation(.playerControls, value: viewModel.isScrubbing)
+     }
+ 
++    /// Recently watched or favorite channels, one press down from the buttons.
++    private var liveChannelRow: some View {
++        ScrollView(.horizontal) {
++            HStack(spacing: 14) {
++                ForEach(liveRow) { channel in
++                    let key = PlayerControlFocus.liveRowChannel(channel.id)
++                    let isFocused = focusedControl == key
++                    Button {
++                        viewModel.switchLiveChannel(to: channel)
++                        viewModel.hideControls()
++                    } label: {
++                        HStack(spacing: 12) {
++                            IPTVChannelBadgeView(channel: channel, size: CGSize(width: 48, height: 48))
++                            Text(channel.name)
++                                .font(.system(size: 21, weight: .semibold))
++                                .foregroundColor(isFocused ? .black : .white)
++                                .lineLimit(1)
++                        }
++                        .padding(.horizontal, 16)
++                        .frame(width: 270, height: 70, alignment: .leading)
++                        .background(
++                            isFocused ? Color.white : Color.white.opacity(0.14),
++                            in: RoundedRectangle(cornerRadius: 16, style: .continuous)
++                        )
++                    }
++                    .buttonStyle(PosterCardButtonStyle())
++                    .focused($focusedControl, equals: key)
++                    .disabled(!isTransportButtonFocusable(key))
++                    .focusEffectDisabledIfAvailable()
++                    .onExitCommand(perform: handleExit)
++                    .onMoveCommand { handleMove($0, from: key) }
++                    .accessibilityLabel(channel.name)
++                }
++            }
++            .padding(.vertical, 4)
++        }
++        .scrollIndicators(.hidden)
++        .scrollClipDisabled()
++        .frame(height: 78)
++        .focusSection()
++    }
++
+     private var transportRow: some View {
+         HStack(spacing: 18) {
++            if viewModel.isLiveStream, didReportPlaybackStarted {
++                glassIconButton(
++                    size: 70,
++                    iconSize: 28,
++                    focusKey: .livePlayPause,
++                    isFocused: focusedControl == .livePlayPause
++                ) {
++                    viewModel.togglePlayPause()
++                } icon: {
++                    Image(systemName: viewModel.status == .paused ? "play.fill" : "pause.fill")
++                }
++                .accessibilityLabel(viewModel.status == .paused ? "Play" : "Pause")
++                .id("live_play_pause_button")
++
++                if viewModel.canRewindLive {
++                    glassIconButton(
++                        size: 70,
++                        iconSize: 28,
++                        focusKey: .liveBack,
++                        isFocused: focusedControl == .liveBack
++                    ) {
++                        viewModel.skipLive(by: -30)
++                    } icon: {
++                        Image(systemName: "gobackward.30")
++                    }
++                    .accessibilityLabel("Back 30 seconds")
++                    .id("live_back_button")
++                }
++
++                if viewModel.canRewindLive, viewModel.isBehindLive {
++                    glassIconButton(
++                        size: 70,
++                        iconSize: 28,
++                        focusKey: .liveForward,
++                        isFocused: focusedControl == .liveForward
++                    ) {
++                        viewModel.skipLive(by: 30)
++                    } icon: {
++                        Image(systemName: "goforward.30")
++                    }
++                    .accessibilityLabel("Forward 30 seconds")
++                    .id("live_forward_button")
++
++                    glassIconButton(
++                        size: 70,
++                        iconSize: 26,
++                        focusKey: .goLive,
++                        isFocused: focusedControl == .goLive
++                    ) {
++                        viewModel.goToLive()
++                    } icon: {
++                        Image(systemName: "forward.end.fill")
++                    }
++                    .accessibilityLabel("Go Live")
++                    .id("go_live_button")
++                }
++            }
++
+             if viewModel.canShowLiveChannelsPanel {
+                 glassIconButton(
+                     size: 70,
+@@ -3150,7 +3299,9 @@ struct PlayerLiveTimelineBar: View {
+     }
+ 
+     @ViewBuilder
+-    private func content(at now: Date) -> some View {
++    private func content(at present: Date) -> some View {
++        // Behind the broadcast, the bar belongs to what is on the screen.
++        let now = present.addingTimeInterval(-clock.liveBehind)
+         let state = LiveTimelineProgressResolver.resolve(
+             programmes: programmes,
+             livePosition: clock.livePosition,
+@@ -3227,7 +3378,7 @@ struct PlayerLiveTimelineBar: View {
+         case let .liveWindow(_, _, behindLiveSeconds, _, positionSeconds):
+             HStack(spacing: 12) {
+                 liveBadge
+-                if behindLiveSeconds >= 5 {
++                if behindLiveSeconds >= 5, clock.liveBehind == 0 {
+                     Text("-\(PlayerTime.formatted(time: behindLiveSeconds))")
+                         .font(.system(size: 22, weight: .bold).monospacedDigit())
+                         .foregroundColor(.white.opacity(0.72))
+@@ -3256,10 +3407,12 @@ struct PlayerLiveTimelineBar: View {
+     private var liveBadge: some View {
+         HStack(spacing: 9) {
+             Circle()
+-                .fill(Color.red)
++                .fill(clock.liveBehind > 0 ? Color.white.opacity(0.5) : Color.red)
+                 .frame(width: 11, height: 11)
+-            Text(L10n.string("player_live", fallback: "LIVE"))
+-                .font(.system(size: 22, weight: .bold))
++            Text(clock.liveBehind > 0
++                ? "\(PlayerTime.formatted(time: clock.liveBehind)) behind live"
++                : L10n.string("player_live", fallback: "LIVE"))
++                .font(.system(size: 22, weight: .bold).monospacedDigit())
+                 .foregroundColor(.white.opacity(0.92))
+         }
+     }
+@@ -3806,11 +3959,22 @@ struct PlayerGlassCircleButtonBackground: ViewModifier {
+ }
+ 
+ struct PlayerBottomFade: View {
++    /// Settings → Live TV → Play Bar Background, on live channels only.
++    var darkness = LiveTVOptions.Darkness.standard
++
++    private var strength: Double {
++        switch darkness {
++        case .lightest: return 0.55
++        case .standard: return 1
++        case .darkest: return 1.75
++        }
++    }
++
+     var body: some View {
+         LinearGradient(
+             stops: [
+-                .init(color: .black.opacity(0.48), location: 0),
+-                .init(color: .black.opacity(0.36), location: 0.36),
++                .init(color: .black.opacity(0.48 * strength), location: 0),
++                .init(color: .black.opacity(0.36 * strength), location: 0.36),
+                 .init(color: .clear, location: 0.5),
+                 .init(color: .clear, location: 1)
+             ],
+diff --git a/tvosApp/NuvioTV/Sources/UI/Player/PlayerView+Layers.swift b/tvosApp/NuvioTV/Sources/UI/Player/PlayerView+Layers.swift
+index b888411..f0b328d 100644
+--- a/tvosApp/NuvioTV/Sources/UI/Player/PlayerView+Layers.swift
++++ b/tvosApp/NuvioTV/Sources/UI/Player/PlayerView+Layers.swift
+@@ -124,7 +124,11 @@ extension PlayerView {
+                 PlayerLiveZapBanner(
+                     channel: zapChannel,
+                     badgeText: viewModel.liveZapBannerSubtitle,
+-                    programmes: viewModel.liveProgrammes
++                    programmes: viewModel.liveSurfChannel == nil
++                        ? viewModel.liveProgrammes
++                        : IPTVLivePlaybackBridge.shared.programmes(for: zapChannel),
++                    pictureLabel: viewModel.liveSurfChannel == nil ? viewModel.livePictureLabel : "",
++                    clock: viewModel.clock
+                 )
+                 .zIndex(23)
+             }
+@@ -152,7 +156,7 @@ extension PlayerView {
+     }
+ 
+     var playerBottomFadeLayer: some View {
+-        PlayerBottomFade()
++        PlayerBottomFade(darkness: viewModel.isLiveStream ? LiveTVOptions.current.playBarDarkness : .standard)
+             .frame(maxWidth: .infinity, maxHeight: .infinity)
+             .opacity(isPlayerBottomFadeVisible ? 1 : 0)
+             .animation(.easeInOut(duration: 0.2), value: isPlayerBottomFadeVisible)
+@@ -393,7 +397,7 @@ extension PlayerView {
+             // Tap or hold left/right seek is active during video playback,
+             // when controls are hidden or when the timeline is focused.
+             isActive: PlayerWindowInputCapturePolicy.allowsCapture(
+-                existingConditions: (didReportPlaybackStarted || viewModel.canSurfLiveChannelsFromRemote)
++                existingConditions: (didReportPlaybackStarted || viewModel.canUseLiveRemote)
+                 && !isWakingFromBackground
+                 && viewModel.currentErrorDiagnostic == nil
+                 && !viewModel.showSettingsPanel
+@@ -431,9 +435,10 @@ extension PlayerView {
+             canRevealControls: { canRevealControlsFromRemotePress },
+             onWillReceiveUpPress: { viewModel.remotePressBegan(.upArrow) },
+             canHandleUp: {
+-                canRevealControlsFromRemotePress || canFocusTransportFromTimeline
++                viewModel.canUseLiveRemote || canRevealControlsFromRemotePress || canFocusTransportFromTimeline
+             },
+             onTapUp: {
++                if viewModel.surfLiveChannelIfEligible(direction: .up) { return }
+                 if canRevealControlsFromRemotePress {
+                     viewModel.revealControls()
+                 } else if canFocusTransportFromTimeline {
+@@ -443,9 +448,10 @@ extension PlayerView {
+                 }
+             },
+             canHandleDown: {
+-                canOpenSceneFromTimeline || canOpenSceneWhenControlsHidden
++                viewModel.canUseLiveRemote || canOpenSceneFromTimeline || canOpenSceneWhenControlsHidden
+             },
+             onTapDown: {
++                if viewModel.surfLiveChannelIfEligible(direction: .down) { return }
+                 if canOpenSceneFromTimeline {
+                     viewModel.openScene()
+                 } else if canOpenSceneWhenControlsHidden {
+@@ -663,6 +669,8 @@ extension PlayerView {
+                     return
+                 }
+                 guard !viewModel.showControls else { return }
++                // On a live channel a click changes the channel (RemoteSeekPressCatcher).
++                if viewModel.canUseLiveRemote, viewModel.isRemoteClickRecent { return }
+                 switch direction {
+                 case .left, .right:
+                     // Swipes on the remote touchpad trigger onMoveCommand (.left / .right).
+diff --git a/tvosApp/NuvioTV/Sources/UI/Player/PlayerView+RemoteCommands.swift b/tvosApp/NuvioTV/Sources/UI/Player/PlayerView+RemoteCommands.swift
+index 3da078a..6270627 100644
+--- a/tvosApp/NuvioTV/Sources/UI/Player/PlayerView+RemoteCommands.swift
++++ b/tvosApp/NuvioTV/Sources/UI/Player/PlayerView+RemoteCommands.swift
+@@ -130,6 +130,7 @@ extension PlayerView {
+             viewModel.hideControls()
+             return
+         }
++        if viewModel.hideLiveInfoBar() { return }
+         viewModel.handBackLivePreviewIfEligible()
+         onRemoteBack()
+     }
+diff --git a/tvosApp/NuvioTV/Sources/UI/Settings/LiveTVSettingsView.swift b/tvosApp/NuvioTV/Sources/UI/Settings/LiveTVSettingsView.swift
+index 63b253a..3f61eb3 100644
+--- a/tvosApp/NuvioTV/Sources/UI/Settings/LiveTVSettingsView.swift
++++ b/tvosApp/NuvioTV/Sources/UI/Settings/LiveTVSettingsView.swift
+@@ -42,8 +42,8 @@ struct LiveTVSettingsView: View {
+     let accentColor: Color
+ 
+     static let sections = [
+-        "Playlists & Guides", "Channels", "Groups", "Guide Layout", "Opening & Channel Surfing", "On-Screen Clock", "Guide Listings",
+-        "Catch-Up", "Recordings", "Home Screen", "Parental Controls"
++        "Playlists & Guides", "Channels", "Groups", "Guide Layout", "Opening & Channel Surfing", "Picture, Sound & Clock", "Guide Listings",
++        "Recordings", "Home Screen", "Parental Controls"
+     ]
+ 
+     @AppStorage(LiveTVOptions.guideSizeKey) private var guideSize = LiveTVOptions.GuideSize.standard.rawValue
+@@ -92,13 +92,27 @@ struct LiveTVSettingsView: View {
+     @AppStorage(LiveTVOptions.nameRemovalsKey) private var nameRemovals = ""
+     @AppStorage(LiveTVOptions.playlistHoursKey) private var playlistHours = "48"
+     @AppStorage(LiveTVOptions.guideHoursKey) private var guideHours = "24"
+-    @AppStorage(LiveTVOptions.daysAheadKey) private var daysAhead = "2"
++    @AppStorage(LiveTVOptions.daysAheadKey) private var daysAhead = "3"
+     @AppStorage(LiveTVOptions.pastHoursKey) private var pastHours = "6"
+     @AppStorage(LiveTVOptions.clockModeKey) private var clockMode = LiveTVOptions.ClockMode.controls.rawValue
+     @AppStorage(LiveTVOptions.clockPositionKey) private var clockPosition = LiveTVOptions.ClockPosition.topRight.rawValue
+     @AppStorage(LiveTVOptions.clockSizeKey) private var clockSize = LiveTVOptions.ClockSize.medium.rawValue
+     @AppStorage(LiveTVOptions.clockOpacityKey) private var clockOpacity = "70"
+     @AppStorage(LiveTVOptions.clockBackgroundKey) private var clockBackground = true
++    @AppStorage(LiveTVOptions.captionsKey) private var captions = false
++    @AppStorage(LiveTVOptions.matchFrameRateKey) private var matchFrameRate = true
++    @AppStorage(LiveTVOptions.pausesLiveKey) private var pausesLive = true
++    @AppStorage(LiveTVOptions.rewindMinutesKey) private var rewindMinutes = "10"
++    @AppStorage(LiveTVOptions.hlsCatchupKey) private var hlsCatchup = true
++    @AppStorage(LiveTVOptions.bufferSizeKey) private var bufferSize = LiveTVOptions.BufferSize.normal.rawValue
++    @AppStorage(LiveTVOptions.autoReconnectKey) private var autoReconnect = true
++    @AppStorage(LiveTVOptions.backupChannelKey) private var backupChannel = true
++    @AppStorage(LiveTVOptions.qualityBadgesKey) private var qualityBadges = true
++    @AppStorage(LiveTVOptions.frameRateKey) private var showFrameRate = true
++    @AppStorage(LiveTVOptions.overlayModeKey) private var overlayMode = true
++    @AppStorage(LiveTVOptions.channelSurfKey) private var channelSurf = false
++    @AppStorage(LiveTVOptions.panelRowKey) private var panelRow = LiveTVOptions.PanelRow.recent.rawValue
++    @AppStorage(LiveTVOptions.playBarDarknessKey) private var playBarDarkness = LiveTVOptions.Darkness.standard.rawValue
+     @State private var isUpdateRequested = false
+ 
+     /// Counts up when something changed that isn't in an `@AppStorage`.
+@@ -130,7 +144,6 @@ struct LiveTVSettingsView: View {
+             opening
+             clock
+             listings
+-            catchup
+             recordings
+             homeScreen
+             parental
+@@ -326,6 +339,12 @@ struct LiveTVSettingsView: View {
+             toggle("Show Channel Logos", "The logo in front of each channel name", $showLogos)
+             toggle("Outline the Playing Channel", "A red outline around the channel you're watching", $markPlaying)
+             toggle("Show Times in the Guide", "Each show's start and end time under its title", $showTimes)
++            toggle("Quality Badges", "4K, FHD, HD or SD next to channels you've watched", $qualityBadges)
++            toggle(
++                "Frame Rate on the Info Bar",
++                "Shows how smooth the channel is (25, 30, 50 or 60 FPS) next to the picture size while watching full screen. Handy for live sports.",
++                $showFrameRate
++            )
+             toggle("Show Episode Numbers", "Like S2 E5 after the show's title", $showEpisodes)
+             toggle("Show the Line for Now", "The red line through the guide at the present time", $showNowLine)
+             toggle("24-Hour Clock", "20:15 instead of 8:15 PM", $clock24)
+@@ -345,6 +364,24 @@ struct LiveTVSettingsView: View {
+                 $zapScope, LiveTVOptions.ZapScope.allCases.map(\.rawValue)
+             )
+             toggle("Reverse Channel Up / Down", "Goes to the previous channel instead of the next one", $reverseZap)
++            toggle(
++                "Overlay Mode", "Left while watching shows the channel list over the video. Off: Left goes back to the guide.", $overlayMode
++            )
++            toggle(
++                "Channel Surfing (Browse Before Switching)",
++                "Up and Down show what's on other channels on the info bar without switching. What you're watching keeps playing until you press OK on the one you want. Back keeps you where you are.",
++                $channelSurf
++            )
++            choice(
++                "Channel Row in the Info Panel",
++                "Pressing OK while watching shows a row of channels to jump to: the ones you watched recently (adult channels are never listed), or your favorites",
++                $panelRow, LiveTVOptions.PanelRow.allCases.map(\.rawValue)
++            )
++            choice(
++                "Play Bar Background",
++                "How dark the play bar is. Standard or Darkest makes the text easier to read over bright, busy pictures.",
++                $playBarDarkness, LiveTVOptions.Darkness.allCases.map(\.rawValue)
++            )
+             minutes(
+                 "Info Bar Stays For", "How long the show info stays on screen after changing channel",
+                 $infoBarSeconds, [3, 5, 8, 10, 15]
+@@ -353,7 +390,7 @@ struct LiveTVSettingsView: View {
+     }
+ 
+     private var clock: some View {
+-        AvonioSettingsSection(leaf: .livetv, title: "On-Screen Clock", subtitle: "While you watch Live TV") {
++        AvonioSettingsSection(leaf: .livetv, title: "Picture, Sound & Clock", subtitle: "The clock, frame rate, pausing and catch-up") {
+             choice(
+                 "Show Clock", "A clock in the corner while you watch",
+                 $clockMode, LiveTVOptions.ClockMode.allCases.map(\.rawValue)
+@@ -369,6 +406,44 @@ struct LiveTVSettingsView: View {
+                 ) { "\($0)%" }
+                 toggle("Clock Background", "A soft dark box behind the time, so it's easy to read on bright pictures", $clockBackground)
+             }
++            toggle("Captions On by Default", "Turns captions on when a channel has them. You can still switch them off with the captions button.", $captions)
++            toggle(
++                "Match Frame Rate",
++                "Switches the TV to the channel's frame rate (for example 50 Hz for European channels) for smoother motion. Match Content must be on in the Apple TV's own settings.",
++                $matchFrameRate
++            )
++            toggle(
++                "Pause and Rewind Live TV",
++                "Pause a channel and carry on from there, or skip back in it. It is kept on this Apple TV and deleted when you change channel.",
++                $pausesLive
++            )
++            if pausesLive {
++                minutes(
++                    "Keep Up To", "How far back you can go, as long as there is room on this Apple TV",
++                    $rewindMinutes, LiveTVOptions.rewindLengths, LiveTVOptions.rewindLabel
++                )
++            }
++            toggle(
++                "Prefer HLS for Catch-Up",
++                "Asks Xtream providers for replays in HLS first, so skipping works better. Falls back to TS if the provider doesn't offer it.",
++                $hlsCatchup
++            )
++            minutes(
++                "Catch-Up Time Shift",
++                "If replays start the show before (or after) the one you picked, move the time asked for by that much. Example: it plays the show an hour earlier, set +1 h.",
++                $catchupShift, Self.shifts, LiveTVOptions.shiftLabel
++            )
++            choice(
++                "Buffer Size",
++                "Larger rides out a slow connection or provider; smaller changes channels a little faster. None is the closest to live, but any hiccup shows as a pause.",
++                $bufferSize, LiveTVOptions.BufferSize.allCases.map(\.rawValue)
++            )
++            toggle("Reconnect Automatically", "Tries the stream again by itself if it drops or freezes", $autoReconnect)
++            toggle(
++                "Switch to a Backup Channel",
++                "If a channel won't play, switch to another channel with the same name from another group or playlist",
++                $backupChannel
++            )
+         }
+     }
+ 
+@@ -389,16 +464,6 @@ struct LiveTVSettingsView: View {
+         }
+     }
+ 
+-    private var catchup: some View {
+-        AvonioSettingsSection(leaf: .livetv, title: "Catch-Up") {
+-            minutes(
+-                "Catch-Up Time Shift",
+-                "If replays start the show before (or after) the one you picked, move the time asked for by that much. Example: it plays the show an hour earlier, set +1 h.",
+-                $catchupShift, Self.shifts, LiveTVOptions.shiftLabel
+-            )
+-        }
+-    }
+-
+     private var recordings: some View {
+         AvonioSettingsSection(leaf: .livetv, title: "Recordings", subtitle: "Shows already set keep their times") {
+             minutes(
+diff --git a/tvosApp/NuvioTV/Sources/ViewModels/PlayerViewModel.swift b/tvosApp/NuvioTV/Sources/ViewModels/PlayerViewModel.swift
+index afe38cf..fa9e57f 100644
+--- a/tvosApp/NuvioTV/Sources/ViewModels/PlayerViewModel.swift
++++ b/tvosApp/NuvioTV/Sources/ViewModels/PlayerViewModel.swift
+@@ -173,6 +173,8 @@ final class PlaybackClock: ObservableObject {
+     @Published var livePosition: Double = 0
+     @Published var liveDuration: Double = 0
+     @Published var liveBuffered: Double = 0
++    /// Seconds behind the broadcast after pausing or going back in a live channel. 0 at the live moment.
++    @Published var liveBehind: Double = 0
+     /// Live scrub position while the Infuse scrub HUD is up.
+     @Published var scrubTarget: Double?
+     @Published var wheelAngle: Double = 0
+@@ -400,6 +402,17 @@ class PlayerViewModel: ObservableObject {
+     /// Transient HUD banner displayed on in-player live channel zap or backup switch.
+     @Published private(set) var liveZapBannerChannel: IPTVBaseChannel? = nil
+     @Published private(set) var liveZapBannerSubtitle: String? = nil
++    /// The channel shown on the info bar while looking at other channels, before one is picked.
++    @Published private(set) var liveSurfChannel: IPTVBaseChannel? = nil
++    /// Going back in this channel is possible.
++    @Published private(set) var canRewindLive = false
++    @Published private(set) var isBehindLive = false
++    /// "FHD · 50 FPS", for the info bar.
++    @Published private(set) var livePictureLabel = ""
++    private var liveExtrasGeneration: UInt64?
++    private var liveCaptionsUntil: Date?
++    private var showsLiveFrameRate = true
++    private var liveSkipTarget: (position: Double, at: Date)?
+     private var liveZapTask: Task<Void, Never>?
+     private var liveZapBannerHideTask: Task<Void, Never>?
+     @Published private(set) var contentWarnings: [PlayerContentWarning] = []
+@@ -1441,7 +1454,7 @@ class PlayerViewModel: ObservableObject {
+         } else if case .error(let message) = status {
+             reloadAttempts = 0
+             isFailingOver = false
+-            attemptFailover(reason: message, toast: "Retrying stream...")
++            attemptFailover(reason: message, toast: "Retrying stream...", isAskedFor: true)
+         }
+     }
+ 
+@@ -4095,8 +4108,16 @@ class PlayerViewModel: ObservableObject {
+     /// A stream died or never started. Remember the position, pick the next
+     /// viable source (excluding failed URLs), and switch silently. The error
+     /// overlay only appears when every candidate is exhausted.
+-    private func attemptFailover(reason: String, toast: String?) {
++    private func attemptFailover(reason: String, toast: String?, isAskedFor: Bool = false) {
+         guard !isFailingOver, !didShutdown else { return }
++        // Settings → Live TV → Reconnect Automatically is off: the error stays, with its Retry button.
++        if isLiveStream, livePlaybackHasStarted, !isAskedFor, !LiveTVOptions.current.autoReconnect {
++            cancelLoadWatchdog()
++            isReloadingStream = false
++            isSwitchingSource = false
++            status = .error(reason)
++            return
++        }
+         if Self.shouldSkipSourceFailoverForRenderedFrame(
+             errorMessage: reason,
+             hasRenderedFirstFrame: hasRenderedFirstFrame,
+@@ -5009,6 +5030,7 @@ class PlayerViewModel: ObservableObject {
+             if !c.isPlayerLoading {
+                 liveBufferingBeganAt = nil
+             }
++            refreshLiveExtras(generation: sampledLoadGeneration, frameSize: frameSize)
+             if hasPresentedCurrentLoad {
+                 let livePos = latestTime.current.isFinite ? max(0, latestTime.current) : 0
+                 let liveDur = latestTime.duration.isFinite ? max(0, latestTime.duration) : 0
+@@ -6600,7 +6622,7 @@ class PlayerViewModel: ObservableObject {
+     /// and requests live thumbnail previews.
+     private func beginRepeatingNudge(base: Double) {
+         let direction: MoveCommandDirection = base < 0 ? .left : .right
+-        if surfLiveChannelIfEligible(direction: direction) {
++        if surfLiveChannelIfEligible(direction: direction, isHeld: true) {
+             return
+         }
+         guard !isLiveStream else {
+@@ -7630,21 +7652,167 @@ class PlayerViewModel: ObservableObject {
+         )
+     }
+ 
++    /// The remote's directions while a live channel fills the screen, as in the Android TV app: Up and Down
++    /// change the channel, Left goes back in the channel or opens the channel list, Right goes forward
++    /// or shows the info bar, and holding Right goes to the channel watched before.
+     @discardableResult
+-    func surfLiveChannelIfEligible(direction: MoveCommandDirection) -> Bool {
+-        guard canSurfLiveChannelsFromRemote,
+-              let delta = Self.liveChannelSurfDelta(for: direction) else {
++    func surfLiveChannelIfEligible(direction: MoveCommandDirection, isHeld: Bool = false) -> Bool {
++        guard canUseLiveRemote else { return false }
++        hidePeek()
++        switch direction {
++        case .up, .down:
++            guard canSurfLiveChannelsFromRemote else { return false }
++            let delta = direction == .up ? 1 : -1
++            if LiveTVOptions.current.channelSurf { browseLiveChannel(delta: delta) } else { zapLiveChannel(delta: delta) }
++        case .left:
++            if isBehindLive {
++                skipLive(by: isHeld ? -60 : -10)
++            } else if LiveTVOptions.current.overlayMode {
++                openSidePanel(.liveChannels)
++            } else {
++                didRequestStillWatchingExit = true
++            }
++        case .right:
++            if isBehindLive {
++                skipLive(by: isHeld ? 60 : 10)
++            } else if isHeld {
++                if let previous = IPTVLivePlaybackBridge.shared.previousChannel {
++                    switchLiveChannel(to: previous)
++                } else {
++                    showPlayerToast("No previous channel yet")
++                }
++            } else {
++                showLiveInfoBar()
++            }
++        @unknown default:
+             return false
+         }
+-        hidePeek()
+-        zapLiveChannel(delta: delta)
+         return true
+     }
+ 
++    /// The remote was clicked just now, so a move that arrives belongs to that click and not to a swipe.
++    var isRemoteClickRecent: Bool {
++        !activeRemotePressTypes.isEmpty || Date().timeIntervalSince(lastRemotePressAt) < 0.6
++    }
++
++    /// As `canSurfLiveChannelsFromRemote`, also with a single channel.
++    var canUseLiveRemote: Bool {
++        guard canShowLiveChannelsPanel, !showControls else { return false }
++        return canSurfLiveChannelsFromRemote
++            || (IPTVLivePlaybackBridge.shared.channels.count == 1 && status == .playing && sidePanel == nil && !showSettingsPanel
++                && !showScenePanel && !isSceneDetailVisible && !showPauseOverlay && currentErrorDiagnostic == nil)
++    }
++
++    private func showLiveInfoBar() {
++        guard let channel = IPTVLivePlaybackBridge.shared.currentChannel else { return }
++        presentLiveZapBanner(channel: channel, subtitle: nil, programmes: liveProgrammes)
++    }
++
++    /// Channel surfing: the info bar shows the next channel, and this one plays on until OK.
++    private func browseLiveChannel(delta: Int) {
++        let delta = LiveTVOptions.current.reverseZap ? -delta : delta
++        guard let channel = IPTVLivePlaybackBridge.shared.stepZapTarget(delta: delta) else { return }
++        liveSurfChannel = channel
++        presentLiveZapBanner(channel: channel, subtitle: "Press OK to watch", programmes: liveProgrammes)
++    }
++
++    /// OK while looking at other channels.
++    private func watchBrowsedLiveChannel() -> Bool {
++        guard let channel = liveSurfChannel else { return false }
++        liveSurfChannel = nil
++        if channel.id == IPTVLivePlaybackBridge.shared.currentChannelID {
++            hideLiveInfoBar()
++        } else {
++            switchLiveChannel(to: channel)
++        }
++        return true
++    }
++
++    /// Back while the info bar is up closes only the bar.
++    @discardableResult
++    func hideLiveInfoBar() -> Bool {
++        guard liveZapBannerChannel != nil else { return false }
++        liveZapBannerHideTask?.cancel()
++        liveZapBannerChannel = nil
++        liveZapBannerSubtitle = nil
++        if liveSurfChannel != nil {
++            liveSurfChannel = nil
++            IPTVLivePlaybackBridge.shared.cancelPendingZap()
++        }
++        return true
++    }
++
++    // MARK: - Going back in a live channel
++
++    func skipLive(by seconds: Double) {
++        guard canRewindLive, let position = aetherController?.liveRewindPosition else { return }
++        // Quick presses add up, while the picture is still on its way to the first one.
++        let start = liveSkipTarget.flatMap { Date().timeIntervalSince($0.at) < 1.5 ? $0.position : nil }
++        guard let target = position.target(seconds, from: start) else {
++            liveSkipTarget = nil
++            goToLive()
++            return
++        }
++        liveSkipTarget = (target, Date())
++        aetherController?.seekToMs(Int64(target * 1_000), exact: false)
++        clock.liveBehind = max(0, (position.range.upperBound - target).rounded())
++        if showControls { scheduleControlsHide() } else { showLiveInfoBar() }
++    }
++
++    func goToLive() {
++        liveSkipTarget = nil
++        aetherController?.goToLive()
++        status = .playing
++        clock.liveBehind = 0
++        isBehindLive = false
++        if showControls { scheduleControlsHide() }
++    }
++
++    private func refreshLiveExtras(generation: UInt64, frameSize size: CGSize) {
++        if liveExtrasGeneration != generation {
++            liveExtrasGeneration = generation
++            liveCaptionsUntil = nil
++            liveSkipTarget = nil
++            if !livePictureLabel.isEmpty { livePictureLabel = "" }
++            let options = LiveTVOptions.current
++            showsLiveFrameRate = options.showFrameRate
++            if options.captions { liveCaptionsUntil = Date().addingTimeInterval(30) }
++        }
++        let position = aetherController?.liveRewindPosition
++        let isSkipping = liveSkipTarget.map { Date().timeIntervalSince($0.at) < 1.5 } ?? false
++        if !isSkipping {
++            let behind = position.map { $0.isBehind || status == .paused ? $0.behind.rounded() : 0 } ?? 0
++            if clock.liveBehind != behind { clock.liveBehind = behind }
++            let isBehind = position?.isBehind ?? false
++            if isBehindLive != isBehind { isBehindLive = isBehind }
++        }
++        let canRewind = position.map { $0.range.upperBound - $0.range.lowerBound >= 8 } ?? false
++        if canRewindLive != canRewind { canRewindLive = canRewind }
++        guard hasRenderedFirstFrame else { return }
++
++        let quality = LiveTVQuality.label(width: Int(size.width), height: Int(size.height))
++        let rate = LiveTVQuality.frameRateLabel(aetherController?.liveFrameRate)
++        let label = [quality, showsLiveFrameRate ? rate : nil].compactMap { $0 }.joined(separator: " · ")
++        if !label.isEmpty, livePictureLabel != label {
++            livePictureLabel = label
++            if let id = IPTVLivePlaybackBridge.shared.currentChannelID {
++                LiveTVQuality.shared.note(channelID: id, width: Int(size.width), height: Int(size.height))
++            }
++        }
++        if let until = liveCaptionsUntil {
++            if Date() > until || subtitles.contains(where: { $0.id != "off" && $0.isSelected }) {
++                liveCaptionsUntil = nil
++            } else if let track = subtitles.first(where: { $0.id != "off" && !$0.isGenerated }) {
++                liveCaptionsUntil = nil
++                selectSubtitle(track, persist: false)
++            }
++        }
++    }
++
+     /// Whether left/right directional input from the remote (including 1st-gen touchpad edge clicks/taps)
+     /// can either seek VOD content or surf Live TV channels.
+     private var canPerformDirectionalRemoteAction: Bool {
+-        canPerformDiscreteSeek || canSurfLiveChannelsFromRemote
++        canPerformDiscreteSeek || canUseLiveRemote
+     }
+ 
+     /// Whether discrete directional seek (10s skip / hold-to-seek) can be performed from remote input.
+@@ -7808,10 +7976,15 @@ class PlayerViewModel: ObservableObject {
+             return
+         }
+ 
++        if watchBrowsedLiveChannel() { return }
+         if isScrubbing {
+             commitScrub()
+         } else if showPauseOverlay {
+             play()
++        } else if isLiveStream, canShowLiveChannelsPanel, status != .paused, !showControls {
++            // As in the Android TV app: OK brings up the buttons, starting on Pause.
++            hideLiveInfoBar()
++            revealControls()
+         } else {
+             togglePlayPause()
+         }
+@@ -9895,6 +10068,7 @@ class PlayerViewModel: ObservableObject {
+     func zapLiveChannel(delta: Int) {
+         guard canShowLiveChannelsPanel else { return }
+         let delta = LiveTVOptions.current.reverseZap ? -delta : delta
++        liveSurfChannel = nil
+         let steppedChannel = IPTVLivePlaybackBridge.shared.stepZapTarget(delta: delta)
+         if let steppedChannel {
+             presentLiveZapBanner(
+@@ -9920,6 +10094,7 @@ class PlayerViewModel: ObservableObject {
+     @MainActor
+     func switchLiveChannel(to channel: IPTVBaseChannel, backupIndex: Int = 0) {
+         guard IPTVLivePlaybackBridge.shared.isActive else { return }
++        liveSurfChannel = nil
+         liveZapTask?.cancel()
+         liveZapTask = Task { @MainActor [weak self] in
+             guard let self else { return }
+@@ -9939,8 +10114,7 @@ class PlayerViewModel: ObservableObject {
+             try? await Task.sleep(nanoseconds: UInt64(LiveTVOptions.current.infoBarSeconds) * 1_000_000_000)
+             guard !Task.isCancelled, let self else { return }
+             withAnimation(.easeInOut(duration: 0.25)) {
+-                self.liveZapBannerChannel = nil
+-                self.liveZapBannerSubtitle = nil
++                _ = self.hideLiveInfoBar()
+             }
+         }
+     }
+diff --git a/tvosApp/NuvioTVTests/LiveTVPlaybackTests.swift b/tvosApp/NuvioTVTests/LiveTVPlaybackTests.swift
+new file mode 100644
+index 0000000..7ffdb18
+--- /dev/null
++++ b/tvosApp/NuvioTVTests/LiveTVPlaybackTests.swift
+@@ -0,0 +1,105 @@
++import XCTest
++@testable import NuvioTV
++
++/// Watching a live channel: going back in it, the channel row, backup channels and the picture signs.
++@MainActor
++final class LiveTVPlaybackTests: XCTestCase {
++    private var bridge: IPTVLivePlaybackBridge { .shared }
++
++    override func tearDown() {
++        bridge.clear()
++        super.tearDown()
++    }
++
++    private func channel(_ id: String, _ name: String? = nil, group: String = "News") -> IPTVBaseChannel {
++        IPTVBaseChannel(
++            id: id, sourceID: UUID(), sourceName: "Test", rawChannelID: id, name: name ?? id, logoURL: nil,
++            group: group, category: group, guideID: nil, brandColorIndex: 0, logoText: id,
++            streamURL: URL(string: "https://example.test/live/\(id).ts"), backups: []
++        )
++    }
++
++    private func configure(
++        _ channels: [IPTVBaseChannel], favorites: Set<String> = [], recents: [String] = [],
++        row: [IPTVBaseChannel] = [], all: [IPTVBaseChannel] = []
++    ) {
++        bridge.configure(
++            channels: channels, favoriteChannelIDs: favorites, recentChannelIDs: recents, rowChannels: row,
++            allChannels: { all }, currentChannelID: channels[0].id, guideProvider: { _ in [] },
++            resolveStream: { channel, backupIndex, attempt in
++                IPTVResolvedLiveStream(
++                    url: try XCTUnwrap(channel.streamURL), headers: [:], channel: channel, backupIndex: backupIndex,
++                    addonAttempt: attempt, backupLabel: nil, programmes: []
++                )
++            },
++            onChannelTuned: { _ in }
++        )
++    }
++
++    func testGoingBackStaysInsideWhatWasKept() {
++        let position = LiveRewindPosition(range: 100...700, current: 400, behind: 300)
++        XCTAssertTrue(position.isBehind)
++        XCTAssertEqual(position.available, 300)
++        XCTAssertEqual(position.target(-30), 370)
++        XCTAssertEqual(position.target(-900), 102)
++        XCTAssertEqual(position.target(30, from: 500), 530)
++        XCTAssertNil(position.target(300), "Past the broadcast means going live")
++        XCTAssertFalse(LiveRewindPosition(range: 0...600, current: 595, behind: 5).isBehind)
++    }
++
++    func testThePictureSigns() {
++        XCTAssertEqual(LiveTVQuality.label(width: 3840, height: 2160), "4K")
++        XCTAssertEqual(LiveTVQuality.label(width: 1920, height: 1080), "FHD")
++        XCTAssertEqual(LiveTVQuality.label(width: 1280, height: 720), "HD")
++        XCTAssertEqual(LiveTVQuality.label(width: 720, height: 576), "SD")
++        XCTAssertNil(LiveTVQuality.label(width: 0, height: 0))
++        XCTAssertEqual(LiveTVQuality.frameRateLabel(49.97), "50 FPS")
++        XCTAssertNil(LiveTVQuality.frameRateLabel(nil))
++    }
++
++    func testKeptLengthsSayHowMuchRoomTheyNeed() {
++        XCTAssertEqual(LiveTVOptions.rewindLabel(10), "10 min · about 350 MB")
++        XCTAssertEqual(LiveTVOptions.rewindLabel(60), "60 min · about 2.1 GB")
++        var options = LiveTVOptions.standard
++        XCTAssertEqual(options.rewindWindow, 600)
++        options.pausesLive = false
++        XCTAssertNil(options.rewindWindow)
++    }
++
++    func testTheChannelRowLeavesOutThisChannelAndAdultOnes() {
++        let adult = channel("x", group: "XXX"), other = channel("sport", group: "Sport")
++        configure([channel("a"), channel("b")], favorites: ["b"], recents: ["a", "x", "sport", "b"], row: [adult, other])
++        XCTAssertEqual(bridge.panelRow(.recent).map(\.id), ["sport", "b"])
++        XCTAssertEqual(bridge.panelRow(.favorites).map(\.id), ["b"])
++        XCTAssertTrue(bridge.panelRow(.off).isEmpty)
++    }
++
++    func testAChannelByTheSameNameTakesOver() async {
++        let first = channel("one", "ESPN HD"), second = channel("two", "ESPN", group: "Sport")
++        configure([first], all: [first, second, channel("three", "Eurosport")])
++        let next = await bridge.nextBackupStream(excluding: ["https://example.test/live/one.ts"])
++        XCTAssertEqual(next?.url.lastPathComponent, "two.ts")
++        XCTAssertEqual(next?.channel.id, "one")
++        let last = await bridge.nextBackupStream(excluding: ["https://example.test/live/one.ts", "https://example.test/live/two.ts"])
++        XCTAssertNil(last)
++    }
++
++    func testLookingAtChannelsCanBeCalledOff() {
++        configure([channel("a"), channel("b"), channel("c")])
++        XCTAssertEqual(bridge.stepZapTarget(delta: 1)?.id, "b")
++        XCTAssertEqual(bridge.stepZapTarget(delta: 1)?.id, "c")
++        bridge.cancelPendingZap()
++        XCTAssertEqual(bridge.stepZapTarget(delta: 1)?.id, "b")
++    }
++
++    func testAReplayIsAskedForAsHLS() throws {
++        let url = try XCTUnwrap(URL(string: "https://portal.example/timeshift/u/p/60/2026-12-31:20-00/12.ts"))
++        let xtream = IPTVCatchupInfo(mode: .xtream, days: 3)
++        XCTAssertEqual(
++            IPTVCatchupURLBuilder.hlsVariant(of: url, catchup: xtream, hasCredentials: true)?.absoluteString,
++            "https://portal.example/timeshift/u/p/60/2026-12-31:20-00/12.m3u8"
++        )
++        XCTAssertNil(IPTVCatchupURLBuilder.hlsVariant(of: url, catchup: IPTVCatchupInfo(mode: .shift, days: 3), hasCredentials: true))
++        XCTAssertNil(IPTVCatchupURLBuilder.hlsVariant(of: url, catchup: xtream, hasCredentials: false))
++    }
++}
