@@ -1,0 +1,332 @@
+diff --git a/tvosApp/NuvioTV/Sources/Core/IPTV/AvonioTestProvider.swift b/tvosApp/NuvioTV/Sources/Core/IPTV/AvonioTestProvider.swift
+new file mode 100644
+index 0000000..55787c0
+--- /dev/null
++++ b/tvosApp/NuvioTV/Sources/Core/IPTV/AvonioTestProvider.swift
+@@ -0,0 +1,44 @@
++#if AVONIO_UI_TEST
++import Foundation
++
++/// UI tests only. AVONIO_UI_TEST is set in the Debug configuration alone, so a release build has none of it: starts the app with a made-up TV provider
++/// that runs on this Mac, and with one Home row that needs a TMDB key.
++enum AvonioTestProvider {
++    private static let argument = "-avonioTestProvider"
++    private static let server = "http://127.0.0.1:8765"
++
++    static func installIfAsked() {
++        guard ProcessInfo.processInfo.arguments.contains(argument) else { return }
++        IPTVSourceStore.defaultStorage = Storage()
++        NotificationCenter.default.addObserver(
++            forName: CollectionsStore.changedNotification, object: nil, queue: .main
++        ) { _ in
++            guard CollectionsStore.activeProfileId != nil, CollectionsStore.collections().isEmpty else { return }
++            CollectionsStore.applyRemote(Data(collections.utf8))
++        }
++    }
++
++    private static let collections = """
++    [{"id":"avonio-test","title":"Test lists","pinToTop":true,"folders":[{"id":"avonio-test-movies","title":"New Movies",\
++    "sources":[{"provider":"tmdb","tmdbSourceType":"DISCOVER","mediaType":"MOVIE","title":"New Movies"}]}]}]
++    """
++
++    /// Kept in memory: the simulator build is not signed, so it has no Keychain.
++    private final class Storage: IPTVSourceStorage {
++        private let lock = NSLock()
++        private var saved: [String: Data?] = [:]
++
++        func read(profileID: String) throws -> Data? {
++            if let data = lock.withLock({ saved[profileID] }) { return data }
++            return try JSONEncoder().encode([IPTVSource(
++                id: UUID(uuidString: "00000000-0000-4000-8000-00000000A710")!,
++                name: "Test provider", playlistURL: server, kind: .xtream,
++                username: "test", password: "test", xtreamOutput: .hls
++            )])
++        }
++
++        func write(_ data: Data, profileID: String) throws { lock.withLock { saved[profileID] = .some(data) } }
++        func remove(profileID: String) throws { lock.withLock { saved[profileID] = .some(nil) } }
++    }
++}
++#endif
+diff --git a/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVAccountInfo.swift b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVAccountInfo.swift
+index c9d1f01..f5dc731 100644
+--- a/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVAccountInfo.swift
++++ b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVAccountInfo.swift
+@@ -176,3 +176,10 @@ enum IPTVNoticeChannel {
+                            options: .regularExpression) != nil
+     }
+ }
++
++extension IPTVPreparedLineup {
++    /// The channel Live TV starts on: the first one that is not a provider's notice.
++    var firstWatchable: IPTVBaseChannel? {
++        baseChannels.first { !IPTVNoticeChannel.isNotice(name: $0.name, group: $0.group) } ?? baseChannels.first
++    }
++}
+diff --git a/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVGroupCountry.swift b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVGroupCountry.swift
+index e6635a2..b20ae40 100644
+--- a/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVGroupCountry.swift
++++ b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVGroupCountry.swift
+@@ -78,6 +78,17 @@ enum IPTVHomeGroup: Hashable, Sendable {
+     case all
+     case country(String)
+     case category(String)
++
++    /// How the UI tests find the group's row.
++    var testName: String {
++        switch self {
++        case .favorites: return "favorites"
++        case .recent: return "recent"
++        case .all: return "all"
++        case .country(let code): return "country.\(code)"
++        case .category(let name): return name
++        }
++    }
+ }
+ 
+ /// The provider's groups, with the groups of one country put together in a folder.
+diff --git a/tvosApp/NuvioTV/Sources/Core/IPTV/OnDemandCatalog.swift b/tvosApp/NuvioTV/Sources/Core/IPTV/OnDemandCatalog.swift
+index dd21113..a361e74 100644
+--- a/tvosApp/NuvioTV/Sources/Core/IPTV/OnDemandCatalog.swift
++++ b/tvosApp/NuvioTV/Sources/Core/IPTV/OnDemandCatalog.swift
+@@ -110,7 +110,7 @@ enum OnDemandCatalog {
+ 
+         let recent = visible.compactMap { part in
+             group("recent", part.kind == .movie ? "Recently Added Movies" : "Recently Added Series", part.kind,
+-                  Array(unique(sorted(part.items.filter { $0.addedAt != nil }, by: .added).prefix(recentLimit * 2)).prefix(recentLimit)))
++                  Array(unique(Array(sorted(part.items.filter { $0.addedAt != nil }, by: .added).prefix(recentLimit * 2))).prefix(recentLimit)))
+         }
+         return recent + visible.flatMap { part -> [OnDemandGroup] in
+             var byCategory: [String: [IPTVVODItem]] = [:]
+diff --git a/tvosApp/NuvioTV/Sources/NuvioTVApp.swift b/tvosApp/NuvioTV/Sources/NuvioTVApp.swift
+index 6758227..b6f1e86 100644
+--- a/tvosApp/NuvioTV/Sources/NuvioTVApp.swift
++++ b/tvosApp/NuvioTV/Sources/NuvioTVApp.swift
+@@ -20,6 +20,9 @@ import AetherEngine
+ @main
+ struct NuvioTVApp: App {
+     init() {
++        #if AVONIO_UI_TEST
++        AvonioTestProvider.installIfAsked()
++        #endif
+         NuvioBranding.migrateAppIconIfNeeded()
+         TVHomeDebugTrace.enabled = ProcessInfo.processInfo.arguments.contains("-TVHomeDebugTrace")
+         let totalRam = ProcessInfo.processInfo.physicalMemory
+diff --git a/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVLiveView.swift b/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVLiveView.swift
+index 5674c75..8b25445 100644
+--- a/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVLiveView.swift
++++ b/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVLiveView.swift
+@@ -149,6 +149,9 @@ struct IPTVLiveView: View {
+     @State private var homeFolders: [IPTVGroupFolder] = []
+     @State private var homeFolderSource: [String] = []
+     @State private var homeFocusRequest: UUID?
++    /// The icon menu is open. The page then moves aside: with the picture under the menu,
++    /// Down would go to the picture instead of the next line of the menu.
++    @State private var homeMenuIsOpen = false
+ 
+     // Portal VOD (Movies & Series) State
+     @State private var vodMovies: [IPTVVODItem] = []
+@@ -482,6 +485,7 @@ struct IPTVLiveView: View {
+                     isActive: isActive,
+                     focusSidebarRequestID: sidebarFocusRequestID,
+                     isCompact: activeSidebarItem == .liveTV,
++                    onOpen: { homeMenuIsOpen = $0 },
+                     onSelect: { handleSidebarSelection($0, moveFocusToContent: true) }
+                 )
+                 .frame(width: activeSidebarItem == .liveTV ? 72 : 280, alignment: .leading)
+@@ -773,6 +777,8 @@ struct IPTVLiveView: View {
+                 }
+                 .frame(maxHeight: .infinity, alignment: .top)
+                 .focusSection()
++                .offset(x: homeMenuIsOpen ? 224 : 0)
++                .animation(.easeOut(duration: 0.18), value: homeMenuIsOpen)
+                 .onExitCommand(perform: (activeSidebarItem == .guide || activeSidebarItem == .movies || activeSidebarItem == .series || activeSidebarItem == .sportsNow || activeSidebarItem == .account || activeSidebarItem == .sourceLoad || (activeSidebarItem == .liveTV && !preparedLineup.baseChannels.isEmpty)) ? nil : returnToSidebarCurrentTab)
+             }
+             .frame(maxHeight: .infinity, alignment: .top)
+@@ -1041,6 +1047,8 @@ struct IPTVLiveView: View {
+ 
+     /// Live TV opens with the channel watched last playing in the picture.
+     private func startHomePictureIfIdle() async {
++        // Asked for on Home while the channels were still loading, such as the TV account page.
++        if !preparedLineup.baseChannels.isEmpty { consumePendingAutoTuneIfNeeded() }
+         guard isActive, scenePhase == .active, activeSidebarItem == .liveTV, !loading, !preparedLineup.baseChannels.isEmpty else { return }
+         try? await Task.sleep(for: .milliseconds(700))
+         guard !Task.isCancelled, isActive, activeSidebarItem == .liveTV, inlinePreviewChannelID == nil,
+@@ -1956,7 +1964,7 @@ struct IPTVLiveView: View {
+     private func launchMultiview(startingWith channel: IPTVBaseChannel?) {
+         let initialChannel = channel
+             ?? selectedChannelID.flatMap { preparedLineup.baseChannelsByID[$0] }
+-            ?? preparedLineup.baseChannels.first
++            ?? preparedLineup.firstWatchable
+         configureLivePlaybackBridge(currentChannelID: initialChannel?.id ?? "")
+ 
+         var adoptedSession: IPTVMultiviewHandoffSession?
+@@ -2028,7 +2036,7 @@ struct IPTVLiveView: View {
+         if let selectedChannelID, let found = preparedLineup.baseChannelsByID[selectedChannelID] {
+             return found
+         }
+-        return preparedLineup.baseChannels.first
++        return preparedLineup.firstWatchable
+     }
+ 
+     private var sectionTitle: String {
+@@ -2065,7 +2073,7 @@ struct IPTVLiveView: View {
+         )
+         if homeFolderSource != orderedVisible {
+             homeFolderSource = orderedVisible
+-            homeFolders = IPTVGroupFolder.build(orderedVisible)
++            homeFolders = IPTVGroupFolder.build(orderedVisible.filter { !IPTVNoticeChannel.isNotice(name: "", group: $0) })
+         }
+         let newAll = [Self.allCategoriesID] + orderedVisible
+         if cachedAllCategories != newAll {
+@@ -4034,7 +4042,7 @@ struct IPTVLiveView: View {
+                     IPTVReminderStore.shared.channels = cachedLineup.baseChannelsByID
+                     favoriteKeys = cachedLineup.favoriteKeys
+                     if selectedChannelID.flatMap({ cachedLineup.baseChannelsByID[$0] }) == nil {
+-                        selectedChannelID = cachedLineup.baseChannels.first?.id
++                        selectedChannelID = cachedLineup.firstWatchable?.id
+                     }
+                     loadCategoryPreferences(for: activeCategoryPreferencesScopeID)
+                     refreshGuideIfDue(now: now)
+@@ -4492,7 +4500,7 @@ struct IPTVLiveView: View {
+            lineup.baseChannelsByID[currentID] != nil {
+             // Keep current channel selection intact.
+         } else {
+-            selectedChannelID = lineup.baseChannels.first?.id
++            selectedChannelID = lineup.firstWatchable?.id
+         }
+ 
+         if let previewID = inlinePreviewChannelID, lineup.baseChannelsByID[previewID] == nil {
+@@ -5444,6 +5452,7 @@ private struct IPTVSidebarView: View {
+     let focusSidebarRequestID: UUID
+     /// Icons only, until the remote comes to it: the page needs the width.
+     var isCompact = false
++    var onOpen: (Bool) -> Void = { _ in }
+     let onSelect: (IPTVLiveView.IPTVNavTab) -> Void
+ 
+     @FocusState private var focusedTab: IPTVLiveView.IPTVNavTab?
+@@ -5514,6 +5523,7 @@ private struct IPTVSidebarView: View {
+                 .zIndex(isFocused ? 1 : 0)
+                 .animation(.easeOut(duration: 0.14), value: isFocused)
+                 .focused($focusedTab, equals: tab)
++                .accessibilityIdentifier("avonio.live.nav.\(tab.rawValue)")
+                 .disabled(!isFocusable)
+             }
+ 
+@@ -5543,6 +5553,7 @@ private struct IPTVSidebarView: View {
+         }
+         .focusSection()
+         .defaultFocusIfAvailable($focusedTab, activeSidebarItem)
++        .onChange(of: isCompact && !showsIconsOnly, initial: true) { _, isOpen in onOpen(isOpen) }
+         .onChange(of: focusSidebarRequestID) { _, _ in
+             Task { @MainActor in
+                 await Task.yield()
+diff --git a/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVOneScreenView.swift b/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVOneScreenView.swift
+index 102c790..e1df1b8 100644
+--- a/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVOneScreenView.swift
++++ b/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVOneScreenView.swift
+@@ -157,6 +157,7 @@ struct IPTVOneScreenView<Picture: View>: View {
+             .buttonStyle(PosterCardButtonStyle())
+             .focusEffectDisabledIfAvailable()
+             .focused($focus, equals: .picture)
++            .accessibilityIdentifier("avonio.live.picture")
+             .disabled(playingChannel == nil)
+ 
+             details
+@@ -317,6 +318,7 @@ struct IPTVOneScreenView<Picture: View>: View {
+         .buttonStyle(PosterCardButtonStyle())
+         .focusEffectDisabledIfAvailable()
+         .focused($focus, equals: .chip(id))
++        .accessibilityIdentifier("avonio.live.chip.\(id)")
+         .disabled(!enabled)
+     }
+ 
+@@ -387,6 +389,7 @@ struct IPTVOneScreenView<Picture: View>: View {
+         .buttonStyle(PosterCardButtonStyle())
+         .focusEffectDisabledIfAvailable()
+         .focused($focus, equals: .group(group))
++        .accessibilityIdentifier("avonio.live.group.\(group.testName)")
+         .id(group)
+     }
+ 
+@@ -476,6 +479,7 @@ struct IPTVOneScreenView<Picture: View>: View {
+                     .font(.system(size: 19, weight: .medium))
+                     .monospacedDigit()
+                     .foregroundColor(.white.opacity(0.6))
++                    .opacity(isUnderClock(timeline * CGFloat(index) / 4, timeline) ? 0 : 1)
+                     .frame(width: timeline / 4, alignment: .leading)
+             }
+         }
+@@ -490,11 +494,20 @@ struct IPTVOneScreenView<Picture: View>: View {
+                     .frame(height: 28)
+                     .background(Capsule().fill(IPTVOneScreenColor.live))
+                     .fixedSize()
+-                    .offset(x: min(channelWidth + timeline - 72, max(channelWidth, channelWidth + x - 34)))
++                    .offset(x: channelWidth + clockOffset(x, timeline))
+             }
+         }
+     }
+ 
++    private func clockOffset(_ x: CGFloat, _ timeline: CGFloat) -> CGFloat { min(timeline - 72, max(0, x - 34)) }
++
++    /// Whether the red clock covers part of the time written at this place.
++    private func isUnderClock(_ label: CGFloat, _ timeline: CGFloat) -> Bool {
++        guard let x = nowOffset(timeline) else { return false }
++        let clock = clockOffset(x, timeline)
++        return label < clock + 68 && label + 58 > clock
++    }
++
+     private func nowOffset(_ timeline: CGFloat) -> CGFloat? {
+         let passed = now.timeIntervalSince(windowStart)
+         guard passed >= 0, passed <= IPTVGuideWindow.span else { return nil }
+@@ -907,6 +920,7 @@ private struct IPTVOneScreenRow: View, Equatable {
+                 .contextMenu { menu(slot) }
+                 .focused(focus, equals: .slot(channelID: channel.id, start: slot.id))
+                 .accessibilityLabel(slot.programme?.title ?? channel.name)
++                .accessibilityIdentifier("avonio.live.tile.\(channel.name).\(Int(slot.id.timeIntervalSince1970))")
+         } else {
+             label.accessibilityHidden(true)
+         }
+diff --git a/tvosApp/NuvioTVTests/IPTVAccountInfoTests.swift b/tvosApp/NuvioTVTests/IPTVAccountInfoTests.swift
+index f7dbf55..3ea611c 100644
+--- a/tvosApp/NuvioTVTests/IPTVAccountInfoTests.swift
++++ b/tvosApp/NuvioTVTests/IPTVAccountInfoTests.swift
+@@ -54,6 +54,25 @@ final class IPTVAccountInfoTests: XCTestCase {
+         XCTAssertFalse(IPTVNoticeChannel.isNotice(name: "UFC 312", group: "PPV"))
+     }
+ 
++    func testLiveTVStartsOnAChannelAndNotOnANotice() {
++        func channel(_ id: String, _ name: String) -> IPTVBaseChannel {
++            IPTVBaseChannel(
++                id: id, sourceID: UUID(), sourceName: "S", rawChannelID: id, name: name, logoURL: nil,
++                group: "UK", category: "UK", guideID: nil, brandColorIndex: 0, logoText: "X", streamURL: nil
++            )
++        }
++        func lineup(_ channels: [IPTVBaseChannel]) -> IPTVPreparedLineup {
++            IPTVPreparedLineup(
++                baseChannels: channels, baseChannelsByID: [:], baseCategoryGroups: [], baseCategoryGroupsBySourceID: [:],
++                favoriteKeys: [:], orderedFavoriteKeys: [], hasGuideIDs: false
++            )
++        }
++        let notice = channel("1", "Account Information")
++        XCTAssertEqual(lineup([notice, channel("2", "BBC One")]).firstWatchable?.id, "2")
++        XCTAssertEqual(lineup([notice]).firstWatchable?.id, "1")
++        XCTAssertNil(lineup([]).firstWatchable)
++    }
++
+     func testChannelsHaveNoReleasedLabel() {
+         func meta(_ type: String) -> NuvioMeta {
+             NuvioMeta(id: "x", name: "x", description: nil, posterUrl: nil, backgroundUrl: nil, logoUrl: nil,
+diff --git a/tvosApp/Project.swift b/tvosApp/Project.swift
+index 200320a..8c69f52 100644
+--- a/tvosApp/Project.swift
++++ b/tvosApp/Project.swift
+@@ -99,7 +99,7 @@ let debugSettings: SettingsDictionary = [
+     // project: enabling it turns on 21 existing blocks across 7 files and
+     // currently fails to build at TVCatalogRow.swift:259. The dedicated
+     // watchdog and ASS rendering conditions enable only their Debug code paths.
+-    "SWIFT_ACTIVE_COMPILATION_CONDITIONS": "$(inherited) NUVIO_MPV_MEMORY_WATCHDOG NUVIO_SIDEBAR_WATCHDOG NUVIO_ASS_CORE_GRAPHICS",
++    "SWIFT_ACTIVE_COMPILATION_CONDITIONS": "$(inherited) AVONIO_UI_TEST NUVIO_MPV_MEMORY_WATCHDOG NUVIO_SIDEBAR_WATCHDOG NUVIO_ASS_CORE_GRAPHICS",
+ ]
+ 
+ let releaseSettings: SettingsDictionary = [

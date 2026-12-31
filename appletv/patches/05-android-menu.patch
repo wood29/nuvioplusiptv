@@ -1,0 +1,1396 @@
+diff --git a/tvosApp/NuvioTV/Resources/SettingsGuides/appearance.md b/tvosApp/NuvioTV/Resources/SettingsGuides/appearance.md
+index bc56372..dcd2fbf 100644
+--- a/tvosApp/NuvioTV/Resources/SettingsGuides/appearance.md
++++ b/tvosApp/NuvioTV/Resources/SettingsGuides/appearance.md
+@@ -17,7 +17,6 @@ Where: Settings › Appearance. How Nuvio looks: cards, sidebar, colors, font, l
+ - [Top Navigation Bar](setting:settings_top_navigation) (off by default): the Apple TV top tab bar instead of the sidebar.
+ - [Calendar](setting:nav_calendar) (on): shows the Calendar section (the episodes, anime and movies coming out for the titles you follow; see the calendar guide).
+ - [Downloads](setting:nav_downloads) (on): shows the Downloads section (films, episodes and TV recordings saved on this Apple TV). When hidden, the progress in the corner still opens it.
+-- [Watch Party](setting:nav_watch_party) (on): shows Watch Party in the sidebar.
+ - [Live TV](setting:nav_live_tv) (off): shows Live TV in the navigation. [Show Live TV Row on Home](setting:iptv_show_home_row;group=settings_sidebar_tabs) (on, only with Live TV set up) pins favourite and recent channels on Home.
+   To set up Live TV (IPTV): turn on Live TV here, open Live TV in the navigation and add a source: an **M3U playlist** (its URL), **Xtream Codes** or a **Stalker Portal** (address and login), or import channels from an installed add-on that has Live TV. With Xtream Codes or a Stalker portal, the portal's Movies and Series can be browsed too. Everything about it is in the Live TV guide.
+ - [Press Back Twice to Exit](setting:tvos_settings_double_back_to_exit) (off): when Back would leave Nuvio, the first press shows a reminder and a second press within 3 seconds leaves.
+diff --git a/tvosApp/NuvioTV/Resources/SettingsGuides/details-page.md b/tvosApp/NuvioTV/Resources/SettingsGuides/details-page.md
+index af5658f..801a0ce 100644
+--- a/tvosApp/NuvioTV/Resources/SettingsGuides/details-page.md
++++ b/tvosApp/NuvioTV/Resources/SettingsGuides/details-page.md
+@@ -8,7 +8,6 @@ Where: choose any title. The page of a movie or a series: what you can do with i
+ 
+ - **Play**: starts playback or opens the source list. With [Auto Select Stream](setting:tvos_settings_auto_select_stream) on (Settings › Playback) it plays the best link at once; hold Select on Play to choose a source by hand. For a series it plays the episode you're on (the next one to watch, or where you stopped).
+ - **Shuffle** (series): plays a random episode, then keeps Up Next random. **Shuffle On** turns it off again.
+-- **Watch Party**: starts a Watch Party room for this title (see the Watch Party guide).
+ - **Add to library** / **In library**: saves the title to your library or removes it. Which library depends on Library Source (Nuvio's own, or Trakt's or Simkl's lists; see the trackers guide).
+ - **Mark as watched** / **Mark as unwatched**: the whole title.
+ - **Rate**: your 1–10 rating on the trackers you're logged in to that rate titles: Trakt, Simkl, MDBList, WeTrakr, AniList, MyAnimeList, Kitsu.
+diff --git a/tvosApp/NuvioTV/Resources/SettingsGuides/index.json b/tvosApp/NuvioTV/Resources/SettingsGuides/index.json
+index 1b3d5ea..e4496c2 100644
+--- a/tvosApp/NuvioTV/Resources/SettingsGuides/index.json
++++ b/tvosApp/NuvioTV/Resources/SettingsGuides/index.json
+@@ -1341,30 +1341,6 @@
+         "airpods"
+       ]
+     },
+-    {
+-      "id": "watch-party",
+-      "title": "Watch Party",
+-      "file": "watch-party.md",
+-      "keywords": [
+-        "watch party",
+-        "party",
+-        "společné sledování",
+-        "spolecne sledovani",
+-        "room",
+-        "místnost",
+-        "mistnost",
+-        "room code",
+-        "kód",
+-        "kod",
+-        "invite",
+-        "pozvat",
+-        "host",
+-        "guest",
+-        "sync",
+-        "share my stream",
+-        "catch up"
+-      ]
+-    },
+     {
+       "id": "library-search",
+       "title": "Library, Search, Discover and Recap",
+diff --git a/tvosApp/NuvioTV/Resources/SettingsGuides/voice-commands.md b/tvosApp/NuvioTV/Resources/SettingsGuides/voice-commands.md
+index 9e9a528..2dbf010 100644
+--- a/tvosApp/NuvioTV/Resources/SettingsGuides/voice-commands.md
++++ b/tvosApp/NuvioTV/Resources/SettingsGuides/voice-commands.md
+@@ -97,7 +97,6 @@ Works alone (opens the series' page on that episode) and after "play".
+ |---|---|
+ | "home" · "go home" · "library" · "open my library" · "watchlist" · "search" | Opens that screen. |
+ | "live TV" · "watch TV" · "channels" · "TV guide" | Opens Live TV (IPTV). |
+-| "watch party" · "start a watch party" | Opens Watch Party. |
+ | "open Popular Movies" · "the Netflix folder" · "open the Trending row" · "Popular Movies catalog" | Opens a catalog, a collection's folder or a row from your Home screen in full. |
+ | "go back" · "close this page" | Closes what is open. |
+ | "never mind" · "cancel" | Does nothing. |
+diff --git a/tvosApp/NuvioTV/Resources/SettingsGuides/watch-party.md b/tvosApp/NuvioTV/Resources/SettingsGuides/watch-party.md
+deleted file mode 100644
+index 8ed070f..0000000
+--- a/tvosApp/NuvioTV/Resources/SettingsGuides/watch-party.md
++++ /dev/null
+@@ -1,38 +0,0 @@
+-# Watch Party
+-
+-Where: Watch Party in the sidebar (Settings › Appearance › Sidebar › [Watch Party](setting:nav_watch_party)), the Watch Party button on a details page, and the Watch Party panel in the player. Watch a movie or an episode together with friends on other devices, in sync: one person hosts a private room, the others join with its code.
+-
+-You need to be signed in to a Nuvio account ("Sign in to create or join a Watch Party") and to have chosen a profile. Everyone plays their own stream: Nuvio keeps the rooms' playback in step, it doesn't send video.
+-
+-## Create a room (host)
+-1. Watch Party › **Create a room** › **Choose a title** (a movie or an episode). Or open the title and choose Watch Party on its page ("Create room for this title").
+-2. The room gets a six-character **Room Code** and a QR code ("Scan with a compatible Nuvio app"). Share it: **Invite a friend**.
+-3. Choose your source. "Rooms start paused. Press Play when your source is ready."
+-
+-## Join a room (guest)
+-1. Watch Party › **Join a room**, enter the six-character code.
+-2. **Preview room** shows the host and the exact movie or episode before you join ("Check the host and exact movie or episode before joining"). **Join this room**, then confirm the movie or episode.
+-3. Pick a stream:
+-   - **Choose my source**: any stream you have for this title (your own add-ons, debrid…). Each guest picks their own.
+-   - **Use host's source · BETA**: plays the stream the host shares, when the host shares one. **Refresh host's shared source · BETA** asks the host to share it again.
+-4. Playback follows the room. **Catch up with room** jumps to the room's position if you fell behind.
+-
+-**Recent rooms** lists rooms you joined or created, with their saved details.
+-
+-## In the player
+-The Watch Party panel shows:
+-- **Members**, each with what they're doing (Browsing, Choosing a source, Loading, Buffering, Watching, Behind). The host can remove a member.
+-- **Playback & controls**: **Host-only playback** (only the host controls play, pause and seeking) or **Shared room control** (anyone can).
+-- **Share my stream · BETA** (host): shares your playback link with the guests so they don't need their own source. It sends the URL and its HTTP headers, which may contain your debrid token or other private access; guests can copy and reuse it, stopping sharing can't take back a link they already received, and your provider may not allow several devices on one link. Only share with people you trust. Some streams can't be shared ("Use a compatible HTTP source or let guests choose their own").
+-- **Chat message toasts**: message bubbles during playback, or muted.
+-- **Catch up with room**, **Leave room**, **End room for everyone** (host).
+-
+-## Problems
+-- **"Sign in again to use Watch Party"** / "Sign in to create or join a Watch Party": sign in to your Nuvio account (Settings › Account & Profiles).
+-- **"Room not found. Check the invitation code."**: the code is wrong or the room ended.
+-- **"This room is full."**, **"This room has ended."**, **"You were removed from this room."**: ask the host for a new room.
+-- **"Too many requests. Wait before trying again."**: wait a minute.
+-- **"Room content changed since preview"** / "The room changed to …": the host picked another title; confirm the current one before choosing a source.
+-- **Out of sync**: **Catch up with room**. With Host-only playback only the host's play and pause count.
+-- **A guest can't play the host's stream**: the host's link may be tied to the host's account or address; the guest should use **Choose my source**.
+-- **"Watch Party is unavailable on this server."**: the account server doesn't offer Watch Party right now.
+diff --git a/tvosApp/NuvioTV/Resources/SettingsSearchIndex.json b/tvosApp/NuvioTV/Resources/SettingsSearchIndex.json
+index 3d43cac..7d7b626 100644
+--- a/tvosApp/NuvioTV/Resources/SettingsSearchIndex.json
++++ b/tvosApp/NuvioTV/Resources/SettingsSearchIndex.json
+@@ -392,22 +392,6 @@
+    "valueDefault": true,
+    "valueKey": "nuvio.tv.settings.layout.showDownloadsTab"
+   },
+-  {
+-   "category": "Appearance",
+-   "group": "settings_sidebar_tabs",
+-   "groupText": "Sidebar",
+-   "kind": "toggle",
+-   "leaf": "lay",
+-   "pages": [],
+-   "quickToggle": true,
+-   "section": "Navigation Bar",
+-   "subtitle": "settings_show_watch_party_tab_subtitle",
+-   "subtitleText": "Show Watch Party in the sidebar",
+-   "title": "nav_watch_party",
+-   "titleText": "Watch Party",
+-   "valueDefault": true,
+-   "valueKey": "nuvio.tv.settings.layout.showWatchPartyTab"
+-  },
+   {
+    "category": "Appearance",
+    "group": "settings_sidebar_tabs",
+diff --git a/tvosApp/NuvioTV/Sources/Core/Party/WatchPartyPolicy.swift b/tvosApp/NuvioTV/Sources/Core/Party/WatchPartyPolicy.swift
+index b20a190..9f27a98 100644
+--- a/tvosApp/NuvioTV/Sources/Core/Party/WatchPartyPolicy.swift
++++ b/tvosApp/NuvioTV/Sources/Core/Party/WatchPartyPolicy.swift
+@@ -2,8 +2,8 @@ import Foundation
+ 
+ /// Global feature configuration for Watch Party capabilities.
+ enum WatchPartyConfiguration {
+-    /// Enables Watch Party capabilities across tvOS tabs, details, and player.
+-    static let isEnabled = true
++    /// Off: avonioTV Home has no Watch Party, on Android TV either.
++    static let isEnabled = false
+ }
+ 
+ // Sync semantics adapted from NuvioMedia/NuvioTV (GPL-3.0),
+diff --git a/tvosApp/NuvioTV/Sources/NuvioTVApp.swift b/tvosApp/NuvioTV/Sources/NuvioTVApp.swift
+index b6f1e86..46d1f68 100644
+--- a/tvosApp/NuvioTV/Sources/NuvioTVApp.swift
++++ b/tvosApp/NuvioTV/Sources/NuvioTVApp.swift
+@@ -437,19 +437,12 @@ private enum DetailsReturnDestination {
+ }
+ 
+ enum TVTab: Hashable, Identifiable, CaseIterable {
+-    case profile, home, party, search, discover, library, downloads, calendar, settings, liveTV, onDemand, surprise
++    case profile, home, party, search, discover, library, downloads, calendar, settings, liveTV, onDemand, sports, surprise
+     case collection(CollectionHomeID)
+ 
+     static var allCases: [Self] {
+-        var tabs: [Self] = [.home]
++        var tabs = AppMenu.shownPages().map(\.tab)
+         if isWatchPartyEnabled { tabs.append(.party) }
+-        tabs.append(.search)
+-        if isDiscoverTabEnabled { tabs.append(.discover) }
+-        tabs.append(.library)
+-        if isDownloadsShown { tabs.append(.downloads) }
+-        if (ProfileSettings.current.object(forKey: SettingsKey.nativeIPTVEnabled) as? Bool ?? true) { tabs.append(.liveTV) }
+-        if OnDemandSettings.isInMenu { tabs.append(.onDemand) }
+-        if isCalendarEnabled { tabs.append(.calendar) }
+         if ProfileSettings.current.bool(forKey: SettingsKey.showSurpriseMeTab) { tabs.append(.surprise) }
+         tabs.append(.settings)
+         return tabs
+@@ -483,12 +476,13 @@ enum TVTab: Hashable, Identifiable, CaseIterable {
+         case .search: return "Search"
+         case .discover: return "Discover"
+         case .library: return "Library"
+-        case .downloads: return "Downloads"
++        case .downloads: return "Recordings"
+         case .calendar: return "Calendar"
+         case .settings: return "Settings"
+         case .party: return "Watch Party"
+         case .liveTV: return "Live TV"
+         case .onDemand: return IPTVVODLibraryIndex.onDemandTitle
++        case .sports: return "Sports"
+         case .surprise: return "Surprise Me"
+         case .collection(let id): return "Collection:\(id.key)"
+         }
+@@ -500,12 +494,13 @@ enum TVTab: Hashable, Identifiable, CaseIterable {
+         case .search: return L10n.string("nav_search", fallback: "Search")
+         case .discover: return L10n.string("nav_discover", fallback: "Discover")
+         case .library: return L10n.string("nav_library", fallback: "Library")
+-        case .downloads: return L10n.string("nav_downloads", fallback: "Downloads")
++        case .downloads: return "Recordings"
+         case .calendar: return L10n.string("nav_calendar", fallback: "Calendar")
+         case .settings: return L10n.string("nav_settings", fallback: "Settings")
+         case .party: return L10n.string("nav_watch_party", fallback: "Watch Party")
+         case .liveTV: return L10n.string("nav_live_tv", fallback: "Live TV")
+         case .onDemand: return IPTVVODLibraryIndex.onDemandTitle
++        case .sports: return "Sports"
+         case .surprise: return L10n.string("nav_surprise_me", fallback: "Surprise Me")
+         case .collection: return L10n.string("tmdb_collections_title", fallback: "Collections")
+         }
+@@ -517,12 +512,13 @@ enum TVTab: Hashable, Identifiable, CaseIterable {
+         case .search: return "magnifyingglass"
+         case .discover: return "safari"
+         case .library: return "rectangle.stack"
+-        case .downloads: return "arrow.down.circle"
++        case .downloads: return "record.circle"
+         case .calendar: return "calendar"
+         case .settings: return "gearshape"
+         case .party: return "person.2.fill"
+         case .liveTV: return "tv"
+         case .onDemand: return "film.stack"
++        case .sports: return "sportscourt"
+         case .surprise: return "dice"
+         case .collection: return "rectangle.stack.fill"
+         }
+@@ -905,6 +901,7 @@ struct ContentView: View {
+     /// Watchdog for maximum profile loading time (capped at 3.0 seconds).
+     private static let profileGateTimeout: TimeInterval = 3.0
+     @State private var selectedTab: TVTab = .home
++    @State private var hasOpenedStartPage = false
+     /// Folders opened from Home (or drilled into) are pushed as transient
+     /// sidebar tabs under Home instead of a full-screen overlay. The stack
+     /// grows one entry per nested folder; Back pops the top.
+@@ -2893,6 +2890,19 @@ struct ContentView: View {
+         withAnimation(.easeInOut(duration: 0.22)) {
+             isPreparingProfile = false
+         }
++        openStartPageOnce()
++    }
++
++    /// Settings → Menu & Features → Open the App On. Home loads first behind the cover; the app
++    /// then goes to the chosen page, once per start.
++    private func openStartPageOnce() {
++        guard !hasOpenedStartPage, activeScreen == .main else { return }
++        hasOpenedStartPage = true
++        guard selectedTab == .home, transientFolderStack.isEmpty, let page = AppMenu.startPage() else { return }
++        DispatchQueue.main.async {
++            guard activeScreen == .main, selectedTab == .home else { return }
++            selectedTab = page.tab
++        }
+     }
+ 
+     /// Routes a chosen stream either to an installed external player (per the
+@@ -5662,7 +5672,7 @@ struct ContentView: View {
+                 activeScreen = .cloudLibrary
+             case .liveTV:
+                 detailsLibraryWatchedContext = nil
+-                selectedTab = (ProfileSettings.current.object(forKey: SettingsKey.nativeIPTVEnabled) as? Bool ?? true) ? .liveTV : .home
++                selectedTab = liveReturnTab
+                 activeScreen = .main
+             case .downloads:
+                 detailsLibraryWatchedContext = nil
+@@ -5678,6 +5688,12 @@ struct ContentView: View {
+         }
+     }
+ 
++    /// Where a channel goes back to: the games page when it was opened from there.
++    private var liveReturnTab: TVTab {
++        guard AppMenu.isShown(.livetv) else { return .home }
++        return selectedTab == .sports ? .sports : .liveTV
++    }
++
+     private func openLiveMultiview(_ context: IPTVMultiviewLaunchContext, animated: Bool) {
+         activeMultiviewContext = context
+         let nextScreen: TVScreen = .liveMultiview(context.id)
+@@ -5763,7 +5779,7 @@ struct ContentView: View {
+         }
+         IPTVLivePlaybackBridge.shared.clear()
+         activeMultiviewContext = nil
+-        selectedTab = (ProfileSettings.current.object(forKey: SettingsKey.nativeIPTVEnabled) as? Bool ?? true) ? .liveTV : .home
++        selectedTab = liveReturnTab
+         withAnimation(.easeInOut(duration: 0.24)) {
+             activeScreen = .main
+         }
+@@ -6766,6 +6782,9 @@ private struct TVMainTabSettings: Equatable {
+     let showWatchPartyTab: Bool
+     let nativeIPTVEnabled: Bool
+     let showOnDemandTab: Bool
++    let showSportsTab: Bool
++    let menuOrder: String
++    let menuHidden: String
+     let searchStyle: String
+     let detectedKeyboardMode: TVOSKeyboardLayoutMode
+     let profileName: String
+@@ -6786,6 +6805,9 @@ private struct TVMainTabSettings: Equatable {
+             showWatchPartyTab: defaults.object(forKey: SettingsKey.showWatchPartyTab) as? Bool ?? true,
+             nativeIPTVEnabled: defaults.object(forKey: SettingsKey.nativeIPTVEnabled) as? Bool ?? true,
+             showOnDemandTab: defaults.object(forKey: OnDemandSettings.menuKey) as? Bool ?? true,
++            showSportsTab: defaults.object(forKey: AppMenu.sportsKey) as? Bool ?? true,
++            menuOrder: defaults.string(forKey: AppMenu.orderKey) ?? "",
++            menuHidden: defaults.string(forKey: AppMenu.hiddenKey) ?? "",
+             searchStyle: defaults.string(forKey: SettingsKey.searchStyle) ?? "Netflix",
+             detectedKeyboardMode: TVOSKeyboardLayoutMode(
+                 rawValue: defaults.string(forKey: "nuvio.keyboard.detectedLayout") ?? TVOSKeyboardLayoutMode.linear.rawValue
+@@ -6823,6 +6845,9 @@ private struct TVMainTabSettingsObserver: View {
+     @AppStorage(SettingsKey.showWatchPartyTab) private var showWatchPartyTab = true
+     @AppStorage(SettingsKey.nativeIPTVEnabled) private var nativeIPTVEnabled = true
+     @AppStorage(OnDemandSettings.menuKey) private var showOnDemandTab = true
++    @AppStorage(AppMenu.sportsKey) private var showSportsTab = true
++    @AppStorage(AppMenu.orderKey) private var menuOrder = ""
++    @AppStorage(AppMenu.hiddenKey) private var menuHidden = ""
+     @AppStorage(SettingsKey.searchStyle) private var searchStyle = "Netflix"
+     @AppStorage("nuvio.keyboard.detectedLayout") private var detectedKeyboardMode: TVOSKeyboardLayoutMode = .linear
+     @AppStorage(SettingsKey.profileName) private var profileName = "Nuvio User"
+@@ -6842,6 +6867,9 @@ private struct TVMainTabSettingsObserver: View {
+             showWatchPartyTab: showWatchPartyTab,
+             nativeIPTVEnabled: nativeIPTVEnabled,
+             showOnDemandTab: showOnDemandTab,
++            showSportsTab: showSportsTab,
++            menuOrder: menuOrder,
++            menuHidden: menuHidden,
+             searchStyle: searchStyle,
+             detectedKeyboardMode: detectedKeyboardMode,
+             profileName: profileName
+@@ -6971,9 +6999,27 @@ private struct TVMainTabView: View {
+     private var useTopNavigation: Bool { tabSettings.useTopNavigation }
+     private var useNuvioRail: Bool { tabSettings.useNuvioRail }
+     private var doubleBackToExit: Bool { tabSettings.doubleBackToExit }
+-    private var showWatchPartyTab: Bool { tabSettings.showWatchPartyTab }
+     private var nativeIPTVEnabled: Bool { tabSettings.nativeIPTVEnabled }
+     private var showOnDemandTab: Bool { tabSettings.nativeIPTVEnabled && tabSettings.showOnDemandTab }
++    /// The menu's pages in the viewer's order (Settings → Menu & Features). Settings comes after them.
++    private var menuTabs: [TVTab] {
++        let hidden = AppMenu.hidden(from: tabSettings.menuHidden)
++        var tabs = AppMenu.order(from: tabSettings.menuOrder).filter { page in
++            switch page {
++            case .home: return true
++            case .discover: return showDiscoverTab
++            // Hidden, they are there while something else has them open.
++            case .search, .library: return !hidden.contains(page) || selectedTab == page.tab
++            case .livetv: return nativeIPTVEnabled
++            case .ondemand: return showOnDemandTab
++            case .calendar: return showCalendarTab
++            case .sports: return nativeIPTVEnabled && tabSettings.showSportsTab
++            case .recordings: return showDownloadsTab
++            }
++        }.map(\.tab)
++        if showSurpriseMeTab { tabs.append(.surprise) }
++        return tabs
++    }
+     private var searchStyle: String { tabSettings.searchStyle }
+     private var detectedKeyboardMode: TVOSKeyboardLayoutMode { tabSettings.detectedKeyboardMode }
+     private var settingsProfileName: String { tabSettings.profileName }
+@@ -7020,23 +7066,9 @@ private struct TVMainTabView: View {
+                 tabs
+             }
+         }
+-        .onChange(of: discoverLocation) { _, location in
+-            if location != "Sidebar", selectedTab == .discover { selectedTab = .home }
+-        }
+-        .onChange(of: showCalendarTab) { _, isShown in
+-            if !isShown, selectedTab == .calendar { selectedTab = .home }
+-        }
+-        .onChange(of: showWatchPartyTab) { _, isShown in
+-            if !isShown, selectedTab == .party { selectedTab = .home }
+-        }
+-        .onChange(of: showSurpriseMeTab) { _, isShown in
+-            if !isShown, selectedTab == .surprise { selectedTab = .home }
+-        }
+-        .onChange(of: nativeIPTVEnabled) { _, enabled in
+-            if !enabled, selectedTab == .liveTV { selectedTab = .home }
+-        }
+-        .onChange(of: showOnDemandTab) { _, isShown in
+-            if !isShown, selectedTab == .onDemand { selectedTab = .home }
++        // A page turned off while it is open leaves the viewer on Home.
++        .onChange(of: menuTabs) { old, shown in
++            if old.contains(selectedTab), !shown.contains(selectedTab) { selectedTab = .home }
+         }
+         // Settings → Appearance → Sidebar → Press Back Twice to Exit. Not
+         // with the top tab bar: there tvOS moves focus to the bar on Back,
+@@ -7274,6 +7306,20 @@ private struct TVMainTabView: View {
+             .id(activeProfile?.id ?? "none")
+     }
+ 
++    /// Live TV's games page, on its own in the menu.
++    private var sportsTabContent: some View {
++        IPTVLiveView(
++            profileID: activeProfile?.id ?? "",
++            isActive: selectedTab == .sports && !isFullScreenOverlayPresented,
++            loadedCache: liveTVLoadedCache,
++            onPlay: onPlayLiveChannel,
++            onPlayVOD: onPlayVODItem,
++            onOpenMultiview: onOpenLiveMultiview,
++            isSportsPage: true
++        )
++            .id(activeProfile?.id ?? "none")
++    }
++
+     /// The provider's own films and series.
+     private var onDemandTabContent: some View {
+         OnDemandView(
+@@ -7488,66 +7534,54 @@ private struct TVMainTabView: View {
+         )
+     }
+ 
+-    // Compatibility shell for systems predating native tab sections.
+-    private var standardTabs: some View {
+-        TabView(selection: activeTabBinding) {
+-            homeTabContent
+-                .tabItem { Label(TVTab.home.title, systemImage: TVTab.home.symbol) }
+-                .tag(TVTab.home)
+-            if WatchPartyConfiguration.isEnabled && showWatchPartyTab {
+-                partyTabContent
+-                    .tabItem { Label(TVTab.party.title, systemImage: TVTab.party.symbol) }
+-                    .tag(TVTab.party)
+-            }
++    /// A page of the menu, in every kind of menu.
++    @ViewBuilder
++    private func menuPage(_ tab: TVTab) -> some View {
++        switch tab {
++        case .home: homeTabContent
++        case .search: searchTab
++        case .discover: discoverTabContent
++        case .library: libraryTabContent
++        case .downloads: downloadsTabContent
++        case .liveTV: liveTVTabContent
++        case .onDemand: onDemandTabContent
++        case .sports: sportsTabContent
++        case .calendar: calendarTabContent
++        case .surprise: surpriseMeTabContent
++        case .party: partyTabContent
++        case .profile, .settings, .collection: EmptyView()
++        }
++    }
++
++    @ViewBuilder
++    private func topBarPage(_ tab: TVTab) -> some View {
++        switch tab {
++        case .search:
+             Group {
+                 if useTopNavigation {
+-                    TopBarUpwardScrollGuard(
+-                        isEnabled: useTopNavigation && selectedTab == .search,
+-                        profileID: profileID
+-                    ) {
+-                        searchTab
+-                    }
++                    TopBarUpwardScrollGuard(isEnabled: selectedTab == .search, profileID: profileID) { searchTab }
+                 } else {
+                     searchTab
+                 }
+             }
+             .environment(\.tvTopBarScrollEnabled, useTopNavigation && selectedTab == .search)
+-            .tabItem { Label(TVTab.search.title, systemImage: TVTab.search.symbol) }
+-            .tag(TVTab.search)
+-            if showDiscoverTab {
+-                discoverTabContent
+-                    .environment(\.tvTopBarScrollEnabled, useTopNavigation && selectedTab == .discover)
+-                    .tabItem { Label(TVTab.discover.title, systemImage: TVTab.discover.symbol) }
+-                    .tag(TVTab.discover)
+-            }
+-            libraryTabContent
+-                .environment(\.tvTopBarScrollEnabled, useTopNavigation && selectedTab == .library)
+-                .tabItem { Label(TVTab.library.title, systemImage: TVTab.library.symbol) }
+-                .tag(TVTab.library)
+-            if showDownloadsTab {
+-                downloadsTabContent
+-                    .tabItem { Label(TVTab.downloads.title, systemImage: TVTab.downloads.symbol) }
+-                    .tag(TVTab.downloads)
+-            }
+-            if nativeIPTVEnabled {
+-                liveTVTabContent
+-                    .tabItem { topBarLiveTVTabLabel }
+-                    .tag(TVTab.liveTV)
+-            }
+-            if showOnDemandTab {
+-                onDemandTabContent
+-                    .tabItem { Label(TVTab.onDemand.title, systemImage: TVTab.onDemand.symbol) }
+-                    .tag(TVTab.onDemand)
+-            }
+-            if showCalendarTab {
+-                calendarTabContent
+-                    .tabItem { Label(TVTab.calendar.title, systemImage: TVTab.calendar.symbol) }
+-                    .tag(TVTab.calendar)
+-            }
+-            if showSurpriseMeTab {
+-                surpriseMeTabContent
+-                    .tabItem { Label(TVTab.surprise.title, systemImage: TVTab.surprise.symbol) }
+-                    .tag(TVTab.surprise)
++        case .discover, .library:
++            menuPage(tab)
++                .environment(\.tvTopBarScrollEnabled, useTopNavigation && selectedTab == tab)
++        default:
++            menuPage(tab)
++        }
++    }
++
++    // Compatibility shell for systems predating native tab sections.
++    private var standardTabs: some View {
++        TabView(selection: activeTabBinding) {
++            ForEach(menuTabs) { tab in
++                topBarPage(tab)
++                    .tabItem {
++                        if tab == .liveTV { topBarLiveTVTabLabel } else { Label(tab.title, systemImage: tab.symbol) }
++                    }
++                    .tag(tab)
+             }
+             settingsTabContent
+                 .tabItem { settingsTabLabel }.tag(TVTab.settings)
+@@ -7606,35 +7640,6 @@ private struct TVMainTabView: View {
+         }
+     }
+ 
+-    @available(tvOS 18.0, *)
+-    @TabContentBuilder<TVTab>
+-    private var coreTabs: some TabContent<TVTab> {
+-        Tab(TVTab.home.title, systemImage: TVTab.home.symbol, value: TVTab.home) {
+-            homeTabContent
+-        }
+-        if WatchPartyConfiguration.isEnabled && showWatchPartyTab {
+-            Tab(TVTab.party.title, systemImage: TVTab.party.symbol, value: TVTab.party) {
+-                partyTabContent
+-            }
+-        }
+-        Tab(TVTab.search.title, systemImage: TVTab.search.symbol, value: TVTab.search) {
+-            searchTab
+-        }
+-        if showDiscoverTab {
+-            Tab(TVTab.discover.title, systemImage: TVTab.discover.symbol, value: TVTab.discover) {
+-                discoverTabContent
+-            }
+-        }
+-        Tab(TVTab.library.title, systemImage: TVTab.library.symbol, value: TVTab.library) {
+-            libraryTabContent
+-        }
+-        if showDownloadsTab {
+-            Tab(TVTab.downloads.title, systemImage: TVTab.downloads.symbol, value: TVTab.downloads) {
+-                downloadsTabContent
+-            }
+-        }
+-    }
+-
+     @available(tvOS 18.0, *)
+     private var groupedCollectionTabs: some View {
+         TabView(selection: activeTabBinding) {
+@@ -7642,30 +7647,11 @@ private struct TVMainTabView: View {
+             if #unavailable(tvOS 27.0) {
+                 Tab(value: TVTab.profile) { Color.clear } label: { profileTabLabel }
+             }
+-            coreTabs
+-            // Together, as a tab builder takes at most 10 direct children.
+-            Group {
+-                if nativeIPTVEnabled {
+-                    Tab(value: TVTab.liveTV) {
+-                        liveTVTabContent
+-                    } label: {
+-                        liveTVTabLabel
+-                    }
+-                }
+-                if showOnDemandTab {
+-                    Tab(TVTab.onDemand.title, systemImage: TVTab.onDemand.symbol, value: TVTab.onDemand) {
+-                        onDemandTabContent
+-                    }
+-                }
+-            }
+-            if showCalendarTab {
+-                Tab(TVTab.calendar.title, systemImage: TVTab.calendar.symbol, value: TVTab.calendar) {
+-                    calendarTabContent
+-                }
+-            }
+-            if showSurpriseMeTab {
+-                Tab(TVTab.surprise.title, systemImage: TVTab.surprise.symbol, value: TVTab.surprise) {
+-                    surpriseMeTabContent
++            ForEach(menuTabs) { tab in
++                Tab(value: tab) {
++                    menuPage(tab)
++                } label: {
++                    if tab == .liveTV { liveTVTabLabel } else { Label(tab.title, systemImage: tab.symbol) }
+                 }
+             }
+             Tab(value: TVTab.settings) {
+@@ -7720,20 +7706,7 @@ private struct TVMainTabView: View {
+     // MARK: - Nuvio icon rail (Settings > Sidebar > Nuvio Icon Sidebar)
+ 
+     /// The sections the rail shows, in the sidebar's order.
+-    private var nuvioRailTabs: [TVTab] {
+-        var tabs: [TVTab] = [.home]
+-        if WatchPartyConfiguration.isEnabled && showWatchPartyTab { tabs.append(.party) }
+-        tabs.append(.search)
+-        if showDiscoverTab { tabs.append(.discover) }
+-        tabs.append(.library)
+-        if showDownloadsTab { tabs.append(.downloads) }
+-        if nativeIPTVEnabled { tabs.append(.liveTV) }
+-        if showOnDemandTab { tabs.append(.onDemand) }
+-        if showCalendarTab { tabs.append(.calendar) }
+-        if showSurpriseMeTab { tabs.append(.surprise) }
+-        tabs.append(.settings)
+-        return tabs
+-    }
++    private var nuvioRailTabs: [TVTab] { menuTabs + [.settings] }
+ 
+     /// A slim icon rail over the leading edge, as in Nuvio's desktop and
+     /// mobile apps, in place of the Apple TV sidebar. Select switches section;
+@@ -7811,15 +7784,6 @@ private struct TVMainTabView: View {
+     private var nuvioRailSection: some View {
+         switch selectedTab {
+         case .home, .profile: EmptyView()
+-        case .party: partyTabContent
+-        case .search: searchTab
+-        case .discover: discoverTabContent
+-        case .library: libraryTabContent
+-        case .downloads: downloadsTabContent
+-        case .liveTV: liveTVTabContent
+-        case .onDemand: onDemandTabContent
+-        case .calendar: calendarTabContent
+-        case .surprise: surpriseMeTabContent
+         case .settings: settingsTabContent
+         case .collection(let id):
+             if let route = collectionDestinationRoute(for: id, transient: transientFolderStack,
+@@ -7829,6 +7793,7 @@ private struct TVMainTabView: View {
+                 case .configured(let destination): collectionTabContent(destination)
+                 }
+             }
++        default: menuPage(selectedTab)
+         }
+     }
+ 
+@@ -7856,7 +7821,7 @@ private struct TVMainTabView: View {
+     }
+ 
+     private var topBarItemsSignature: String {
+-        "\(showWatchPartyTab)|\(nativeIPTVEnabled)|\(showOnDemandTab)|\(showCalendarTab)|\(showDownloadsTab)|\(showSurpriseMeTab)|\(sessionNeedsReauthentication)|\(collectionDestinations.count)|\(transientFolderStack.count)"
++        "\(menuTabs.map(\.rawValue).joined(separator: ","))|\(sessionNeedsReauthentication)|\(collectionDestinations.count)|\(transientFolderStack.count)"
+     }
+ 
+     private var tabs: some View {
+diff --git a/tvosApp/NuvioTV/Sources/UI/AppMenu.swift b/tvosApp/NuvioTV/Sources/UI/AppMenu.swift
+new file mode 100644
+index 0000000..f78542d
+--- /dev/null
++++ b/tvosApp/NuvioTV/Sources/UI/AppMenu.swift
+@@ -0,0 +1,93 @@
++import Foundation
++
++/// A page of the main menu that can be moved. Settings always comes last and isn't one of them.
++/// The names and the usual order are the ones of the Android TV app.
++enum AppMenuPage: String, CaseIterable, Identifiable {
++    case home, discover, search, library, livetv, ondemand, calendar, sports, recordings
++
++    var id: String { rawValue }
++
++    var tab: TVTab {
++        switch self {
++        case .home: return .home
++        case .discover: return .discover
++        case .search: return .search
++        case .library: return .library
++        case .livetv: return .liveTV
++        case .ondemand: return .onDemand
++        case .calendar: return .calendar
++        case .sports: return .sports
++        case .recordings: return .downloads
++        }
++    }
++}
++
++/// Which pages the main menu has, in which order, and which one the app opens on. Per profile.
++enum AppMenu {
++    static let orderKey = "nuvio.tv.settings.menu.order"
++    static let hiddenKey = "nuvio.tv.settings.menu.hidden"
++    static let sportsKey = "nuvio.tv.settings.menu.showSports"
++    static let openOnKey = "nuvio.tv.settings.menu.openOn"
++
++    /// The saved order. Pages it doesn't name (a newer version's) keep their usual neighbor.
++    static func order(from stored: String) -> [AppMenuPage] {
++        var pages: [AppMenuPage] = []
++        for page in stored.split(separator: ",").compactMap({ AppMenuPage(rawValue: String($0)) }) where !pages.contains(page) {
++            pages.append(page)
++        }
++        guard !pages.isEmpty else { return AppMenuPage.allCases }
++        for (index, page) in AppMenuPage.allCases.enumerated() where !pages.contains(page) {
++            let before = AppMenuPage.allCases[..<index].last { pages.contains($0) }
++            pages.insert(page, at: before.flatMap { pages.firstIndex(of: $0) }.map { $0 + 1 } ?? 0)
++        }
++        return pages
++    }
++
++    static func stored(_ pages: [AppMenuPage]) -> String {
++        pages == AppMenuPage.allCases ? "" : pages.map(\.rawValue).joined(separator: ",")
++    }
++
++    static func moved(_ page: AppMenuPage, by step: Int, in stored: String) -> String {
++        var pages = order(from: stored)
++        guard let from = pages.firstIndex(of: page), pages.indices.contains(from + step) else { return stored }
++        pages.remove(at: from)
++        pages.insert(page, at: from + step)
++        return Self.stored(pages)
++    }
++
++    static func hidden(from stored: String) -> Set<AppMenuPage> {
++        Set(stored.split(separator: ",").compactMap { AppMenuPage(rawValue: String($0)) })
++    }
++
++    static func setting(_ page: AppMenuPage, hidden isHidden: Bool, in stored: String) -> String {
++        var pages = hidden(from: stored)
++        if isHidden { pages.insert(page) } else { pages.remove(page) }
++        return AppMenuPage.allCases.filter(pages.contains).map(\.rawValue).joined(separator: ",")
++    }
++
++    static func isShown(_ page: AppMenuPage, defaults: UserDefaults = ProfileSettings.current) -> Bool {
++        func isOn(_ key: String) -> Bool { defaults.object(forKey: key) as? Bool ?? true }
++        switch page {
++        case .home: return true
++        case .search, .library: return !hidden(from: defaults.string(forKey: hiddenKey) ?? "").contains(page)
++        case .discover: return defaults.string(forKey: SettingsKey.discoverLocation) == "Sidebar"
++        case .livetv: return isOn(SettingsKey.nativeIPTVEnabled)
++        case .ondemand: return isOn(SettingsKey.nativeIPTVEnabled) && isOn(OnDemandSettings.menuKey)
++        case .calendar: return isOn(SettingsKey.showCalendarTab)
++        // It lists the games with the channels they are on.
++        case .sports: return isOn(SettingsKey.nativeIPTVEnabled) && isOn(sportsKey)
++        case .recordings: return isOn(SettingsKey.showDownloadsTab)
++        }
++    }
++
++    static func shownPages(defaults: UserDefaults = ProfileSettings.current) -> [AppMenuPage] {
++        order(from: defaults.string(forKey: orderKey) ?? "").filter { isShown($0, defaults: defaults) }
++    }
++
++    /// The page to open on, when it isn't Home and is still in the menu.
++    static func startPage(defaults: UserDefaults = ProfileSettings.current) -> AppMenuPage? {
++        guard let page = defaults.string(forKey: openOnKey).flatMap(AppMenuPage.init(rawValue:)),
++              page != .home, isShown(page, defaults: defaults) else { return nil }
++        return page
++    }
++}
+diff --git a/tvosApp/NuvioTV/Sources/UI/Downloads/DownloadsView.swift b/tvosApp/NuvioTV/Sources/UI/Downloads/DownloadsView.swift
+index e5b1132..d5b7a30 100644
+--- a/tvosApp/NuvioTV/Sources/UI/Downloads/DownloadsView.swift
++++ b/tvosApp/NuvioTV/Sources/UI/Downloads/DownloadsView.swift
+@@ -103,25 +103,17 @@ struct DownloadsView: View {
+ 
+     private var empty: some View {
+         VStack(spacing: 22) {
+-            Image(systemName: "arrow.down.circle")
++            Image(systemName: "record.circle")
+                 .font(.system(size: 80, weight: .light))
+                 .foregroundColor(.white.opacity(0.5))
+-            Text(L10n.string("downloads_empty_title", fallback: "Nothing downloaded yet"))
++            Text("Nothing recorded yet")
+                 .font(.appFont(size: 34, weight: .semibold))
+                 .foregroundColor(.white)
+-            Text(L10n.string(
+-                "downloads_empty_text",
+-                fallback: "Hold Select on a source and choose Download. It works with direct links and with torrents your debrid service has ready. The download goes on when you close Nuvio and while the Apple TV sleeps."
+-            ))
++            Text("To record a TV program, hold Select on it in the TV guide. Movies and episodes you download are here too: hold Select on a source and choose Download.")
+             .font(.appFont(size: 26))
+             .foregroundColor(.white.opacity(0.65))
+             .multilineTextAlignment(.center)
+             .frame(maxWidth: 980)
+-            if (ProfileSettings.current.object(forKey: SettingsKey.nativeIPTVEnabled) as? Bool ?? true) {
+-                Text(L10n.string("downloads_empty_recordings", fallback: "To record a TV program, hold Select on it in the TV guide."))
+-                    .font(.appFont(size: 26))
+-                    .foregroundColor(.white.opacity(0.65))
+-            }
+         }
+         .frame(maxWidth: .infinity, maxHeight: .infinity)
+         .padding(.bottom, 80)
+diff --git a/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVLiveView.swift b/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVLiveView.swift
+index 8b25445..ef139ac 100644
+--- a/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVLiveView.swift
++++ b/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVLiveView.swift
+@@ -113,6 +113,8 @@ struct IPTVLiveView: View {
+     let onPlay: (URL, NuvioMeta, [String: String], [IPTVProgramme]) -> Void
+     var onPlayVOD: ((URL, NuvioMeta, [String: String], String, NuvioVideo?, [NuvioVideo]) -> Void)? = nil
+     var onOpenMultiview: ((IPTVMultiviewLaunchContext) -> Void)? = nil
++    /// Only the games page, as its own page of the main menu.
++    var isSportsPage = false
+     @Environment(\.scenePhase) private var scenePhase
+     @AppStorage(SettingsKey.amoled) private var amoled = false
+     @AppStorage(SettingsKey.amoledSurfaces) private var amoledSurfaces = false
+@@ -189,7 +191,13 @@ struct IPTVLiveView: View {
+     static let combinedCategoryPreferencesID = UUID(uuidString: "00000000-0000-0000-0000-000000000001")!
+ 
+     // MARK: - Navigation & Filters
+-    @State private var activeSidebarItem: IPTVNavTab = .liveTV
++    @State private var chosenSidebarItem: IPTVNavTab = .liveTV
++    private var activeSidebarItem: IPTVNavTab {
++        get { isSportsPage ? .sportsNow : chosenSidebarItem }
++        nonmutating set { chosenSidebarItem = newValue }
++    }
++    @AppStorage(AppMenu.sportsKey) private var showSportsInMenu = true
++    @AppStorage(OnDemandSettings.menuKey) private var showOnDemandInMenu = true
+     @State private var selectedCategory: String = allCategoriesID
+     @State private var selectedSourceFilterID: UUID? = nil
+     @State private var showingHiddenCategories = false
+@@ -477,20 +485,22 @@ struct IPTVLiveView: View {
+ 
+             HStack(alignment: .top, spacing: 28) {
+                 // MARK: 1. Left Sidebar Navigation
+-                IPTVSidebarView(
+-                    visibleTabs: visibleSidebarTabs,
+-                    activeSidebarItem: activeSidebarItem,
+-                    loading: loading,
+-                    loadingText: sidebarLoadingText,
+-                    isActive: isActive,
+-                    focusSidebarRequestID: sidebarFocusRequestID,
+-                    isCompact: activeSidebarItem == .liveTV,
+-                    onOpen: { homeMenuIsOpen = $0 },
+-                    onSelect: { handleSidebarSelection($0, moveFocusToContent: true) }
+-                )
+-                .frame(width: activeSidebarItem == .liveTV ? 72 : 280, alignment: .leading)
+-                .frame(maxHeight: .infinity)
+-                .zIndex(1)
++                if !isSportsPage {
++                    IPTVSidebarView(
++                        visibleTabs: visibleSidebarTabs,
++                        activeSidebarItem: activeSidebarItem,
++                        loading: loading,
++                        loadingText: sidebarLoadingText,
++                        isActive: isActive,
++                        focusSidebarRequestID: sidebarFocusRequestID,
++                        isCompact: activeSidebarItem == .liveTV,
++                        onOpen: { homeMenuIsOpen = $0 },
++                        onSelect: { handleSidebarSelection($0, moveFocusToContent: true) }
++                    )
++                    .frame(width: activeSidebarItem == .liveTV ? 72 : 280, alignment: .leading)
++                    .frame(maxHeight: .infinity)
++                    .zIndex(1)
++                }
+ 
+                 // MARK: 2. Main Content Area
+                 VStack(alignment: .leading, spacing: 14) {
+@@ -604,7 +614,7 @@ struct IPTVLiveView: View {
+                             onTuneChannel: { channel in
+                                 playChannel(channel)
+                             },
+-                            onExitToSidebar: returnToSidebarCurrentTab
++                            onExitToSidebar: isSportsPage ? nil : { returnToSidebarCurrentTab() }
+                         )
+                     } else if activeSidebarItem == .liveTV, !preparedLineup.baseChannels.isEmpty {
+                         if enabledSources.count > 1 { sourcePills }
+@@ -1116,7 +1126,14 @@ struct IPTVLiveView: View {
+             hasVODMovies: hasAvailableVODMovies,
+             hasVODSeries: hasAvailableVODSeries,
+             hasSourceLoadStatus: sourceLoadStatus != nil
+-        )
++        ).filter { tab in
++            // Pages of the main menu aren't here a second time.
++            switch tab {
++            case .sportsNow: return !showSportsInMenu
++            case .movies, .series: return !showOnDemandInMenu
++            default: return true
++            }
++        }
+     }
+ 
+     private func handleSidebarSelection(_ tab: IPTVNavTab, moveFocusToContent: Bool = true) {
+@@ -1326,6 +1343,7 @@ struct IPTVLiveView: View {
+ 
+     private var isTopBarEntryObserverEnabled: Bool {
+         useTopNavigation
++            && !isSportsPage
+             && isActive
+             && fullscreenPreview == nil
+             && !isFullscreenPreviewTransitionActive
+@@ -3951,7 +3969,7 @@ struct IPTVLiveView: View {
+     }
+ 
+     private func consumePendingAutoTuneIfNeeded() {
+-        guard isActive, scenePhase == .active, !loading,
++        guard isActive, !isSportsPage, scenePhase == .active, !loading,
+               let pendingID = IPTVHomeLiveSnapshotStore.shared.consumePendingAutoTuneChannelID() else { return }
+         if pendingID == IPTVHomeLiveSnapshotStore.accountCardID {
+             handleSidebarSelection(.account, moveFocusToContent: true)
+diff --git a/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVSportsHubView.swift b/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVSportsHubView.swift
+index 9d54d93..9b7e0e2 100644
+--- a/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVSportsHubView.swift
++++ b/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVSportsHubView.swift
+@@ -16,7 +16,8 @@ struct IPTVSportsHubView: View {
+     let onUpdateSportsPreferences: (IPTVSportsPreferences) -> Void
+     let onOpenSettings: () -> Void
+     let onTuneChannel: (IPTVBaseChannel) -> Void
+-    let onExitToSidebar: () -> Void
++    /// Nil on the main menu's games page: Back then opens the main menu.
++    let onExitToSidebar: (() -> Void)?
+ 
+     @State private var selectedLeague: IPTVSportsLeague = .all
+     @State private var liveOnlyFilter = false
+@@ -164,9 +165,7 @@ struct IPTVSportsHubView: View {
+                 .ignoresSafeArea(.container, edges: .bottom)
+                 .focusSection()
+         }
+-        .onExitCommand {
+-            onExitToSidebar()
+-        }
++        .onExitCommand(perform: onExitToSidebar)
+         .onChange(of: sportsPreferences, initial: true) { _, prefs in
+             if !prefs.filterBarLeagues.contains(selectedLeague) {
+                 selectedLeague = prefs.filterBarLeagues.first ?? .all
+diff --git a/tvosApp/NuvioTV/Sources/UI/Settings/MenuFeaturesSettingsView.swift b/tvosApp/NuvioTV/Sources/UI/Settings/MenuFeaturesSettingsView.swift
+new file mode 100644
+index 0000000..c908b93
+--- /dev/null
++++ b/tvosApp/NuvioTV/Sources/UI/Settings/MenuFeaturesSettingsView.swift
+@@ -0,0 +1,205 @@
++import SwiftUI
++
++/// Settings → Menu & Features, as in the Android TV app: which pages the app has, their order in
++/// the menu, and the page it opens on. The switches are the pages' own ones, not copies of them.
++struct MenuFeaturesSettingsView: View {
++    let accentColor: Color
++
++    @AppStorage(AppMenu.orderKey) private var storedOrder = ""
++    @AppStorage(AppMenu.hiddenKey) private var storedHidden = ""
++    @AppStorage(AppMenu.openOnKey) private var openOn = AppMenuPage.home.rawValue
++    @AppStorage(AppMenu.sportsKey) private var showSports = true
++    @AppStorage(SettingsKey.discoverLocation) private var discoverLocation = "Search"
++    @AppStorage(SettingsKey.nativeIPTVEnabled) private var showLiveTV = true
++    @AppStorage(SettingsKey.showCalendarTab) private var showCalendar = true
++    @AppStorage(SettingsKey.showDownloadsTab) private var showRecordings = true
++    @AppStorage(OnDemandSettings.menuKey) private var onDemandInMenu = true
++    @AppStorage(OnDemandSettings.streamsKey) private var onDemandInStreams = true
++    @AppStorage(SettingsKey.useTopNavigation) private var useTopNavigation = false
++
++    private enum OnDemandChoice: String, CaseIterable {
++        case on = "On"
++        case offTheMenu = "Off the menu only"
++        case off = "Off"
++    }
++
++    private static let discoverLabels = ["Sidebar": "In the menu", "Search": "Inside Search", "Off": "Off"]
++    private static let sideMenu = "Side menu"
++    private static let topBar = "Top bar"
++
++    private var order: [AppMenuPage] { AppMenu.order(from: storedOrder) }
++
++    var body: some View {
++        VStack(alignment: .leading, spacing: 22) {
++            SettingsGroup(title: "When the App Starts", subtitle: "") {
++                SettingsChoiceRow(
++                    title: "Open the App On",
++                    subtitle: "The app opens on this page. Takes effect the next time the app starts.",
++                    selection: startPage,
++                    options: startPages.map(\.rawValue),
++                    optionLabels: Dictionary(uniqueKeysWithValues: AppMenuPage.allCases.map { ($0.rawValue, $0.tab.title) }),
++                    accentColor: accentColor
++                )
++                .settingsEntryAnchor()
++                .settingsLeaf(.menu, section: nil)
++            }
++            .settingsPlaces([SettingsPlace(.menu, nil)])
++
++            SettingsGroup(
++                title: "Pages",
++                subtitle: "Select turns a page on or off. The arrows move it up or down the menu. Settings always stays at the bottom."
++            ) {
++                let pages = order
++                ForEach(Array(pages.enumerated()), id: \.element) { index, page in
++                    HStack(spacing: 12) {
++                        row(page)
++                        AddonReorderButton(systemImage: "chevron.up", disabled: index == 0) { move(page, by: -1) }
++                            .accessibilityLabel("Move \(page.tab.title) up")
++                        AddonReorderButton(systemImage: "chevron.down", disabled: index == pages.count - 1) { move(page, by: 1) }
++                            .accessibilityLabel("Move \(page.tab.title) down")
++                    }
++                }
++                .settingsLeaf(.menu, section: nil)
++            }
++            .settingsPlaces([SettingsPlace(.menu, nil)])
++
++            SettingsGroup(title: "How the Menu Looks", subtitle: "") {
++                SettingsChoiceRow(
++                    title: "Menu Style",
++                    subtitle: "Side menu: on the left. Top bar: the page names along the top.",
++                    selection: Binding(
++                        get: { useTopNavigation ? Self.topBar : Self.sideMenu },
++                        set: { useTopNavigation = $0 == Self.topBar }
++                    ),
++                    options: [Self.sideMenu, Self.topBar],
++                    accentColor: accentColor
++                )
++                .settingsLeaf(.menu, section: nil)
++                SettingsActionRow(
++                    title: "Put Back the Usual Order",
++                    subtitle: AppMenuPage.allCases.map(\.tab.title).joined(separator: ", "),
++                    value: "",
++                    accentColor: accentColor
++                ) { storedOrder = "" }
++                .settingsLeaf(.menu, section: nil)
++            }
++            .settingsPlaces([SettingsPlace(.menu, nil)])
++        }
++    }
++
++    // MARK: - The app's first page
++
++    private func isOn(_ page: AppMenuPage) -> Bool {
++        switch page {
++        case .home: return true
++        case .discover: return discoverLocation == "Sidebar"
++        case .search, .library: return !AppMenu.hidden(from: storedHidden).contains(page)
++        case .livetv: return showLiveTV
++        case .ondemand: return showLiveTV && onDemandInMenu
++        case .calendar: return showCalendar
++        case .sports: return showLiveTV && showSports
++        case .recordings: return showRecordings
++        }
++    }
++
++    private var startPages: [AppMenuPage] {
++        [.home, .livetv, .sports, .ondemand, .calendar, .library, .search].filter(isOn)
++    }
++
++    /// Home while the chosen page is off.
++    private var startPage: Binding<String> {
++        Binding(
++            get: { startPages.contains { $0.rawValue == openOn } ? openOn : AppMenuPage.home.rawValue },
++            set: { openOn = $0 }
++        )
++    }
++
++    // MARK: - Pages
++
++    private func move(_ page: AppMenuPage, by step: Int) {
++        withAnimation(.easeInOut(duration: 0.18)) {
++            storedOrder = AppMenu.moved(page, by: step, in: storedOrder)
++        }
++    }
++
++    @ViewBuilder
++    private func row(_ page: AppMenuPage) -> some View {
++        switch page {
++        case .home:
++            SettingsToggleRow(
++                title: page.tab.title,
++                subtitle: "Continue Watching, new-episode cards and your rows. Always in the menu on Apple TV.",
++                isOn: .constant(true),
++                accentColor: accentColor,
++                enabled: false
++            )
++        case .discover:
++            SettingsChoiceRow(
++                title: page.tab.title,
++                subtitle: "Browse by genre, network and more",
++                selection: $discoverLocation,
++                options: ["Sidebar", "Search", "Off"],
++                optionLabels: Self.discoverLabels,
++                accentColor: accentColor
++            )
++        case .search:
++            toggle(page, "Search movies, shows and channels", isOn: shown(page))
++        case .library:
++            toggle(page, "Your saved movies and shows", isOn: shown(page))
++        case .livetv:
++            toggle(page, "The guide and the Live TV row on Home. Off: Sports and On Demand are off too.", isOn: $showLiveTV)
++        case .ondemand:
++            SettingsChoiceRow(
++                title: page.tab.title,
++                subtitle: onDemandSubtitle,
++                selection: onDemand,
++                options: OnDemandChoice.allCases.map(\.rawValue),
++                optionLabels: Dictionary(uniqueKeysWithValues: OnDemandChoice.allCases.map { ($0.rawValue, $0.rawValue) }),
++                accentColor: accentColor
++            )
++            .disabled(!showLiveTV)
++            .opacity(showLiveTV ? 1 : 0.46)
++        case .calendar:
++            toggle(page, "Release dates of your shows and movies", isOn: $showCalendar)
++        case .sports:
++            SettingsToggleRow(
++                title: page.tab.title,
++                subtitle: "Today's games with the channels they are on",
++                isOn: $showSports,
++                accentColor: accentColor,
++                isAvailable: showLiveTV
++            )
++        case .recordings:
++            toggle(page, "Your recorded programs and downloaded films. Off the menu only: recording still works.", isOn: $showRecordings)
++        }
++    }
++
++    private func toggle(_ page: AppMenuPage, _ subtitle: String, isOn: Binding<Bool>) -> some View {
++        SettingsToggleRow(title: page.tab.title, subtitle: subtitle, isOn: isOn, accentColor: accentColor)
++    }
++
++    private func shown(_ page: AppMenuPage) -> Binding<Bool> {
++        Binding(
++            get: { !AppMenu.hidden(from: storedHidden).contains(page) },
++            set: { storedHidden = AppMenu.setting(page, hidden: !$0, in: storedHidden) }
++        )
++    }
++
++    private var onDemand: Binding<String> {
++        Binding(
++            get: { (onDemandInMenu ? OnDemandChoice.on : onDemandInStreams ? .offTheMenu : .off).rawValue },
++            set: { value in
++                let choice = OnDemandChoice(rawValue: value) ?? .on
++                onDemandInMenu = choice == .on
++                onDemandInStreams = choice != .off
++            }
++        )
++    }
++
++    private var onDemandSubtitle: String {
++        if onDemandInMenu { return "Your provider's movies and series: the page, and a choice when you open a film" }
++        return onDemandInStreams
++            ? "Not in the menu. Your provider's movies and series are still a choice when you open a film"
++            : "Off: no On Demand page, and not a choice when you open a film"
++    }
++}
+diff --git a/tvosApp/NuvioTV/Sources/UI/Settings/SettingsView.swift b/tvosApp/NuvioTV/Sources/UI/Settings/SettingsView.swift
+index 85b40a9..06bc123 100644
+--- a/tvosApp/NuvioTV/Sources/UI/Settings/SettingsView.swift
++++ b/tvosApp/NuvioTV/Sources/UI/Settings/SettingsView.swift
+@@ -21,6 +21,7 @@ enum SettingsCategory: String, CaseIterable, Identifiable {
+     case account = "Account & Profiles"
+     case appearance = "Appearance"
+     case layout = "Layout & Discovery"
++    case menu = "Menu & Features"
+     case integrations = "Integrations"
+     case playback = "Playback"
+     case subtitles = "Subtitle Style"
+@@ -40,6 +41,8 @@ enum SettingsCategory: String, CaseIterable, Identifiable {
+             return L10n.string("appearance_title", fallback: "Appearance")
+         case .layout:
+             return L10n.string("settings_layout", fallback: "Layout")
++        case .menu:
++            return "Menu & Features"
+         case .integrations:
+             return L10n.string("settings_integration", fallback: "Integrations")
+         case .playback:
+@@ -75,6 +78,8 @@ enum SettingsCategory: String, CaseIterable, Identifiable {
+                 "settings_layout_subtitle",
+                 fallback: "Home structure and poster styles"
+             )
++        case .menu:
++            return "What's in the app, its order in the menu, and the page it opens on"
+         case .integrations:
+             return L10n.string(
+                 "settings_integrations_section_subtitle",
+@@ -109,6 +114,7 @@ enum SettingsCategory: String, CaseIterable, Identifiable {
+         case .account: return "person.crop.circle"
+         case .appearance: return "paintpalette"
+         case .layout: return "rectangle.grid.2x2"
++        case .menu: return "sidebar.left"
+         case .integrations: return "link"
+         case .playback: return "play.circle"
+         case .subtitles: return "captions.bubble"
+@@ -153,7 +159,7 @@ enum SettingsPageGroup: String, CaseIterable, Identifiable {
+         // What's New has no pages to list: its pane draws the page itself.
+         case .whatsNew: return []
+         case .you: return [.acc]
+-        case .look: return [.app, .lay]
++        case .look: return [.app, .lay, .menu]
+         case .media: return [.cd, .pb]
+         case .services: return [.int, .trk]
+         case .system: return [.adv, .about]
+@@ -176,7 +182,7 @@ enum SettingsPageGroup: String, CaseIterable, Identifiable {
+         switch category {
+         case .whatsNew: return .whatsNew
+         case .account: return .you
+-        case .appearance, .layout: return .look
++        case .appearance, .layout, .menu: return .look
+         case .playback, .subtitles: return .media
+         case .integrations: return .services
+         case .advanced, .about: return .system
+@@ -189,7 +195,7 @@ enum SettingsPageGroup: String, CaseIterable, Identifiable {
+ /// their rows.
+ enum SettingsLeaf: String, Hashable, Identifiable {
+     case acc
+-    case app, lay, home, cw, poster, hover, detail, topshelf
++    case app, lay, menu, home, cw, poster, hover, detail, topshelf
+     case cd, servers, usenet
+     case pb, pbPlayer, pbStream, pbUpnext, pbSkip, pbIface, pbAudio, pbSubs, pbSubStyle, pbVideo, pbBuffer, pbP2p
+     case int, cs, trk
+@@ -202,6 +208,7 @@ enum SettingsLeaf: String, Hashable, Identifiable {
+         case .acc: return SettingsCategory.account.title
+         case .app: return SettingsCategory.appearance.title
+         case .lay: return SettingsCategory.layout.title
++        case .menu: return SettingsCategory.menu.title
+         case .home: return L10n.string("tvos_layout_home", fallback: "Home Layout")
+         case .cw: return L10n.string("layout_section_continue_watching", fallback: "Continue Watching")
+         case .poster: return L10n.string("tvos_settings_page_poster_card", fallback: "Poster Card Style")
+@@ -236,6 +243,7 @@ enum SettingsLeaf: String, Hashable, Identifiable {
+         case .acc: return SettingsCategory.account.subtitle
+         case .app: return L10n.string("tvos_settings_page_appearance_subtitle", fallback: "Themes, colors, font and language")
+         case .lay: return L10n.string("tvos_settings_page_layout_subtitle", fallback: "Home, cards, details, streams, and navigation")
++        case .menu: return SettingsCategory.menu.subtitle
+         case .home: return L10n.string("tvos_settings_page_home_subtitle", fallback: "Home layout, content visibility, and catalogs")
+         case .cw: return L10n.string("layout_section_continue_watching_desc", fallback: "Settings for the Continue Watching section.")
+         case .poster: return L10n.string("tvos_settings_page_poster_card_subtitle", fallback: "Card look, corner radius, and poster source")
+@@ -270,6 +278,7 @@ enum SettingsLeaf: String, Hashable, Identifiable {
+         case .acc: return "person.crop.circle"
+         case .app: return "paintpalette"
+         case .lay: return "rectangle.grid.2x2"
++        case .menu: return "sidebar.left"
+         case .home: return "house"
+         case .cw: return "play.rectangle"
+         case .poster: return "rectangle.portrait"
+@@ -367,6 +376,7 @@ enum SettingsLeaf: String, Hashable, Identifiable {
+         switch self {
+         case .acc: return [.account]
+         case .app: return [.appearance]
++        case .menu: return [.menu]
+         case .lay, .poster: return [.layout, .appearance]
+         case .home, .cw, .topshelf: return [.layout]
+         case .hover, .detail: return [.layout, .playback]
+@@ -983,7 +993,7 @@ enum SettingsKey {
+         mdbListUseTomatoes, mdbListUseMetacritic, mdbListUseTrakt,
+         mdbListUseLetterboxd, mdbListUseAudience,
+         mdbListUseMyAnimeList, mdbListUseTvdb,
+-        debridProvider, debridApiKey, debridEnabled, p2pEnabled, p2pConsentAccepted, nativeIPTVEnabled, showLiveTVHomeRow, OnDemandSettings.menuKey, OnDemandSettings.streamsKey, OnDemandSettings.positionKey,
++        debridProvider, debridApiKey, debridEnabled, p2pEnabled, p2pConsentAccepted, nativeIPTVEnabled, showLiveTVHomeRow, AppMenu.orderKey, AppMenu.hiddenKey, AppMenu.sportsKey, AppMenu.openOnKey, OnDemandSettings.menuKey, OnDemandSettings.streamsKey, OnDemandSettings.positionKey,
+         p2pHideTorrentStats, p2pCacheLimitGB, cloudLibraryEnabled,
+         torboxAccessToken, premiumizeAccessToken, realDebridAccessToken,
+         aiSubtitlesEnabled, aiSubtitlesProvider, aiSubtitlesGeminiAPIKey, aiSubtitlesGeminiModel,
+@@ -3491,6 +3501,8 @@ struct SettingsView: View {
+             )
+         case .layout:
+             LayoutDiscoverySettingsView(accentColor: accentColor)
++        case .menu:
++            MenuFeaturesSettingsView(accentColor: accentColor)
+         case .integrations:
+             IntegrationSettingsView(
+                 accentColor: accentColor,
+@@ -5687,7 +5699,6 @@ private struct AppearanceSettingsView: View {
+     @AppStorage(NuvioSeason.key, store: .standard) private var seasonalEffects = NuvioSeason.defaultEnabled
+     @AppStorage(NuvioBranding.key, store: .standard) private var nuvioBranding = false
+     @AppStorage(NuvioBranding.appIconKey, store: .standard) private var appIcon = NuvioAppIcon.classic.rawValue
+-    @AppStorage(SettingsKey.showWatchPartyTab) private var showWatchPartyTab = true
+     @AppStorage(SettingsKey.nativeIPTVEnabled) private var nativeIPTVEnabled = true
+     @AppStorage(SettingsKey.showLiveTVHomeRow) private var showLiveTVHomeRow = true
+     @AppStorage(OnDemandSettings.menuKey) private var showOnDemandTab = true
+@@ -5838,16 +5849,6 @@ private struct AppearanceSettingsView: View {
+                     accentColor: accentColor
+                 )
+                 .settingsLeaf(.lay, section: "Navigation Bar")
+-                SettingsToggleRow(
+-                    title: L10n.string("nav_watch_party", fallback: "Watch Party"),
+-                    subtitle: L10n.string(
+-                        "settings_show_watch_party_tab_subtitle",
+-                        fallback: "Show Watch Party in the sidebar"
+-                    ),
+-                    isOn: $showWatchPartyTab,
+-                    accentColor: accentColor
+-                )
+-                .settingsLeaf(.lay, section: "Navigation Bar")
+                 SettingsToggleRow(
+                     title: L10n.string("nav_live_tv", fallback: "Live TV"),
+                     subtitle: L10n.string(
+@@ -19498,7 +19499,7 @@ private struct InSightSectionsSettingsSection: View {
+     let accentColor: Color
+     @Binding var sceneFeatureEnabled: Bool
+ 
+-    @State private var tabs: [SceneTab] = TVSceneTabOrder.currentOrder()
++    @State private var tabs: [SceneTab] = Self.listedTabs()
+     @State private var disabledTabs: Set<SceneTab> = TVSceneTabOrder.disabledTabs()
+     @FocusState private var focusedTabID: String?
+ 
+@@ -19588,7 +19589,7 @@ private struct InSightSectionsSettingsSection: View {
+     }
+ 
+     private func reload() {
+-        let currentOrder = TVSceneTabOrder.currentOrder()
++        let currentOrder = Self.listedTabs()
+         if tabs != currentOrder {
+             tabs = currentOrder
+         }
+@@ -19614,6 +19615,10 @@ private struct InSightSectionsSettingsSection: View {
+         TVSceneTabOrder.saveOrder(tabs)
+     }
+ 
++    private static func listedTabs() -> [SceneTab] {
++        TVSceneTabOrder.currentOrder().filter { $0 != .watchParty || WatchPartyConfiguration.isEnabled }
++    }
++
+     private func subtitle(for tab: SceneTab) -> String {
+         switch tab {
+         case .chapters:
+@@ -25241,7 +25246,7 @@ private struct SyncedAddonSettingsRow: View {
+ }
+ 
+ /// Chevron button for moving an add-on up/down in the priority order.
+-private struct AddonReorderButton: View {
++struct AddonReorderButton: View {
+     let systemImage: String
+     let disabled: Bool
+     let action: () -> Void
+diff --git a/tvosApp/NuvioTVTests/AppMenuTests.swift b/tvosApp/NuvioTVTests/AppMenuTests.swift
+new file mode 100644
+index 0000000..fad7f0e
+--- /dev/null
++++ b/tvosApp/NuvioTVTests/AppMenuTests.swift
+@@ -0,0 +1,76 @@
++import XCTest
++@testable import NuvioTV
++
++/// The main menu has the Android TV app's pages in its order, and the viewer can change both.
++final class AppMenuTests: XCTestCase {
++    private var defaults: UserDefaults!
++    private let suite = "test.appMenu.\(UUID().uuidString)"
++
++    override func setUp() {
++        super.setUp()
++        defaults = UserDefaults(suiteName: suite)
++    }
++
++    override func tearDown() {
++        defaults.removePersistentDomain(forName: suite)
++        super.tearDown()
++    }
++
++    func testTheUsualMenuIsTheAndroidOne() {
++        defaults.set("Sidebar", forKey: SettingsKey.discoverLocation)
++        XCTAssertEqual(AppMenu.shownPages(defaults: defaults).map(\.tab.title), [
++            "Home", "Discover", "Search", "Library", "Live TV", "On Demand", "Calendar", "Sports", "Recordings",
++        ])
++    }
++
++    func testWatchPartyIsGone() {
++        XCTAssertFalse(WatchPartyConfiguration.isEnabled)
++        XCTAssertFalse(TVTab.isWatchPartyEnabled)
++        XCTAssertFalse(TVTab.allCases.contains(.party))
++        XCTAssertEqual(TVTab.allCases.last, .settings)
++    }
++
++    func testMovingAPage() {
++        let moved = AppMenu.moved(.livetv, by: -1, in: "")
++        XCTAssertEqual(AppMenu.order(from: moved).prefix(5), [.home, .discover, .search, .livetv, .library])
++        XCTAssertEqual(AppMenu.moved(.livetv, by: 1, in: moved), "", "back at the usual order, nothing is saved")
++        XCTAssertEqual(AppMenu.moved(.home, by: -1, in: moved), moved)
++        XCTAssertEqual(AppMenu.moved(.recordings, by: 1, in: ""), "")
++    }
++
++    func testAnOrderKeepsPagesItDoesNotName() {
++        let order = AppMenu.order(from: "sports,home,sports,nonsense,livetv")
++        XCTAssertEqual(Set(order), Set(AppMenuPage.allCases))
++        XCTAssertEqual(order.count, AppMenuPage.allCases.count)
++        XCTAssertEqual(order.first, .sports)
++        XCTAssertEqual(order.firstIndex(of: .ondemand), order.firstIndex(of: .livetv).map { $0 + 1 })
++    }
++
++    func testHidingPages() {
++        let hidden = AppMenu.setting(.search, hidden: true, in: "")
++        defaults.set(hidden, forKey: AppMenu.hiddenKey)
++        XCTAssertFalse(AppMenu.isShown(.search, defaults: defaults))
++        XCTAssertTrue(AppMenu.isShown(.library, defaults: defaults))
++        XCTAssertEqual(AppMenu.setting(.search, hidden: false, in: hidden), "")
++
++        defaults.set(false, forKey: SettingsKey.nativeIPTVEnabled)
++        for page in [AppMenuPage.livetv, .ondemand, .sports] {
++            XCTAssertFalse(AppMenu.isShown(page, defaults: defaults), "\(page) needs Live TV")
++        }
++        XCTAssertTrue(AppMenu.isShown(.home, defaults: defaults))
++    }
++
++    func testTheChoicesAreKeptWithTheProfile() {
++        for key in [AppMenu.orderKey, AppMenu.hiddenKey, AppMenu.sportsKey, AppMenu.openOnKey] {
++            XCTAssertTrue(SettingsKey.all.contains(key), key)
++        }
++    }
++
++    func testTheStartPage() {
++        XCTAssertNil(AppMenu.startPage(defaults: defaults), "Home needs no jump")
++        defaults.set("livetv", forKey: AppMenu.openOnKey)
++        XCTAssertEqual(AppMenu.startPage(defaults: defaults), .livetv)
++        defaults.set(false, forKey: SettingsKey.nativeIPTVEnabled)
++        XCTAssertNil(AppMenu.startPage(defaults: defaults), "a page that is off isn't opened")
++    }
++}
+diff --git a/tvosApp/NuvioTVTests/HomeLayoutSettingsTests.swift b/tvosApp/NuvioTVTests/HomeLayoutSettingsTests.swift
+index 4d4ecd7..0362b03 100644
+--- a/tvosApp/NuvioTVTests/HomeLayoutSettingsTests.swift
++++ b/tvosApp/NuvioTVTests/HomeLayoutSettingsTests.swift
+@@ -3064,7 +3064,7 @@ final class HomeLayoutSettingsTests: XCTestCase {
+         XCTAssertFalse(cases.contains(.profile), "Profile must not be a selectable tab in TVTab.allCases")
+     }
+ 
+-    func testTVTabDiscoverAppearsAfterSearchOnlyWhenSidebarSelected() {
++    func testTVTabDiscoverAppearsBeforeSearchOnlyWhenSidebarSelected() {
+         let defaults = ProfileSettings.current
+         let original = defaults.object(forKey: SettingsKey.discoverLocation)
+         defer {
+@@ -3091,7 +3091,7 @@ final class HomeLayoutSettingsTests: XCTestCase {
+         let libraryIndex = cases.firstIndex(of: .library)
+         XCTAssertNotNil(discoverIndex)
+         if let searchIndex, let discoverIndex, let libraryIndex {
+-            XCTAssertEqual(discoverIndex, searchIndex + 1)
++            XCTAssertEqual(discoverIndex, searchIndex - 1)
+             XCTAssertLessThan(discoverIndex, libraryIndex)
+         }
+         XCTAssertEqual(TVTab.discover.rawValue, "Discover")
