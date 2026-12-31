@@ -1,0 +1,35 @@
+diff --git a/tvosApp/NuvioTV/Sources/UI/Settings/AndroidSetupSheet.swift b/tvosApp/NuvioTV/Sources/UI/Settings/AndroidSetupSheet.swift
+index 5c67bbe..3ceb836 100644
+--- a/tvosApp/NuvioTV/Sources/UI/Settings/AndroidSetupSheet.swift
++++ b/tvosApp/NuvioTV/Sources/UI/Settings/AndroidSetupSheet.swift
+@@ -19,6 +19,7 @@ struct AndroidSetupSheet: View {
+     @State private var address = ""
+     @State private var hasAccount = false
+     @State private var task: Task<Void, Never>?
++    @FocusState private var focusedBox: String?
+ 
+     var body: some View {
+         ZStack {
+@@ -40,6 +41,14 @@ struct AndroidSetupSheet: View {
+         .frame(maxWidth: .infinity, maxHeight: .infinity)
+         .task { hasAccount = await NuvioSyncManager.current?.isReadyForAndroidSettings() ?? false }
+         .onDisappear { task?.cancel() }
++        .onChange(of: phase) { _, phase in
++            // Otherwise the highlight stays on "Done" after the search.
++            guard case .found(let boxes) = phase, let first = boxes.first else { return }
++            Task { @MainActor in
++                await Task.yield()
++                focusedBox = first.id
++            }
++        }
+     }
+ 
+     @ViewBuilder private var content: some View {
+@@ -57,6 +66,7 @@ struct AndroidSetupSheet: View {
+                 note("Which one? Your playlists, favorites, groups and Live TV settings come over. What this Apple TV has already is kept, settings are replaced.")
+                 ForEach(boxes) { box in
+                     Button("\(box.name)  ·  \(Self.shown(box.address))") { bring(from: box) }
++                        .focused($focusedBox, equals: box.id)
+                         .accessibilityIdentifier("androidSetup.box")
+                 }
+             }
