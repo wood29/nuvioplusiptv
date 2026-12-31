@@ -1,0 +1,33 @@
+diff --git a/tvosApp/NuvioTVTests/TitlePageListsTests.swift b/tvosApp/NuvioTVTests/TitlePageListsTests.swift
+index 5e8f891..a303cba 100644
+--- a/tvosApp/NuvioTVTests/TitlePageListsTests.swift
++++ b/tvosApp/NuvioTVTests/TitlePageListsTests.swift
+@@ -18,7 +18,7 @@ private func episode(_ number: Int, on date: CalendarDay, kind: CalendarReleaseK
+     CalendarEntry(itemId: "tt1", kind: .series, tmdbId: 1, title: "S", date: date, releaseKind: kind, seasonNumber: 2, episodeNumber: number)
+ }
+ 
+-private func release(_ kind: CalendarReleaseKind, on date: CalendarDay) -> CalendarEntry {
++private func releaseEntry(_ kind: CalendarReleaseKind, on date: CalendarDay) -> CalendarEntry {
+     CalendarEntry(itemId: "tt2", kind: .movie, tmdbId: 2, title: "M", date: date, releaseKind: kind)
+ }
+ 
+@@ -49,15 +49,15 @@ final class CalendarTitlePageTests: XCTestCase {
+ 
+     func testAMovieShowsItsDatesWhileTheyAreNews() {
+         XCTAssertEqual(
+-            line([release(.theatrical, on: today.adding(days: -20)), release(.digital, on: today.adding(days: 21))], .movie),
++            line([releaseEntry(.theatrical, on: today.adding(days: -20)), releaseEntry(.digital, on: today.adding(days: 21))], .movie),
+             "Was in theaters 2026-12-21 · Out to watch at home 2027-01-31"
+         )
+-        XCTAssertNil(line([release(.theatrical, on: today.adding(days: -300)), release(.digital, on: today.adding(days: -200))], .movie))
++        XCTAssertNil(line([releaseEntry(.theatrical, on: today.adding(days: -300)), releaseEntry(.digital, on: today.adding(days: -200))], .movie))
+     }
+ 
+     func testTheBellIsOfferedForMoviesNotOutAtHome() {
+-        XCTAssertTrue(CalendarTitlePage.isAwaited([release(.digital, on: today.adding(days: 3))], year: 2026, today: today))
+-        XCTAssertFalse(CalendarTitlePage.isAwaited([release(.digital, on: today.adding(days: -3))], year: 2027, today: today))
++        XCTAssertTrue(CalendarTitlePage.isAwaited([releaseEntry(.digital, on: today.adding(days: 3))], year: 2026, today: today))
++        XCTAssertFalse(CalendarTitlePage.isAwaited([releaseEntry(.digital, on: today.adding(days: -3))], year: 2027, today: today))
+         XCTAssertFalse(CalendarTitlePage.isAwaited([], year: 1999, today: today))
+         XCTAssertTrue(CalendarTitlePage.isAwaited([], year: 2027, today: today))
+     }
