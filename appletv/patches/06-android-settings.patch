@@ -1,0 +1,3323 @@
+diff --git a/tvosApp/NuvioTV/Resources/SettingsSearchIndex.json b/tvosApp/NuvioTV/Resources/SettingsSearchIndex.json
+index 7d7b626..ce95552 100644
+--- a/tvosApp/NuvioTV/Resources/SettingsSearchIndex.json
++++ b/tvosApp/NuvioTV/Resources/SettingsSearchIndex.json
+@@ -345,109 +345,6 @@
+    "valueDefault": false,
+    "valueKey": "nuvio.tv.settings.layout.useTopNavigation"
+   },
+-  {
+-   "category": "Appearance",
+-   "group": "settings_sidebar_tabs",
+-   "groupText": "Sidebar",
+-   "kind": "toggle",
+-   "leaf": "lay",
+-   "pages": [],
+-   "quickToggle": true,
+-   "section": "Navigation Bar",
+-   "subtitle": "settings_show_calendar_tab_subtitle",
+-   "subtitleText": "Upcoming episodes and releases from your library",
+-   "title": "nav_calendar",
+-   "titleText": "Calendar",
+-   "valueDefault": true,
+-   "valueKey": "nuvio.tv.settings.layout.showCalendarTab"
+-  },
+-  {
+-   "category": "Appearance",
+-   "group": "settings_sidebar_tabs",
+-   "groupText": "Sidebar",
+-   "keywords": [
+-    "offline",
+-    "downloading",
+-    "download to",
+-    "save to",
+-    "record tv",
+-    "dvr",
+-    "pvr",
+-    "webdav",
+-    "free space",
+-    "stahování",
+-    "stažené",
+-    "nahrávání",
+-    "nahrávky"
+-   ],
+-   "kind": "toggle",
+-   "leaf": "lay",
+-   "pages": [],
+-   "quickToggle": true,
+-   "section": "Navigation Bar",
+-   "subtitle": "settings_show_downloads_tab_subtitle",
+-   "subtitleText": "Movies, episodes and IPTV recordings saved on this Apple TV or a NAS. When hidden, the progress in the corner still opens them.",
+-   "title": "nav_downloads",
+-   "titleText": "Downloads",
+-   "valueDefault": true,
+-   "valueKey": "nuvio.tv.settings.layout.showDownloadsTab"
+-  },
+-  {
+-   "category": "Appearance",
+-   "group": "settings_sidebar_tabs",
+-   "groupText": "Sidebar",
+-   "keywords": [
+-    "iptv",
+-    "livetv",
+-    "m3u",
+-    "m3u8",
+-    "xtream",
+-    "stalker",
+-    "epg",
+-    "xmltv",
+-    "tv guide",
+-    "live channels"
+-   ],
+-   "kind": "toggle",
+-   "leaf": "lay",
+-   "pages": [],
+-   "quickToggle": true,
+-   "section": "Navigation Bar",
+-   "subtitle": "iptv_enable_subtitle",
+-   "subtitleText": "Show Live TV in navigation",
+-   "title": "nav_live_tv",
+-   "titleText": "Live TV",
+-   "valueDefault": false,
+-   "valueKey": "nuvio.tv.settings.integrations.nativeIPTVEnabled"
+-  },
+-  {
+-   "category": "Appearance",
+-   "group": "settings_sidebar_tabs",
+-   "groupText": "Sidebar",
+-   "keywords": [
+-    "iptv",
+-    "livetv",
+-    "m3u",
+-    "m3u8",
+-    "xtream",
+-    "stalker",
+-    "epg",
+-    "portal",
+-    "vod",
+-    "channels"
+-   ],
+-   "kind": "toggle",
+-   "leaf": "lay",
+-   "pages": [],
+-   "quickToggle": true,
+-   "section": "Navigation Bar",
+-   "subtitle": "iptv_show_home_row_subtitle",
+-   "subtitleText": "Pin your favorite and recent Live TV channels on the Home screen",
+-   "title": "iptv_show_home_row",
+-   "titleText": "Show Live TV Row on Home",
+-   "valueDefault": true,
+-   "valueKey": "nuvio.tv.settings.integrations.showLiveTVHomeRow"
+-  },
+   {
+    "category": "Appearance",
+    "group": "settings_sidebar_tabs",
+@@ -11587,6 +11484,757 @@
+    "subtitleText": "",
+    "title": "smb_authentication",
+    "titleText": "Authentication"
++  },
++  {
++   "category": "Menu & Features",
++   "groupText": "Pages",
++   "keywords": [
++    "iptv",
++    "livetv",
++    "m3u",
++    "m3u8",
++    "xtream",
++    "stalker",
++    "epg",
++    "xmltv",
++    "tv guide",
++    "live channels"
++   ],
++   "kind": "toggle",
++   "leaf": "menu",
++   "pages": [],
++   "subtitleText": "The guide and the Live TV row on Home. Off: Sports and On Demand are off too.",
++   "titleText": "Live TV",
++   "valueDefault": true,
++   "valueKey": "nuvio.tv.settings.integrations.nativeIPTVEnabled"
++  },
++  {
++   "category": "Menu & Features",
++   "groupText": "Pages",
++   "kind": "toggle",
++   "leaf": "menu",
++   "pages": [],
++   "subtitleText": "Release dates of your shows and movies",
++   "titleText": "Calendar",
++   "valueDefault": true,
++   "valueKey": "nuvio.tv.settings.layout.showCalendarTab"
++  },
++  {
++   "category": "Menu & Features",
++   "groupText": "Pages",
++   "keywords": [
++    "offline",
++    "downloading",
++    "download to",
++    "save to",
++    "record tv",
++    "dvr",
++    "pvr",
++    "webdav",
++    "free space",
++    "stahování",
++    "stažené",
++    "nahrávání",
++    "nahrávky",
++    "downloads",
++    "download movie",
++    "download to nas",
++    "save to nas",
++    "record iptv"
++   ],
++   "kind": "toggle",
++   "leaf": "menu",
++   "pages": [],
++   "subtitleText": "Your recorded programs and downloaded films. Off the menu only: recording still works.",
++   "titleText": "Recordings",
++   "valueDefault": true,
++   "valueKey": "nuvio.tv.settings.layout.showDownloadsTab"
++  },
++  {
++   "category": "Menu & Features",
++   "groupText": "When the App Starts",
++   "keywords": [
++    "start page",
++    "startup"
++   ],
++   "kind": "choice",
++   "leaf": "menu",
++   "pages": [],
++   "subtitleText": "The app opens on this page",
++   "titleText": "Open the App On"
++  },
++  {
++   "category": "Live TV",
++   "groupText": "Channels",
++   "kind": "choice",
++   "leaf": "livetv",
++   "pages": [],
++   "section": "Channels",
++   "subtitleText": "How channels are sorted in every group. Favorites keep your own order.",
++   "titleText": "Channel Order"
++  },
++  {
++   "category": "Live TV",
++   "groupText": "Channels",
++   "kind": "action",
++   "leaf": "livetv",
++   "pages": [],
++   "section": "Channels",
++   "subtitleText": "Brings back every channel you hid",
++   "titleText": "Show Hidden Channels"
++  },
++  {
++   "category": "Live TV",
++   "groupText": "Channels",
++   "kind": "action",
++   "leaf": "livetv",
++   "pages": [],
++   "section": "Channels",
++   "subtitleText": "Puts back the names from your playlist",
++   "titleText": "Reset Channel Names"
++  },
++  {
++   "category": "Live TV",
++   "groupText": "Channels",
++   "kind": "action",
++   "leaf": "livetv",
++   "pages": [],
++   "section": "Channels",
++   "subtitleText": "Removes every channel from Favorites",
++   "titleText": "Clear Favorites"
++  },
++  {
++   "category": "Live TV",
++   "groupText": "Channels",
++   "kind": "action",
++   "leaf": "livetv",
++   "pages": [],
++   "section": "Channels",
++   "subtitleText": "Empties the Recently Watched group",
++   "titleText": "Clear Recently Watched"
++  },
++  {
++   "category": "Live TV",
++   "groupText": "Groups",
++   "kind": "toggle",
++   "leaf": "livetv",
++   "pages": [],
++   "section": "Groups",
++   "subtitleText": "The group of channels you've marked as favorites",
++   "titleText": "Show Favorites",
++   "valueDefault": true,
++   "valueKey": "nuvio.tv.settings.liveTV.showFavoritesGroup"
++  },
++  {
++   "category": "Live TV",
++   "groupText": "Groups",
++   "kind": "toggle",
++   "leaf": "livetv",
++   "pages": [],
++   "section": "Groups",
++   "subtitleText": "The group of channels you watched last",
++   "titleText": "Show Recently Watched",
++   "valueDefault": true,
++   "valueKey": "nuvio.tv.settings.liveTV.showRecentGroup"
++  },
++  {
++   "category": "Live TV",
++   "groupText": "Groups",
++   "kind": "toggle",
++   "leaf": "livetv",
++   "pages": [],
++   "section": "Groups",
++   "subtitleText": "The group with every channel in it",
++   "titleText": "Show All Channels",
++   "valueDefault": true,
++   "valueKey": "nuvio.tv.settings.liveTV.showAllChannelsGroup"
++  },
++  {
++   "category": "Live TV",
++   "groupText": "Groups",
++   "kind": "toggle",
++   "leaf": "livetv",
++   "pages": [],
++   "section": "Groups",
++   "subtitleText": "The number of channels next to each group",
++   "titleText": "Show Channel Counts",
++   "valueDefault": true,
++   "valueKey": "nuvio.tv.settings.liveTV.showGroupCounts"
++  },
++  {
++   "category": "Live TV",
++   "groupText": "Groups",
++   "kind": "choice",
++   "leaf": "livetv",
++   "pages": [],
++   "section": "Groups",
++   "subtitleText": "How the group list is sorted. In your order, anything you haven't moved stays in playlist order.",
++   "titleText": "Group Order"
++  },
++  {
++   "category": "Live TV",
++   "groupText": "Guide Layout",
++   "kind": "choice",
++   "leaf": "livetv",
++   "pages": [],
++   "section": "Guide Layout",
++   "subtitleText": "How big the text and rows in the guide are",
++   "titleText": "Guide Size"
++  },
++  {
++   "category": "Live TV",
++   "groupText": "Guide Layout",
++   "kind": "toggle",
++   "leaf": "livetv",
++   "pages": [],
++   "section": "Guide Layout",
++   "subtitleText": "The panel with the highlighted show's title and time",
++   "titleText": "Show Info Panel",
++   "valueDefault": true,
++   "valueKey": "nuvio.tv.settings.liveTV.showInfoPanel"
++  },
++  {
++   "category": "Live TV",
++   "groupText": "Guide Layout",
++   "kind": "toggle",
++   "leaf": "livetv",
++   "pages": [],
++   "section": "Guide Layout",
++   "subtitleText": "The small live picture at the top. Off: a channel opens full screen right away",
++   "titleText": "Show Preview Window",
++   "valueDefault": true,
++   "valueKey": "nuvio.tv.settings.liveTV.showPreview"
++  },
++  {
++   "category": "Live TV",
++   "groupText": "Guide Layout",
++   "kind": "toggle",
++   "leaf": "livetv",
++   "pages": [],
++   "section": "Guide Layout",
++   "subtitleText": "Shrinks the top of the guide to about two-thirds of its height, so more channels fit",
++   "titleText": "Smaller Info Panel & Preview",
++   "valueDefault": false,
++   "valueKey": "nuvio.tv.settings.liveTV.smallHeader"
++  },
++  {
++   "category": "Live TV",
++   "groupText": "Guide Layout",
++   "kind": "toggle",
++   "leaf": "livetv",
++   "pages": [],
++   "section": "Guide Layout",
++   "subtitleText": "The channel line at the top of the info panel",
++   "titleText": "Show Channel Name & Logo",
++   "valueDefault": true,
++   "valueKey": "nuvio.tv.settings.liveTV.info.channel"
++  },
++  {
++   "category": "Live TV",
++   "groupText": "Guide Layout",
++   "kind": "toggle",
++   "leaf": "livetv",
++   "pages": [],
++   "section": "Guide Layout",
++   "subtitleText": "The small tag beside the channel name",
++   "titleText": "Show LIVE Tag",
++   "valueDefault": true,
++   "valueKey": "nuvio.tv.settings.liveTV.info.tags"
++  },
++  {
++   "category": "Live TV",
++   "groupText": "Guide Layout",
++   "kind": "toggle",
++   "leaf": "livetv",
++   "pages": [],
++   "section": "Guide Layout",
++   "subtitleText": "The big show title",
++   "titleText": "Show Title",
++   "valueDefault": true,
++   "valueKey": "nuvio.tv.settings.liveTV.info.title"
++  },
++  {
++   "category": "Live TV",
++   "groupText": "Guide Layout",
++   "kind": "toggle",
++   "leaf": "livetv",
++   "pages": [],
++   "section": "Guide Layout",
++   "subtitleText": "Like 20:00 – 21:00",
++   "titleText": "Show Start & End Time",
++   "valueDefault": true,
++   "valueKey": "nuvio.tv.settings.liveTV.info.time"
++  },
++  {
++   "category": "Live TV",
++   "groupText": "Guide Layout",
++   "kind": "toggle",
++   "leaf": "livetv",
++   "pages": [],
++   "section": "Guide Layout",
++   "subtitleText": "Like 25 min left",
++   "titleText": "Show Time Left",
++   "valueDefault": true,
++   "valueKey": "nuvio.tv.settings.liveTV.info.left"
++  },
++  {
++   "category": "Live TV",
++   "groupText": "Guide Layout",
++   "kind": "toggle",
++   "leaf": "livetv",
++   "pages": [],
++   "section": "Guide Layout",
++   "subtitleText": "How far into the show you are",
++   "titleText": "Show Progress Bar",
++   "valueDefault": true,
++   "valueKey": "nuvio.tv.settings.liveTV.info.progress"
++  },
++  {
++   "category": "Live TV",
++   "groupText": "Guide Layout",
++   "kind": "toggle",
++   "leaf": "livetv",
++   "pages": [],
++   "section": "Guide Layout",
++   "subtitleText": "Off: just numbers and logos, which leaves more room for the schedule",
++   "titleText": "Show Channel Names",
++   "valueDefault": true,
++   "valueKey": "nuvio.tv.settings.liveTV.showChannelNames"
++  },
++  {
++   "category": "Live TV",
++   "groupText": "Guide Layout",
++   "kind": "toggle",
++   "leaf": "livetv",
++   "pages": [],
++   "section": "Guide Layout",
++   "subtitleText": "The number in front of each channel",
++   "titleText": "Show Channel Numbers",
++   "valueDefault": true,
++   "valueKey": "nuvio.tv.settings.liveTV.showChannelNumbers"
++  },
++  {
++   "category": "Live TV",
++   "groupText": "Guide Layout",
++   "kind": "toggle",
++   "leaf": "livetv",
++   "pages": [],
++   "section": "Guide Layout",
++   "subtitleText": "The logo in front of each channel name",
++   "titleText": "Show Channel Logos",
++   "valueDefault": true,
++   "valueKey": "nuvio.tv.settings.liveTV.showChannelLogos"
++  },
++  {
++   "category": "Live TV",
++   "groupText": "Guide Layout",
++   "kind": "toggle",
++   "leaf": "livetv",
++   "pages": [],
++   "section": "Guide Layout",
++   "subtitleText": "A red outline around the channel you're watching",
++   "titleText": "Outline the Playing Channel",
++   "valueDefault": true,
++   "valueKey": "nuvio.tv.settings.liveTV.markPlayingChannel"
++  },
++  {
++   "category": "Live TV",
++   "groupText": "Guide Layout",
++   "kind": "toggle",
++   "leaf": "livetv",
++   "pages": [],
++   "section": "Guide Layout",
++   "subtitleText": "Each show's start and end time under its title",
++   "titleText": "Show Times in the Guide",
++   "valueDefault": false,
++   "valueKey": "nuvio.tv.settings.liveTV.showProgramTimes"
++  },
++  {
++   "category": "Live TV",
++   "groupText": "Guide Layout",
++   "kind": "toggle",
++   "leaf": "livetv",
++   "pages": [],
++   "section": "Guide Layout",
++   "subtitleText": "The red line through the guide at the present time",
++   "titleText": "Show the Line for Now",
++   "valueDefault": true,
++   "valueKey": "nuvio.tv.settings.liveTV.showNowLine"
++  },
++  {
++   "category": "Live TV",
++   "groupText": "Guide Layout",
++   "kind": "toggle",
++   "leaf": "livetv",
++   "pages": [],
++   "section": "Guide Layout",
++   "subtitleText": "20:15 instead of 8:15 PM",
++   "titleText": "24-Hour Clock",
++   "valueDefault": true,
++   "valueKey": "nuvio.tv.settings.liveTV.use24HourClock"
++  },
++  {
++   "category": "Live TV",
++   "groupText": "Opening & Channel Surfing",
++   "kind": "toggle",
++   "leaf": "livetv",
++   "pages": [],
++   "section": "Opening & Channel Surfing",
++   "subtitleText": "Live TV opens on the group you last watched a channel in",
++   "titleText": "Open on Last Group",
++   "valueDefault": true,
++   "valueKey": "nuvio.tv.settings.liveTV.rememberLastGroup"
++  },
++  {
++   "category": "Live TV",
++   "groupText": "Opening & Channel Surfing",
++   "kind": "toggle",
++   "leaf": "livetv",
++   "pages": [],
++   "section": "Opening & Channel Surfing",
++   "subtitleText": "Opening Live TV starts the channel you watched last in the preview window",
++   "titleText": "Play Last Channel in the Preview",
++   "valueDefault": true,
++   "valueKey": "nuvio.tv.settings.liveTV.resumeLastInPreview"
++  },
++  {
++   "category": "Live TV",
++   "groupText": "Opening & Channel Surfing",
++   "kind": "toggle",
++   "leaf": "livetv",
++   "pages": [],
++   "section": "Opening & Channel Surfing",
++   "subtitleText": "The first time you open Live TV after starting the app, your last channel plays full screen",
++   "titleText": "Start in Full Screen",
++   "valueDefault": false,
++   "valueKey": "nuvio.tv.settings.liveTV.autoPlayLastChannel"
++  },
++  {
++   "category": "Live TV",
++   "groupText": "Opening & Channel Surfing",
++   "kind": "toggle",
++   "leaf": "livetv",
++   "pages": [],
++   "section": "Opening & Channel Surfing",
++   "subtitleText": "OK on a show goes straight to full screen, instead of playing it in the preview first",
++   "titleText": "OK Opens Full Screen",
++   "valueDefault": false,
++   "valueKey": "nuvio.tv.settings.liveTV.openFullscreenOnSelect"
++  },
++  {
++   "category": "Live TV",
++   "groupText": "Opening & Channel Surfing",
++   "kind": "choice",
++   "leaf": "livetv",
++   "pages": [],
++   "section": "Opening & Channel Surfing",
++   "subtitleText": "Which channels you step through while watching",
++   "titleText": "Channel Up / Down Moves Within"
++  },
++  {
++   "category": "Live TV",
++   "groupText": "Opening & Channel Surfing",
++   "kind": "toggle",
++   "leaf": "livetv",
++   "pages": [],
++   "section": "Opening & Channel Surfing",
++   "subtitleText": "Goes to the previous channel instead of the next one",
++   "titleText": "Reverse Channel Up / Down",
++   "valueDefault": false,
++   "valueKey": "nuvio.tv.settings.liveTV.reverseZap"
++  },
++  {
++   "category": "Live TV",
++   "groupText": "Opening & Channel Surfing",
++   "kind": "choice",
++   "leaf": "livetv",
++   "pages": [],
++   "section": "Opening & Channel Surfing",
++   "subtitleText": "How long the show info stays on screen after changing channel",
++   "titleText": "Info Bar Stays For"
++  },
++  {
++   "category": "Live TV",
++   "groupText": "Guide Listings",
++   "kind": "choice",
++   "leaf": "livetv",
++   "pages": [],
++   "section": "Guide Listings",
++   "subtitleText": "Moves all listings earlier or later, for a guide that's out of step with what's playing",
++   "titleText": "Guide Time Shift"
++  },
++  {
++   "category": "Live TV",
++   "groupText": "Catch-Up",
++   "kind": "choice",
++   "leaf": "livetv",
++   "pages": [],
++   "section": "Catch-Up",
++   "subtitleText": "If replays start the show before (or after) the one you picked, move the time asked for by that much. Example: it plays the show an hour earlier, set +1 h.",
++   "titleText": "Catch-Up Time Shift"
++  },
++  {
++   "category": "Live TV",
++   "groupText": "Recordings",
++   "kind": "choice",
++   "leaf": "livetv",
++   "pages": [],
++   "section": "Recordings",
++   "subtitleText": "Starts this long before the show, in case it begins early",
++   "titleText": "Start Recording Early"
++  },
++  {
++   "category": "Live TV",
++   "groupText": "Recordings",
++   "kind": "choice",
++   "leaf": "livetv",
++   "pages": [],
++   "section": "Recordings",
++   "subtitleText": "Keeps going this long after the show, in case it runs over",
++   "titleText": "Keep Recording After"
++  },
++  {
++   "category": "Live TV",
++   "groupText": "Home Screen",
++   "keywords": [
++    "iptv",
++    "livetv",
++    "m3u",
++    "m3u8",
++    "xtream",
++    "stalker",
++    "epg",
++    "portal",
++    "vod",
++    "channels"
++   ],
++   "kind": "toggle",
++   "leaf": "livetv",
++   "pages": [],
++   "section": "Home Screen",
++   "subtitleText": "Your channels with what's on, and your TV provider's new movies and series",
++   "titleText": "Live TV Row on the Home Screen",
++   "valueDefault": true,
++   "valueKey": "nuvio.tv.settings.integrations.showLiveTVHomeRow"
++  },
++  {
++   "category": "Live TV",
++   "groupText": "Home Screen",
++   "kind": "choice",
++   "leaf": "livetv",
++   "pages": [],
++   "section": "Home Screen",
++   "subtitleText": "Which channels appear",
++   "titleText": "Channels in the Row"
++  },
++  {
++   "category": "Live TV",
++   "groupText": "Home Screen",
++   "kind": "text",
++   "leaf": "livetv",
++   "pages": [],
++   "section": "Home Screen",
++   "subtitleText": "The name shown above the row",
++   "titleText": "Row Title"
++  },
++  {
++   "category": "Live TV",
++   "groupText": "Home Screen",
++   "kind": "choice",
++   "leaf": "livetv",
++   "pages": [],
++   "section": "Home Screen",
++   "subtitleText": "Your order, or by name",
++   "titleText": "Row Order"
++  },
++  {
++   "category": "Live TV",
++   "groupText": "Home Screen",
++   "kind": "choice",
++   "leaf": "livetv",
++   "pages": [],
++   "section": "Home Screen",
++   "subtitleText": "How many channels the row shows",
++   "titleText": "Number of Channels"
++  },
++  {
++   "category": "Live TV",
++   "groupText": "Home Screen",
++   "kind": "toggle",
++   "leaf": "livetv",
++   "pages": [],
++   "section": "Home Screen",
++   "subtitleText": "Leaves out channels without information about what's on",
++   "titleText": "Hide Channels with No Listings",
++   "valueDefault": false,
++   "valueKey": "nuvio.tv.settings.liveTV.homeRow.hideNoListings"
++  },
++  {
++   "category": "Live TV",
++   "groupText": "Parental Controls",
++   "keywords": [
++    "pin",
++    "parental",
++    "child lock"
++   ],
++   "kind": "action",
++   "leaf": "livetv",
++   "pages": [],
++   "section": "Parental Controls",
++   "subtitleText": "Turns parental controls on",
++   "titleText": "Set a PIN"
++  },
++  {
++   "category": "Live TV",
++   "groupText": "Parental Controls",
++   "kind": "toggle",
++   "leaf": "livetv",
++   "pages": [],
++   "section": "Parental Controls",
++   "subtitleText": "Locks groups and categories with names like Adult, XXX or 18+",
++   "titleText": "Lock Adult Content Automatically",
++   "valueDefault": true,
++   "valueKey": "nuvio.tv.settings.liveTV.lockAdultContent"
++  },
++  {
++   "category": "Live TV",
++   "groupText": "Parental Controls",
++   "kind": "action",
++   "leaf": "livetv",
++   "pages": [],
++   "section": "Parental Controls",
++   "subtitleText": "Then hold the remote's button on a group in the guide to lock or unlock it for good",
++   "titleText": "Unlock Until You Leave the App"
++  },
++  {
++   "category": "Live TV",
++   "groupText": "Parental Controls",
++   "kind": "action",
++   "leaf": "livetv",
++   "pages": [],
++   "section": "Parental Controls",
++   "subtitleText": "Removes the PIN. Your locked groups are remembered.",
++   "titleText": "Turn Off Parental Controls"
++  },
++  {
++   "category": "On Demand",
++   "groupText": "Providers",
++   "kind": "action",
++   "leaf": "ondemand",
++   "pages": [],
++   "section": "Providers",
++   "subtitleText": "Reads your provider's list again. It also updates by itself.",
++   "titleText": "Update Movies & Series Now"
++  },
++  {
++   "category": "On Demand",
++   "groupText": "Browsing",
++   "kind": "choice",
++   "leaf": "ondemand",
++   "pages": [],
++   "section": "Browsing",
++   "subtitleText": "How each group is sorted on the On Demand page",
++   "titleText": "Default Sort Order"
++  },
++  {
++   "category": "On Demand",
++   "groupText": "Browsing",
++   "kind": "action",
++   "leaf": "ondemand",
++   "pages": [],
++   "section": "Browsing",
++   "subtitleText": "Brings back every On Demand category you hid",
++   "titleText": "Show Hidden Categories"
++  },
++  {
++   "category": "On Demand",
++   "groupText": "Streams List",
++   "kind": "toggle",
++   "leaf": "ondemand",
++   "pages": [],
++   "section": "Streams List",
++   "subtitleText": "Your provider's copy offered with your addon streams for movies and episodes",
++   "titleText": "On Demand in Streams"
++  },
++  {
++   "category": "On Demand",
++   "groupText": "Streams List",
++   "kind": "choice",
++   "leaf": "ondemand",
++   "pages": [],
++   "section": "Streams List",
++   "subtitleText": "Where your provider's copy goes among the choices",
++   "titleText": "On Demand Position"
++  },
++  {
++   "category": "Sports",
++   "groupText": "Watching",
++   "kind": "toggle",
++   "leaf": "sports",
++   "pages": [],
++   "section": "Watching",
++   "subtitleText": "No scores on the Sports page or in a game's details",
++   "titleText": "Hide Scores"
++  },
++  {
++   "category": "Sports",
++   "groupText": "Watching",
++   "kind": "toggle",
++   "leaf": "sports",
++   "pages": [],
++   "section": "Watching",
++   "subtitleText": "Leaves out games none of your channels seem to show",
++   "titleText": "Only Games on My Channels"
++  },
++  {
++   "category": "Calendar",
++   "groupText": "On Home",
++   "kind": "toggle",
++   "leaf": "calendar",
++   "pages": [],
++   "section": "On Home",
++   "subtitleText": "A row on Home with the episodes and movies from your Library that come out today",
++   "titleText": "Your Shows Today"
++  },
++  {
++   "category": "Calendar",
++   "groupText": "The Calendar",
++   "kind": "choice",
++   "leaf": "calendar",
++   "pages": [],
++   "section": "The Calendar",
++   "subtitleText": "Everything, or only one kind",
++   "titleText": "What It Shows"
++  },
++  {
++   "category": "Calendar",
++   "groupText": "The Calendar",
++   "kind": "toggle",
++   "leaf": "calendar",
++   "pages": [],
++   "section": "The Calendar",
++   "subtitleText": "Episodes past the next one you'd watch don't show their titles or pictures",
++   "titleText": "Hide Spoilers"
++  },
++  {
++   "category": "Calendar",
++   "groupText": "The Calendar",
++   "kind": "toggle",
++   "leaf": "calendar",
++   "pages": [],
++   "section": "The Calendar",
++   "subtitleText": "Shows which of the day's titles can already be played",
++   "titleText": "Check Availability"
++  },
++  {
++   "category": "Calendar",
++   "groupText": "The Calendar",
++   "kind": "toggle",
++   "leaf": "calendar",
++   "pages": [],
++   "section": "The Calendar",
++   "subtitleText": "The hour an episode comes out, where it is known",
++   "titleText": "Exact Air Times"
+   }
+  ],
+  "excluded": [
+@@ -11790,4 +12438,4 @@
+    "titleText": "WeTrakr"
+   }
+  }
+-}
++}
+\ No newline at end of file
+diff --git a/tvosApp/NuvioTV/Sources/Core/Downloads/Recording.swift b/tvosApp/NuvioTV/Sources/Core/Downloads/Recording.swift
+index fedd17b..fae155c 100644
+--- a/tvosApp/NuvioTV/Sources/Core/Downloads/Recording.swift
++++ b/tvosApp/NuvioTV/Sources/Core/Downloads/Recording.swift
+@@ -19,6 +19,8 @@ struct Recording: Codable, Equatable, Sendable {
+     /// The parts have the size they came in.
+     var isComplete = false
+     var tries = 0
++    /// How long it goes on after the programme, when chosen in the settings.
++    var after: TimeInterval?
+ 
+     /// Programmes rarely keep to the minute.
+     static let early: TimeInterval = 60, late: TimeInterval = 120
+@@ -26,7 +28,7 @@ struct Recording: Codable, Equatable, Sendable {
+     static let archiveDelay: TimeInterval = 5 * 60
+ 
+     /// When a live recording ends.
+-    var finish: Date { end.addingTimeInterval(Self.late) }
++    var finish: Date { end.addingTimeInterval(after ?? Self.late) }
+     /// An alarm may ring a moment too soon.
+     var isOver: Bool { finish.timeIntervalSinceNow < 5 }
+ 
+@@ -64,7 +66,8 @@ enum RecordingPlan {
+     /// `stream` is the channel's link, or nil when there is one only while the programme is on.
+     static func make(
+         _ programme: IPTVProgramme, channel: String, stream: URL?, isXtream: Bool, catchup: IPTVCatchupInfo?,
+-        credentials: IPTVXtreamCredentials?, now: Date = Date()
++        credentials: IPTVXtreamCredentials?, now: Date = Date(),
++        early: TimeInterval = Recording.early, late: TimeInterval = Recording.late
+     ) -> Result<(url: URL, recording: Recording), Refusal> {
+         let fromArchive = max(now, programme.end.addingTimeInterval(Recording.archiveDelay))
+         if let stream, let catchup, IPTVCatchupURLBuilder.isProgrammeEligible(programme, catchup: catchup, now: fromArchive),
+@@ -74,8 +77,10 @@ enum RecordingPlan {
+         guard programme.end > now else { return .failure(.over) }
+         guard let stream else { return .failure(.onlyWhileOn) }
+         guard let url = endless(stream, isXtream: isXtream) else { return .failure(.hls) }
+-        let begin = max(now, programme.start.addingTimeInterval(-Recording.early))
+-        return .success((url, Recording(channel: channel, start: programme.start, end: programme.end, isLive: true, begin: begin)))
++        let begin = max(now, programme.start.addingTimeInterval(-early))
++        var recording = Recording(channel: channel, start: programme.start, end: programme.end, isLive: true, begin: begin)
++        if late != Recording.late { recording.after = late }
++        return .success((url, recording))
+     }
+ 
+     /// The archive's link when it is one file with an end. Some archives only start a stream in the past.
+diff --git a/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVHomeLiveSnapshotStore.swift b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVHomeLiveSnapshotStore.swift
+index 6df246d..a279e30 100644
+--- a/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVHomeLiveSnapshotStore.swift
++++ b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVHomeLiveSnapshotStore.swift
+@@ -14,6 +14,8 @@ struct IPTVHomeLiveChannelItem: Codable, Equatable, Identifiable, Sendable {
+     let isFavorite: Bool
+     /// Nil in snapshots stored before this field existed.
+     let guideKeys: [String]?
++    /// Its place among the channels watched last. Nil for a channel that isn't one of them.
++    var recentRank: Int?
+ }
+ 
+ /// Lightweight per-profile snapshot of favorite and recently watched Live TV
+@@ -22,7 +24,9 @@ struct IPTVHomeLiveChannelItem: Codable, Equatable, Identifiable, Sendable {
+ final class IPTVHomeLiveSnapshotStore: @unchecked Sendable {
+     static let shared = IPTVHomeLiveSnapshotStore()
+     static let changedNotification = Notification.Name("IPTVHomeLiveSnapshotDidChange")
+-    static let maxItems = 24
++    /// Enough for every choice of the row's settings; the row itself shows fewer.
++    static let maxItems = 72
++    private static let maxFavorites = 40
+     static let homeMetaIDPrefix = "iptv_home:"
+     /// The card in the Live TV row that opens Live TV › Account.
+     static let accountCardID = "avonio-account"
+@@ -76,8 +80,14 @@ final class IPTVHomeLiveSnapshotStore: @unchecked Sendable {
+     }
+ 
+     func homeSection(for profileID: String) -> TVHomeSection? {
+-        let items = self.items(for: profileID)
+-            .filter { !IPTVNoticeChannel.isNotice(name: $0.name, group: $0.group) }
++        let defaults = ProfileSettings.store(for: profileID)
++        let options = LiveTVOptions.load(defaults), rule = LiveTVLock.rule(defaults)
++        let items = Self.rowItems(
++            self.items(for: profileID)
++                // Locked channels stay off Home, unlocked or not.
++                .filter { !IPTVNoticeChannel.isNotice(name: $0.name, group: $0.group) && !rule.locks($0.group) },
++            options: options
++        )
+         guard !items.isEmpty else { return nil }
+         let metas: [NuvioMeta] = accountCards(profileID: profileID) + items.map { item in
+             let subtitle: String?
+@@ -118,12 +128,28 @@ final class IPTVHomeLiveSnapshotStore: @unchecked Sendable {
+         }
+         return TVHomeSection(
+             id: TVHomeSection.iptvLiveHomeId,
+-            title: L10n.string("iptv_home_row_title", fallback: "Live TV"),
++            title: options.homeRowTitle.isEmpty ? L10n.string("iptv_home_row_title", fallback: "Live TV") : options.homeRowTitle,
+             items: metas,
+             posterShape: "landscape"
+         )
+     }
+ 
++    /// The row's channels as chosen in Settings → Live TV.
++    static func rowItems(_ items: [IPTVHomeLiveChannelItem], options: LiveTVOptions) -> [IPTVHomeLiveChannelItem] {
++        var chosen: [IPTVHomeLiveChannelItem]
++        switch options.homeRowSource {
++        case .favoritesThenRecent: chosen = items
++        case .favorites: chosen = items.filter(\.isFavorite)
++        case .recent:
++            chosen = items.filter { $0.recentRank != nil }.sorted { ($0.recentRank ?? 0) < ($1.recentRank ?? 0) }
++        }
++        if options.homeRowHidesEmpty { chosen = chosen.filter { $0.currentProgrammeTitle?.isEmpty == false } }
++        if options.homeRowOrder == .name {
++            chosen.sort { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
++        }
++        return Array(chosen.prefix(options.homeRowCount))
++    }
++
+     private func accountCards(profileID: String) -> [NuvioMeta] {
+         let known = IPTVAccountInfoStore.shared.all(profileID: profileID)
+         let infos = IPTVAccountInfoStore.accountSources(profileID: profileID).compactMap { known[$0.id.uuidString] }
+@@ -217,7 +243,8 @@ final class IPTVHomeLiveSnapshotStore: @unchecked Sendable {
+             favorites: favorites,
+             recentKeys: recents,
+             guideByChannel: guideByChannel,
+-            now: now
++            now: now,
++            favoriteOrder: IPTVFavoritesStore(defaults: defaults).loadOrder()
+         )
+     }
+ 
+@@ -226,10 +253,12 @@ final class IPTVHomeLiveSnapshotStore: @unchecked Sendable {
+         favorites: Set<String>,
+         recentKeys: [String],
+         guideByChannel: [String: [IPTVProgramme]],
+-        now: Date = Date()
++        now: Date = Date(),
++        favoriteOrder: [String] = []
+     ) -> [IPTVHomeLiveChannelItem] {
+         var result: [IPTVHomeLiveChannelItem] = []
+         var seen = Set<String>()
++        let recentRanks = Dictionary(recentKeys.enumerated().map { ($0.element, $0.offset) }, uniquingKeysWith: { first, _ in first })
+ 
+         func makeItem(_ channel: IPTVBaseChannel, isFavorite: Bool) -> IPTVHomeLiveChannelItem {
+             let programmes = channel.guideLookupKeys().lazy.compactMap { guideByChannel[$0] }.first(where: { !$0.isEmpty }) ?? []
+@@ -255,17 +284,20 @@ final class IPTVHomeLiveSnapshotStore: @unchecked Sendable {
+                 currentProgrammeTitle: current?.title,
+                 programmeProgress: progress,
+                 isFavorite: isFavorite,
+-                guideKeys: channel.guideLookupKeys().filter { $0.hasPrefix(sourcePrefix) }
++                guideKeys: channel.guideLookupKeys().filter { $0.hasPrefix(sourcePrefix) },
++                recentRank: lineup.favoriteKeys[channel.id].flatMap { recentRanks[$0] }
+             )
+         }
+ 
+         // 1. Favorites
+-        for channel in lineup.baseChannels {
+-            guard result.count < Self.maxItems else { break }
++        let places = Dictionary(favoriteOrder.enumerated().map { ($0.element, $0.offset) }, uniquingKeysWith: { first, _ in first })
++        let favoriteChannels = lineup.baseChannels.enumerated().compactMap { offset, channel -> (place: Int, offset: Int, channel: IPTVBaseChannel)? in
+             let favKey = lineup.favoriteKeys[channel.id] ?? channel.id
+-            if favorites.contains(favKey) && seen.insert(channel.id).inserted {
+-                result.append(makeItem(channel, isFavorite: true))
+-            }
++            guard favorites.contains(favKey) else { return nil }
++            return (places[favKey] ?? Int.max, offset, channel)
++        }.sorted { $0.place == $1.place ? $0.offset < $1.offset : $0.place < $1.place }
++        for favorite in favoriteChannels.prefix(Self.maxFavorites) where seen.insert(favorite.channel.id).inserted {
++            result.append(makeItem(favorite.channel, isFavorite: true))
+         }
+ 
+         // 2. Recently watched
+@@ -286,7 +318,7 @@ final class IPTVHomeLiveSnapshotStore: @unchecked Sendable {
+         if result.isEmpty {
+             for channel in lineup.baseChannels.lazy
+                 .filter({ !IPTVNoticeChannel.isNotice(name: $0.name, group: $0.group) })
+-                .prefix(Self.maxItems) {
++                .prefix(24) {
+                 if seen.insert(channel.id).inserted {
+                     result.append(makeItem(channel, isFavorite: false))
+                 }
+diff --git a/tvosApp/NuvioTV/Sources/Core/IPTV/LiveTVOptions.swift b/tvosApp/NuvioTV/Sources/Core/IPTV/LiveTVOptions.swift
+new file mode 100644
+index 0000000..f4f3564
+--- /dev/null
++++ b/tvosApp/NuvioTV/Sources/Core/IPTV/LiveTVOptions.swift
+@@ -0,0 +1,352 @@
++import CryptoKit
++import Foundation
++
++/// Settings → Live TV, as in the Android TV app. The names and usual values are the same there.
++struct LiveTVOptions: Equatable, Sendable {
++    enum GuideSize: String, CaseIterable, Sendable {
++        case compact = "Compact"
++        case standard = "Standard"
++        case large = "Large"
++        case extraLarge = "Extra Large"
++
++        var rowHeight: CGFloat {
++            switch self {
++            case .compact: return 60
++            case .standard: return 74
++            case .large: return 92
++            case .extraLarge: return 110
++            }
++        }
++
++        var textScale: CGFloat {
++            switch self {
++            case .compact: return 0.9
++            case .standard: return 1
++            case .large: return 1.2
++            case .extraLarge: return 1.4
++            }
++        }
++    }
++
++    enum GroupOrder: String, CaseIterable, Sendable {
++        case yours = "Your Order"
++        case playlist = "Playlist Order"
++        case name = "Name (A–Z)"
++    }
++
++    enum ZapScope: String, CaseIterable, Sendable {
++        case group = "Current Group"
++        case all = "All Channels"
++    }
++
++    enum HomeRowSource: String, CaseIterable, Sendable {
++        case favoritesThenRecent = "Favorites, Then Recent"
++        case favorites = "Favorites"
++        case recent = "Recently Watched"
++    }
++
++    enum HomeRowOrder: String, CaseIterable, Sendable {
++        case yours = "Your Order"
++        case name = "Name (A–Z)"
++    }
++
++    private static let prefix = "nuvio.tv.settings.liveTV."
++    static let guideSizeKey = prefix + "guideSize"
++    static let infoPanelKey = prefix + "showInfoPanel"
++    static let previewKey = prefix + "showPreview"
++    static let smallHeaderKey = prefix + "smallHeader"
++    static let infoChannelKey = prefix + "info.channel"
++    static let infoTagsKey = prefix + "info.tags"
++    static let infoTitleKey = prefix + "info.title"
++    static let infoTimeKey = prefix + "info.time"
++    static let infoLeftKey = prefix + "info.left"
++    static let infoProgressKey = prefix + "info.progress"
++    static let namesKey = prefix + "showChannelNames"
++    static let numbersKey = prefix + "showChannelNumbers"
++    static let logosKey = prefix + "showChannelLogos"
++    static let markPlayingKey = prefix + "markPlayingChannel"
++    static let timesKey = prefix + "showProgramTimes"
++    static let nowLineKey = prefix + "showNowLine"
++    static let clock24Key = prefix + "use24HourClock"
++    static let favoritesGroupKey = prefix + "showFavoritesGroup"
++    static let recentGroupKey = prefix + "showRecentGroup"
++    static let allGroupKey = prefix + "showAllChannelsGroup"
++    static let groupCountsKey = prefix + "showGroupCounts"
++    static let groupOrderKey = prefix + "groupOrder"
++    static let rememberGroupKey = prefix + "rememberLastGroup"
++    static let resumePreviewKey = prefix + "resumeLastInPreview"
++    static let startFullScreenKey = prefix + "autoPlayLastChannel"
++    static let okFullScreenKey = prefix + "openFullscreenOnSelect"
++    static let zapScopeKey = prefix + "zapScope"
++    static let reverseZapKey = prefix + "reverseZap"
++    static let infoBarSecondsKey = prefix + "infoBarSeconds"
++    static let guideShiftKey = prefix + "guideShiftMinutes"
++    static let catchupShiftKey = prefix + "catchupShiftMinutes"
++    static let recordEarlyKey = prefix + "recordEarlyMinutes"
++    static let recordLateKey = prefix + "recordLateMinutes"
++    static let homeRowSourceKey = prefix + "homeRow.source"
++    static let homeRowTitleKey = prefix + "homeRow.title"
++    static let homeRowOrderKey = prefix + "homeRow.order"
++    static let homeRowCountKey = prefix + "homeRow.count"
++    static let homeRowHideEmptyKey = prefix + "homeRow.hideNoListings"
++    static let lockAdultKey = prefix + "lockAdultContent"
++    static let hideScoresKey = "nuvio.tv.settings.sports.hideScores"
++    static let onlyMyGamesKey = "nuvio.tv.settings.sports.onlyOnMyChannels"
++    /// The group a channel was last watched in. Belongs to this Apple TV, so it isn't synced.
++    static let lastGroupKey = prefix + "lastGroup"
++
++    static let syncedKeys = [
++        guideSizeKey, infoPanelKey, previewKey, smallHeaderKey, infoChannelKey, infoTagsKey, infoTitleKey, infoTimeKey,
++        infoLeftKey, infoProgressKey, namesKey, numbersKey, logosKey, markPlayingKey, timesKey, nowLineKey, clock24Key,
++        favoritesGroupKey, recentGroupKey, allGroupKey, groupCountsKey, groupOrderKey, rememberGroupKey, resumePreviewKey,
++        startFullScreenKey, okFullScreenKey, zapScopeKey, reverseZapKey, infoBarSecondsKey, guideShiftKey, catchupShiftKey,
++        recordEarlyKey, recordLateKey, homeRowSourceKey, homeRowTitleKey, homeRowOrderKey, homeRowCountKey,
++        homeRowHideEmptyKey, lockAdultKey, hideScoresKey, onlyMyGamesKey
++    ]
++
++    var guideSize = GuideSize.standard
++    var showInfoPanel = true
++    var showPreview = true
++    var smallHeader = false
++    var infoChannel = true
++    var infoTags = true
++    var infoTitle = true
++    var infoTime = true
++    var infoLeft = true
++    var infoProgress = true
++    var showNames = true
++    var showNumbers = true
++    var showLogos = true
++    var markPlaying = true
++    var showTimes = false
++    var showNowLine = true
++    var clock24 = true
++    var showFavorites = true
++    var showRecent = true
++    var showAll = true
++    var showCounts = true
++    var groupOrder = GroupOrder.yours
++    var rememberGroup = true
++    var resumePreview = true
++    var startFullScreen = false
++    var okFullScreen = false
++    var zapScope = ZapScope.group
++    var reverseZap = false
++    var infoBarSeconds = 5
++    var guideShiftMinutes = 0
++    var catchupShiftMinutes = 0
++    var recordEarlyMinutes = 2
++    var recordLateMinutes = 5
++    var homeRowSource = HomeRowSource.favoritesThenRecent
++    var homeRowTitle = ""
++    var homeRowOrder = HomeRowOrder.yours
++    var homeRowCount = 20
++    var homeRowHidesEmpty = false
++
++    static let standard = LiveTVOptions()
++
++    static var current: LiveTVOptions { load(ProfileSettings.current) }
++
++    /// Numbers are kept as text, as the settings rows and the sync have them.
++    static func load(_ defaults: UserDefaults) -> LiveTVOptions {
++        func bool(_ key: String, _ usual: Bool) -> Bool { defaults.object(forKey: key) as? Bool ?? usual }
++        func number(_ key: String, _ usual: Int) -> Int { defaults.string(forKey: key).flatMap { Int($0) } ?? usual }
++        var options = LiveTVOptions()
++        options.guideSize = defaults.string(forKey: guideSizeKey).flatMap(GuideSize.init(rawValue:)) ?? .standard
++        options.showInfoPanel = bool(infoPanelKey, true)
++        options.showPreview = bool(previewKey, true)
++        options.smallHeader = bool(smallHeaderKey, false)
++        options.infoChannel = bool(infoChannelKey, true)
++        options.infoTags = bool(infoTagsKey, true)
++        options.infoTitle = bool(infoTitleKey, true)
++        options.infoTime = bool(infoTimeKey, true)
++        options.infoLeft = bool(infoLeftKey, true)
++        options.infoProgress = bool(infoProgressKey, true)
++        options.showNames = bool(namesKey, true)
++        options.showNumbers = bool(numbersKey, true)
++        options.showLogos = bool(logosKey, true)
++        options.markPlaying = bool(markPlayingKey, true)
++        options.showTimes = bool(timesKey, false)
++        options.showNowLine = bool(nowLineKey, true)
++        options.clock24 = bool(clock24Key, true)
++        options.showFavorites = bool(favoritesGroupKey, true)
++        options.showRecent = bool(recentGroupKey, true)
++        options.showAll = bool(allGroupKey, true)
++        options.showCounts = bool(groupCountsKey, true)
++        options.groupOrder = defaults.string(forKey: groupOrderKey).flatMap(GroupOrder.init(rawValue:)) ?? .yours
++        options.rememberGroup = bool(rememberGroupKey, true)
++        options.resumePreview = bool(resumePreviewKey, true)
++        options.startFullScreen = bool(startFullScreenKey, false)
++        options.okFullScreen = bool(okFullScreenKey, false)
++        options.zapScope = defaults.string(forKey: zapScopeKey).flatMap(ZapScope.init(rawValue:)) ?? .group
++        options.reverseZap = bool(reverseZapKey, false)
++        options.infoBarSeconds = min(max(number(infoBarSecondsKey, 5), 2), 30)
++        options.guideShiftMinutes = number(guideShiftKey, 0)
++        options.catchupShiftMinutes = number(catchupShiftKey, 0)
++        options.recordEarlyMinutes = min(max(number(recordEarlyKey, 2), 0), 60)
++        options.recordLateMinutes = min(max(number(recordLateKey, 5), 0), 180)
++        options.homeRowSource = defaults.string(forKey: homeRowSourceKey).flatMap(HomeRowSource.init(rawValue:)) ?? .favoritesThenRecent
++        options.homeRowTitle = (defaults.string(forKey: homeRowTitleKey) ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
++        options.homeRowOrder = defaults.string(forKey: homeRowOrderKey).flatMap(HomeRowOrder.init(rawValue:)) ?? .yours
++        options.homeRowCount = min(max(number(homeRowCountKey, 20), 1), 40)
++        options.homeRowHidesEmpty = bool(homeRowHideEmptyKey, false)
++        return options
++    }
++
++    /// The group column, sorted as chosen. `playlist` has the groups as the playlist has them.
++    static func ordered(_ groups: [String], playlist: [String], moved: [String], order: GroupOrder) -> [String] {
++        let shown = Set(groups)
++        let byPlaylist = playlist.filter(shown.contains)
++        let known = Set(byPlaylist)
++        let all = byPlaylist + groups.filter { !known.contains($0) }
++        switch order {
++        case .playlist: return all
++        case .name: return groups.sorted { $0.localizedStandardCompare($1) == .orderedAscending }
++        case .yours:
++            let first = moved.filter(shown.contains)
++            let placed = Set(first)
++            return first + all.filter { !placed.contains($0) }
++        }
++    }
++
++    static func shifted(_ programmes: [IPTVProgramme], minutes: Int) -> [IPTVProgramme] {
++        guard minutes != 0 else { return programmes }
++        return programmes.map { shifted($0, minutes: minutes) }
++    }
++
++    static func shifted(_ programme: IPTVProgramme, minutes: Int) -> IPTVProgramme {
++        let shift = TimeInterval(minutes * 60)
++        return IPTVProgramme(
++            channelID: programme.channelID, title: programme.title,
++            start: programme.start.addingTimeInterval(shift), end: programme.end.addingTimeInterval(shift)
++        )
++    }
++
++    static func shiftLabel(_ minutes: Int) -> String {
++        guard minutes != 0 else { return "None" }
++        let sign = minutes > 0 ? "+" : "−", size = abs(minutes)
++        if size % 60 == 0 { return "\(sign)\(size / 60) h" }
++        return size < 60 ? "\(sign)\(size) min" : "\(sign)\(size / 60) h \(size % 60) min"
++    }
++}
++
++/// Parental controls for Live TV and On Demand: locked groups stay out of the lists until the PIN
++/// is entered, and lock again when the app is left.
++final class LiveTVLock: ObservableObject {
++    static let shared = LiveTVLock()
++    static let changedNotification = Notification.Name("avonio.liveTVLockDidChange")
++    static let pinLength = 4
++
++    private static let pinKey = "nuvio.tv.liveTV.lock.pin"
++    private static let groupsKey = "nuvio.tv.liveTV.lock.groups"
++
++    /// Main thread only.
++    @Published private(set) var isUnlocked = false
++
++    private init() {}
++
++    private static func digest(_ pin: String) -> String {
++        SHA256.hash(data: Data("avonio.\(pin)".utf8)).map { String(format: "%02x", $0) }.joined()
++    }
++
++    static func hasPIN(_ defaults: UserDefaults) -> Bool { defaults.string(forKey: pinKey) != nil }
++
++    static func matches(_ pin: String, _ defaults: UserDefaults) -> Bool { defaults.string(forKey: pinKey) == digest(pin) }
++
++    func setPIN(_ pin: String?, _ defaults: UserDefaults) {
++        if let pin { defaults.set(Self.digest(pin), forKey: Self.pinKey) } else { defaults.removeObject(forKey: Self.pinKey) }
++        // Whoever just typed the PIN may see everything.
++        isUnlocked = pin != nil
++        announce()
++    }
++
++    func unlock(_ pin: String, _ defaults: UserDefaults) -> Bool {
++        guard Self.matches(pin, defaults) else { return false }
++        isUnlocked = true
++        announce()
++        return true
++    }
++
++    func lock() {
++        guard isUnlocked else { return }
++        isUnlocked = false
++        announce()
++    }
++
++    private func announce() { NotificationCenter.default.post(name: Self.changedNotification, object: nil) }
++
++    static func lockedGroups(_ defaults: UserDefaults) -> Set<String> { Set(defaults.stringArray(forKey: groupsKey) ?? []) }
++
++    func setLocked(_ isLocked: Bool, group: String, _ defaults: UserDefaults) {
++        var groups = Self.lockedGroups(defaults)
++        if isLocked { groups.insert(group) } else { groups.remove(group) }
++        defaults.set(groups.sorted(), forKey: Self.groupsKey)
++        announce()
++    }
++
++    /// Which groups need the PIN, whether or not it was entered. Empty without a PIN.
++    struct Rule: Equatable, Sendable {
++        var isOn = false
++        var locksAdult = true
++        var groups: Set<String> = []
++
++        func locks(_ group: String) -> Bool {
++            isOn && (groups.contains(group) || (locksAdult && LiveTVLock.isAdult(group)))
++        }
++
++        /// The films and series outside the locked categories.
++        func unlocked(_ items: [IPTVVODItem]) -> [IPTVVODItem] {
++            guard isOn else { return items }
++            let locked = Set(items.compactMap(\.category)).filter(locks)
++            guard !locked.isEmpty else { return items }
++            return items.filter { item in item.category.map { !locked.contains($0) } ?? true }
++        }
++    }
++
++    static func rule(_ defaults: UserDefaults) -> Rule {
++        Rule(
++            isOn: hasPIN(defaults),
++            locksAdult: defaults.object(forKey: LiveTVOptions.lockAdultKey) as? Bool ?? true,
++            groups: lockedGroups(defaults)
++        )
++    }
++
++    // The words the Android app looks for.
++    private static let adult = try? NSRegularExpression(
++        pattern: #"(\bxxx\b|\badults?\b|\bporn|\b18\s*\+|\+\s*18\b|\berotic|\bplayboy\b|\bhustler\b|\bbrazzers\b|\bredlight\b|\bsexy?\b|\bnsfw\b)"#,
++        options: .caseInsensitive
++    )
++
++    static func isAdult(_ group: String) -> Bool {
++        adult?.firstMatch(in: group, range: NSRange(group.startIndex..., in: group)) != nil
++    }
++}
++
++extension IPTVHomeGroup {
++    /// How the group is remembered between starts.
++    var stored: String {
++        switch self {
++        case .favorites: return "favorites"
++        case .recent: return "recent"
++        case .all: return "all"
++        case .country(let code): return "country:\(code)"
++        case .category(let name): return "category:\(name)"
++        }
++    }
++
++    init?(stored: String) {
++        switch stored {
++        case "favorites": self = .favorites
++        case "recent": self = .recent
++        case "all": self = .all
++        default:
++            if stored.hasPrefix("country:") {
++                self = .country(String(stored.dropFirst("country:".count)))
++            } else if stored.hasPrefix("category:") {
++                self = .category(String(stored.dropFirst("category:".count)))
++            } else {
++                return nil
++            }
++        }
++    }
++}
+diff --git a/tvosApp/NuvioTV/Sources/NuvioTVApp.swift b/tvosApp/NuvioTV/Sources/NuvioTVApp.swift
+index 46d1f68..454d027 100644
+--- a/tvosApp/NuvioTV/Sources/NuvioTVApp.swift
++++ b/tvosApp/NuvioTV/Sources/NuvioTVApp.swift
+@@ -1348,6 +1348,7 @@ struct ContentView: View {
+             switch phase {
+             case .background:
+                 watchPartyOwner.suspendForInactivity()
++                LiveTVLock.shared.lock()
+                 backgroundedAt = Date()
+                 backgroundedDuringPlayback = isBuiltInPlaybackOpen
+                 syncManager.flushPendingPushes()
+@@ -10234,7 +10235,7 @@ struct TVHomeView: View {
+             guard isActive && !isFullScreenOverlayPresented else { return }
+             Task { await loadIPTVVODSections(triggerSync: false) }
+         }
+-        .task(id: "\(contentIdentity.profileId):\(nativeIPTVEnabled):\(showLiveTVHomeRow):iptvLiveHome") {
++        .task(id: "\(contentIdentity.profileId):\(nativeIPTVEnabled):\(showLiveTVHomeRow):\(isActive):iptvLiveHome") {
+             loadIPTVLiveHomeSection()
+         }
+         .onReceive(NotificationCenter.default.publisher(for: IPTVHomeLiveSnapshotStore.changedNotification).receive(on: RunLoop.main)) { _ in
+diff --git a/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVLiveView.swift b/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVLiveView.swift
+index ef139ac..dcfc512 100644
+--- a/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVLiveView.swift
++++ b/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVLiveView.swift
+@@ -148,6 +148,16 @@ struct IPTVLiveView: View {
+     @State private var channelFocusRequest: IPTVChannelFocusRequest?
+     /// The list the Live TV screen shows, and a request to move focus into its guide.
+     @State private var homeGroup: IPTVHomeGroup = .all
++    // Settings → Live TV, read again whenever this page comes up.
++    @State private var liveOptions = LiveTVOptions.standard
++    @State private var lockRule = LiveTVLock.Rule()
++    @State private var isTVUnlocked = false
++    /// The groups that are locked just now, so their channels are left out everywhere.
++    @State private var lockedGroups: Set<String> = []
++    @State private var homeGroupCounts: [IPTVHomeGroup: Int] = [:]
++    @State private var hasRestoredHomeGroup = false
++    @State private var pinRequest: LiveTVPinRequest?
++    private static var hasStartedFullScreen = false
+     @State private var homeFolders: [IPTVGroupFolder] = []
+     @State private var homeFolderSource: [String] = []
+     @State private var homeFocusRequest: UUID?
+@@ -1024,19 +1034,30 @@ struct IPTVLiveView: View {
+             isLoadingGuide: guideTask != nil,
+             guideFailed: guideFailures > 0 || guideUnavailable,
+             timeFormatter: guideTimeFormatter,
++            options: liveOptions,
++            groupCounts: homeGroupCounts,
++            lockRule: lockRule,
++            isUnlocked: isTVUnlocked,
+             focusRequest: $homeFocusRequest,
+             programmes: { programmes(for: $0) },
+             onSelectGroup: { group in
++                if case .category(let name) = group, lockedGroups.contains(name) {
++                    pinRequest = LiveTVPinRequest(group: group)
++                    return
++                }
+                 homeGroup = group
+                 recomputeVisibleChannels()
+             },
+-            onPlay: playChannel,
++            onPlay: pressChannel,
+             onPlayCatchup: { channel, programme in playCatchup(channel: channel, programme: programme) },
+             onRecord: { channel, programme, toNAS in record(channel: channel, programme: programme, toNAS: toNAS) },
+             onToggleFavorite: { toggleFavorite(channelID: $0.id) },
+             onHide: { setChannelHidden(true, channel: $0) },
+             onAddToMultiview: addToMultiview,
+             onRetryGuide: retryGuide,
++            onLockGroup: { group, isLocked in
++                LiveTVLock.shared.setLocked(isLocked, group: group, ProfileSettings.store(for: profileID))
++            },
+             onExitToSidebar: returnToSidebarCurrentTab
+         ) {
+             IPTVOneScreenPicture(
+@@ -1049,6 +1070,79 @@ struct IPTVLiveView: View {
+                 onReady: { player, channelID in markInlinePreviewReady(for: player, channelID: channelID) }
+             )
+         }
++        .fullScreenCover(item: $pinRequest) { request in
++            LiveTVPinView(title: "Enter PIN", message: "This group is locked.") { pin in
++                guard LiveTVLock.shared.unlock(pin, ProfileSettings.store(for: profileID)) else { return "That's not the PIN." }
++                pinRequest = nil
++                homeGroup = request.group
++                applyLiveOptions()
++                recomputeCategories()
++                recomputeVisibleChannels()
++                return nil
++            } onCancel: {
++                pinRequest = nil
++            }
++        }
++        .onReceive(NotificationCenter.default.publisher(for: LiveTVLock.changedNotification).receive(on: RunLoop.main)) { _ in
++            applyLiveOptions()
++            recomputeCategories()
++            recomputeVisibleChannels()
++        }
++    }
++
++    /// Android's "OK Opens Full Screen": off, the first press shows the channel in the picture.
++    private func pressChannel(_ channel: IPTVBaseChannel) {
++        if liveOptions.okFullScreen || !liveOptions.showPreview {
++            playChannel(channel)
++        } else {
++            errorMessage = nil
++            selectChannelForPreview(channel)
++        }
++    }
++
++    /// Reads the settings again. The caller builds the lists anew.
++    private func applyLiveOptions() {
++        let defaults = ProfileSettings.store(for: profileID)
++        let options = LiveTVOptions.load(defaults)
++        if options != liveOptions { liveOptions = options }
++        lockRule = LiveTVLock.rule(defaults)
++        isTVUnlocked = LiveTVLock.shared.isUnlocked
++        guideTimeFormatter.dateFormat = options.clock24 ? "HH:mm" : "h:mm a"
++    }
++
++    private func isShown(_ group: IPTVHomeGroup) -> Bool {
++        switch group {
++        case .favorites: return liveOptions.showFavorites
++        case .recent: return liveOptions.showRecent
++        case .all: return liveOptions.showAll
++        case .category(let name): return homeFolderSource.contains(name) && !lockedGroups.contains(name)
++        case .country(let code):
++            return homeFolders.contains { folder in
++                if case .country(code, _) = folder { return true }
++                return false
++            }
++        }
++    }
++
++    /// Never leaves the screen on a group that isn't in the list.
++    private func keepHomeGroupShown() {
++        guard !homeFolderSource.isEmpty, !isShown(homeGroup) else { return }
++        if let first = [IPTVHomeGroup.all, .favorites, .recent].first(where: isShown) {
++            homeGroup = first
++        } else if let name = homeFolderSource.first(where: { !lockedGroups.contains($0) }) {
++            homeGroup = .category(name)
++        }
++    }
++
++    /// Live TV opens on the group a channel was last watched in.
++    private func restoreHomeGroupOnce() {
++        guard !hasRestoredHomeGroup, !homeFolderSource.isEmpty else { return }
++        hasRestoredHomeGroup = true
++        guard liveOptions.rememberGroup,
++              let stored = ProfileSettings.store(for: profileID).string(forKey: LiveTVOptions.lastGroupKey),
++              let group = IPTVHomeGroup(stored: stored), group != homeGroup, isShown(group) else { return }
++        homeGroup = group
++        recomputeVisibleChannels()
+     }
+ 
+     private var homePictureKey: String {
+@@ -1060,12 +1154,21 @@ struct IPTVLiveView: View {
+         // Asked for on Home while the channels were still loading, such as the TV account page.
+         if !preparedLineup.baseChannels.isEmpty { consumePendingAutoTuneIfNeeded() }
+         guard isActive, scenePhase == .active, activeSidebarItem == .liveTV, !loading, !preparedLineup.baseChannels.isEmpty else { return }
++        restoreHomeGroupOnce()
++        let startsFullScreen = liveOptions.startFullScreen && !Self.hasStartedFullScreen
++        guard startsFullScreen || (liveOptions.resumePreview && liveOptions.showPreview) else { return }
+         try? await Task.sleep(for: .milliseconds(700))
+         guard !Task.isCancelled, isActive, activeSidebarItem == .liveTV, inlinePreviewChannelID == nil,
+               externalFullscreenReturnChannelID == nil, !showingCredentialsModal,
+               let key = recentChannelKeys.first,
+-              let channel = preparedLineup.baseChannels.first(where: { $0.streamURL != nil && favoriteKeys[$0.id] == key }) else { return }
+-        selectChannelForPreview(channel, openFullscreenIfAlreadyPreviewing: false)
++              let channel = preparedLineup.baseChannels.first(where: { $0.streamURL != nil && favoriteKeys[$0.id] == key }),
++              !lockedGroups.contains(channel.group) else { return }
++        Self.hasStartedFullScreen = true
++        if startsFullScreen {
++            playChannel(channel)
++        } else {
++            selectChannelForPreview(channel, openFullscreenIfAlreadyPreviewing: false)
++        }
+     }
+ 
+     // MARK: - Navigation Tabs
+@@ -2085,14 +2188,34 @@ struct IPTVLiveView: View {
+ 
+     private func recomputeCategories() {
+         let base = activeBaseCategoryGroups
+-        let orderedVisible = IPTVCategoryPreferencesStore.orderedGroups(
+-            base,
+-            preferences: categoryPreferences
++        var playlistOrder: [String] = []
++        var counts: [String: Int] = [:]
++        for channel in preparedLineup.baseChannels {
++            if counts[channel.group] == nil { playlistOrder.append(channel.group) }
++            counts[channel.group, default: 0] += 1
++        }
++        let orderedVisible = LiveTVOptions.ordered(
++            IPTVCategoryPreferencesStore.orderedGroups(base, preferences: categoryPreferences),
++            playlist: playlistOrder, moved: categoryPreferences.order, order: liveOptions.groupOrder
+         )
++        let locked = isTVUnlocked ? [] : Set(playlistOrder.filter(lockRule.locks))
++        if lockedGroups != locked { lockedGroups = locked }
+         if homeFolderSource != orderedVisible {
+             homeFolderSource = orderedVisible
+             homeFolders = IPTVGroupFolder.build(orderedVisible.filter { !IPTVNoticeChannel.isNotice(name: "", group: $0) })
+         }
++        var homeCounts: [IPTVHomeGroup: Int] = [:]
++        for folder in homeFolders {
++            switch folder {
++            case .group(let name): homeCounts[.category(name)] = counts[name]
++            case .country(let code, let groups):
++                homeCounts[.country(code)] = groups.reduce(0) { $0 + (counts[$1] ?? 0) }
++                for name in groups { homeCounts[.category(name)] = counts[name] }
++            }
++        }
++        homeCounts[.all] = homeFolderSource.reduce(0) { $0 + (locked.contains($1) ? 0 : counts[$1] ?? 0) }
++        if homeGroupCounts != homeCounts { homeGroupCounts = homeCounts }
++        keepHomeGroupShown()
+         let newAll = [Self.allCategoriesID] + orderedVisible
+         if cachedAllCategories != newAll {
+             cachedAllCategories = newAll
+@@ -2168,6 +2291,10 @@ struct IPTVLiveView: View {
+             }
+         }
+ 
++        if !lockedGroups.isEmpty {
++            result = result.filter { !lockedGroups.contains($0.group) }
++        }
++
+         if selectedCategory != Self.allCategoriesID {
+             result = result.filter { $0.group == selectedCategory }
+         }
+@@ -2260,7 +2387,7 @@ struct IPTVLiveView: View {
+     private func programmes(for channel: IPTVBaseChannel) -> [IPTVProgramme] {
+         for key in channel.guideLookupKeys() {
+             if let entries = guideByChannel[key], !entries.isEmpty {
+-                return entries
++                return LiveTVOptions.shifted(entries, minutes: liveOptions.guideShiftMinutes)
+             }
+         }
+         return []
+@@ -2997,6 +3124,7 @@ struct IPTVLiveView: View {
+ 
+     private func eligibleInlinePreviewRequest(for channel: IPTVBaseChannel) -> IPTVInlinePreviewRequestKey? {
+         guard isActive, !loading,
++              liveOptions.showPreview || activeSidebarItem != .liveTV,
+               IPTVLiveFocusPolicy.showsInlinePreview(for: activeSidebarItem),
+               inlinePreviewChannelID == channel.id,
+               selectedChannelID == channel.id, scenePhase == .active, !showingCredentialsModal,
+@@ -3456,7 +3584,8 @@ struct IPTVLiveView: View {
+             }
+             let plan = RecordingPlan.make(
+                 programme, channel: channel.name, stream: stream, isXtream: sourceRecord(for: channel.sourceID)?.kind == .xtream,
+-                catchup: channel.catchupInfo, credentials: xtreamCredentials(for: channel)
++                catchup: channel.catchupInfo, credentials: xtreamCredentials(for: channel),
++                early: TimeInterval(liveOptions.recordEarlyMinutes * 60), late: TimeInterval(liveOptions.recordLateMinutes * 60)
+             )
+             switch plan {
+             case let .success((url, recording)):
+@@ -3480,7 +3609,7 @@ struct IPTVLiveView: View {
+         guard let builtURL = IPTVCatchupURLBuilder.buildURL(
+             channelStreamURL: streamURL,
+             catchup: catchup,
+-            programme: programme,
++            programme: LiveTVOptions.shifted(programme, minutes: liveOptions.catchupShiftMinutes),
+             xtreamCredentials: xtreamCredentials(for: channel)
+         ) else {
+             errorMessage = L10n.string("iptv_catchup_unavailable", fallback: "Catch-up replay is unavailable for this program.")
+@@ -3528,14 +3657,18 @@ struct IPTVLiveView: View {
+     }
+ 
+     private func configureLivePlaybackBridge(currentChannelID: String) {
+-        let orderedChannels = cachedVisibleChannels.isEmpty
+-            ? preparedLineup.baseChannels
++        let orderedChannels = cachedVisibleChannels.isEmpty || liveOptions.zapScope == .all
++            ? preparedLineup.baseChannels.filter { channel in
++                !lockedGroups.contains(channel.group) && !categoryPreferences.hiddenGroupIDs.contains(channel.group)
++                    && !channelPreferences.hiddenChannelKeys.contains(channel.id)
++                    && !IPTVNoticeChannel.isNotice(name: channel.name, group: channel.group)
++            }
+             : cachedVisibleChannels.map(\.channel)
+         let favIDs = Set(preparedLineup.baseChannels.compactMap { channel in
+             isFavorite(channelID: channel.id) ? channel.id : nil
+         })
+         let recIDs: [String] = recentChannelKeys.compactMap { key in
+-            preparedLineup.baseChannels.first(where: { favoriteKeys[$0.id] == key })?.id
++            preparedLineup.baseChannels.first(where: { favoriteKeys[$0.id] == key && !lockedGroups.contains($0.group) })?.id
+         }
+         IPTVLivePlaybackBridge.shared.configure(
+             channels: orderedChannels,
+@@ -3946,6 +4079,9 @@ struct IPTVLiveView: View {
+     }
+ 
+     private func recordRecent(channelID: String) {
++        if activeSidebarItem == .liveTV {
++            ProfileSettings.store(for: profileID).set(homeGroup.stored, forKey: LiveTVOptions.lastGroupKey)
++        }
+         guard let key = favoriteKeys[channelID], recentChannelKeys.first != key else { return }
+         let recent = IPTVRecentChannelStore(defaults: ProfileSettings.store(for: profileID))
+         recent.save(key)
+@@ -3963,7 +4099,9 @@ struct IPTVLiveView: View {
+             favorites: favorites,
+             recentKeys: recentChannelKeys,
+             guideByChannel: guideByChannel,
+-            now: guideNow
++            // The listings are moved, not the clock: the other way round here.
++            now: guideNow.addingTimeInterval(TimeInterval(-liveOptions.guideShiftMinutes * 60)),
++            favoriteOrder: favoriteOrder
+         )
+         IPTVHomeLiveSnapshotStore.shared.update(profileID: profileID, items: items)
+     }
+@@ -4001,6 +4139,7 @@ struct IPTVLiveView: View {
+             favorites = IPTVFavoritesStore(defaults: settings).load()
+             favoriteOrder = IPTVFavoritesStore(defaults: settings).loadOrder()
+             channelPreferences = IPTVChannelPreferencesStore.load(defaults: settings, profileID: profileID)
++            applyLiveOptions()
+             sportsPreferences = IPTVSportsPreferencesStore.load(defaults: settings, profileID: profileID)
+             let recent = IPTVRecentChannelStore(defaults: settings)
+             recentChannelKeys = recent.loadAll()
+diff --git a/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVOneScreenView.swift b/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVOneScreenView.swift
+index e1df1b8..7de7da0 100644
+--- a/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVOneScreenView.swift
++++ b/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVOneScreenView.swift
+@@ -40,6 +40,11 @@ struct IPTVOneScreenView<Picture: View>: View {
+     let isLoadingGuide: Bool
+     let guideFailed: Bool
+     let timeFormatter: DateFormatter
++    let options: LiveTVOptions
++    let groupCounts: [IPTVHomeGroup: Int]
++    /// The groups that need the PIN, and whether it was entered.
++    let lockRule: LiveTVLock.Rule
++    let isUnlocked: Bool
+     /// Set to move focus into the guide; cleared once that is done.
+     @Binding var focusRequest: UUID?
+     let programmes: (IPTVBaseChannel) -> [IPTVProgramme]
+@@ -51,6 +56,7 @@ struct IPTVOneScreenView<Picture: View>: View {
+     let onHide: (IPTVBaseChannel) -> Void
+     let onAddToMultiview: (IPTVBaseChannel) -> Void
+     let onRetryGuide: () -> Void
++    let onLockGroup: (String, Bool) -> Void
+     let onExitToSidebar: () -> Void
+     @ViewBuilder let picture: () -> Picture
+ 
+@@ -63,9 +69,19 @@ struct IPTVOneScreenView<Picture: View>: View {
+ 
+     private static var firstBatch: Int { 60 }
+     private static var batchStep: Int { 80 }
+-    private let channelWidth: CGFloat = 318
+     private let edgeWidth: CGFloat = 14
+-    private let rowHeight: CGFloat = 74
++    private var rowHeight: CGFloat { options.guideSize.rowHeight }
++
++    /// Without names or logos the programmes get the room.
++    private var channelWidth: CGFloat {
++        let parts = (options.showNumbers ? 56 : 0) + (options.showLogos ? 74 : 0) as CGFloat
++        return max(120, 22 + parts + (options.showNames ? 166 * options.guideSize.textScale : 40))
++    }
++
++    private var headerHeight: CGFloat {
++        guard options.showPreview || options.showInfoPanel else { return 44 }
++        return options.smallHeader ? 152 : 226
++    }
+ 
+     @FocusState private var focus: IPTVOneScreenTarget?
+     @ObservedObject private var reminders = IPTVReminderStore.shared
+@@ -108,7 +124,7 @@ struct IPTVOneScreenView<Picture: View>: View {
+     var body: some View {
+         VStack(alignment: .leading, spacing: 14) {
+             header
+-                .frame(height: 226)
++                .frame(height: headerHeight)
+             chips
+             HStack(alignment: .top, spacing: 16) {
+                 groupColumn
+@@ -146,22 +162,28 @@ struct IPTVOneScreenView<Picture: View>: View {
+ 
+     private var header: some View {
+         HStack(alignment: .top, spacing: 26) {
+-            Button {
+-                if let playingChannel { onPlay(playingChannel) }
+-            } label: {
+-                picture()
+-                    .frame(width: 226 * 16 / 9, height: 226)
+-                    .clipShape(RoundedRectangle(cornerRadius: 16))
+-                    .overlay(IPTVFocusOutline(shape: RoundedRectangle(cornerRadius: 16)))
++            if options.showPreview {
++                Button {
++                    if let playingChannel { onPlay(playingChannel) }
++                } label: {
++                    picture()
++                        .frame(width: headerHeight * 16 / 9, height: headerHeight)
++                        .clipShape(RoundedRectangle(cornerRadius: 16))
++                        .overlay(IPTVFocusOutline(shape: RoundedRectangle(cornerRadius: 16)))
++                }
++                .buttonStyle(PosterCardButtonStyle())
++                .focusEffectDisabledIfAvailable()
++                .focused($focus, equals: .picture)
++                .accessibilityIdentifier("avonio.live.picture")
++                .disabled(playingChannel == nil)
+             }
+-            .buttonStyle(PosterCardButtonStyle())
+-            .focusEffectDisabledIfAvailable()
+-            .focused($focus, equals: .picture)
+-            .accessibilityIdentifier("avonio.live.picture")
+-            .disabled(playingChannel == nil)
+ 
+-            details
+-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
++            if options.showInfoPanel {
++                details
++                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
++            } else {
++                Spacer(minLength: 0)
++            }
+ 
+             Text(timeFormatter.string(from: now))
+                 .font(.system(size: 34, weight: .semibold))
+@@ -184,9 +206,9 @@ struct IPTVOneScreenView<Picture: View>: View {
+         if let shown {
+             let programme = shown.programme
+             let isOn = programme.map { $0.start <= now && now < $0.end } ?? !isAhead
+-            VStack(alignment: .leading, spacing: 10) {
++            VStack(alignment: .leading, spacing: options.smallHeader ? 6 : 10) {
+                 HStack(spacing: 12) {
+-                    if isOn {
++                    if isOn, options.infoTags {
+                         Text(L10n.string("iptv_live_badge", fallback: "Live").uppercased())
+                             .font(.system(size: 16, weight: .heavy))
+                             .foregroundColor(.white)
+@@ -194,27 +216,35 @@ struct IPTVOneScreenView<Picture: View>: View {
+                             .padding(.vertical, 4)
+                             .background(RoundedRectangle(cornerRadius: 6).fill(IPTVOneScreenColor.live))
+                     }
+-                    IPTVChannelBadgeView(channel: shown.channel, size: CGSize(width: 58, height: 38))
+-                    Text(shown.channel.name)
+-                        .font(.system(size: 23, weight: .semibold))
+-                        .foregroundColor(.white.opacity(0.78))
+-                        .lineLimit(1)
++                    if options.infoChannel {
++                        IPTVChannelBadgeView(channel: shown.channel, size: CGSize(width: 58, height: 38))
++                        Text(shown.channel.name)
++                            .font(.system(size: 23, weight: .semibold))
++                            .foregroundColor(.white.opacity(0.78))
++                            .lineLimit(1)
++                    }
++                }
++                if options.infoTitle {
++                    Text(programme?.title ?? L10n.string("avonio_guide_no_info", fallback: "No programme information"))
++                        .font(.system(size: options.smallHeader ? 29 : 36, weight: .bold))
++                        .foregroundColor(.white)
++                        .lineLimit(options.smallHeader ? 1 : 2)
++                        .minimumScaleFactor(0.8)
+                 }
+-                Text(programme?.title ?? L10n.string("avonio_guide_no_info", fallback: "No programme information"))
+-                    .font(.system(size: 36, weight: .bold))
+-                    .foregroundColor(.white)
+-                    .lineLimit(2)
+-                    .minimumScaleFactor(0.8)
+                 if let programme {
+                     HStack(spacing: 14) {
+-                        Text(times(programme))
+-                            .monospacedDigit()
+-                        Text(relation(programme))
+-                            .foregroundColor(.white.opacity(0.6))
++                        if options.infoTime {
++                            Text(times(programme))
++                                .monospacedDigit()
++                        }
++                        if options.infoLeft {
++                            Text(relation(programme))
++                                .foregroundColor(.white.opacity(0.6))
++                        }
+                     }
+                     .font(.system(size: 23, weight: .medium))
+                     .foregroundColor(.white.opacity(0.85))
+-                    if isOn {
++                    if isOn, options.infoProgress {
+                         progress(programme)
+                             .frame(width: 420, height: 6)
+                     }
+@@ -337,13 +367,19 @@ struct IPTVOneScreenView<Picture: View>: View {
+         ScrollViewReader { proxy in
+             ScrollView(.vertical, showsIndicators: false) {
+                 LazyVStack(alignment: .leading, spacing: 6) {
+-                    groupRow(.favorites, L10n.string("iptv_nav_favorites", fallback: "Favorites"), icon: "heart.fill")
+-                    groupRow(.recent, L10n.string("iptv_nav_recent", fallback: "Recently watched"), icon: "clock.fill")
+-                    groupRow(.all, L10n.string("iptv_all_channels", fallback: "All channels"), icon: "tv")
++                    if options.showFavorites {
++                        groupRow(.favorites, L10n.string("iptv_nav_favorites", fallback: "Favorites"), icon: "heart.fill")
++                    }
++                    if options.showRecent {
++                        groupRow(.recent, L10n.string("iptv_nav_recent", fallback: "Recently watched"), icon: "clock.fill")
++                    }
++                    if options.showAll {
++                        groupRow(.all, L10n.string("iptv_all_channels", fallback: "All channels"), icon: "tv")
++                    }
+                     ForEach(folders) { folder in
+                         switch folder {
+                         case .group(let name):
+-                            groupRow(.category(name), groupNames[name] ?? name)
++                            groupRow(.category(name), groupNames[name] ?? name, trailing: lockIcon(name))
+                         case .country(let code, let groups):
+                             let isOpen = openFolders.contains(code)
+                             groupRow(
+@@ -352,7 +388,7 @@ struct IPTVOneScreenView<Picture: View>: View {
+                             )
+                             if isOpen {
+                                 ForEach(groups, id: \.self) { name in
+-                                    groupRow(.category(name), groupNames[name] ?? name, isInside: true)
++                                    groupRow(.category(name), groupNames[name] ?? name, trailing: lockIcon(name), isInside: true)
+                                 }
+                             }
+                         }
+@@ -383,16 +419,31 @@ struct IPTVOneScreenView<Picture: View>: View {
+         } label: {
+             IPTVOneScreenGroupLabel(
+                 title: title, icon: icon, trailing: trailing,
++                count: options.showCounts ? groupCounts[group] : nil,
+                 isSelected: group == selectedGroup, isInside: isInside
+             )
+         }
+         .buttonStyle(PosterCardButtonStyle())
+         .focusEffectDisabledIfAvailable()
+         .focused($focus, equals: .group(group))
++        .contextMenu {
++            if case .category(let name) = group, lockRule.isOn, isUnlocked {
++                if lockRule.groups.contains(name) {
++                    Button { onLockGroup(name, false) } label: { Label("Unlock Group", systemImage: "lock.open") }
++                } else if !lockRule.locks(name) {
++                    Button { onLockGroup(name, true) } label: { Label("Lock Group", systemImage: "lock") }
++                }
++            }
++        }
+         .accessibilityIdentifier("avonio.live.group.\(group.testName)")
+         .id(group)
+     }
+ 
++    private func lockIcon(_ group: String) -> String? {
++        guard lockRule.locks(group) else { return nil }
++        return isUnlocked ? "lock.open" : "lock.fill"
++    }
++
+     private func press(_ group: IPTVHomeGroup) {
+         groupTask?.cancel()
+         if case .country(let code) = group {
+@@ -533,6 +584,7 @@ struct IPTVOneScreenView<Picture: View>: View {
+                             marks: marks(for: row.channel),
+                             focus: $focus,
+                             timeFormatter: timeFormatter,
++                            options: options,
+                             onPress: { press($0, on: row.channel) },
+                             menu: { menu($0, on: row.channel) }
+                         )
+@@ -547,7 +599,7 @@ struct IPTVOneScreenView<Picture: View>: View {
+                 }
+                 .padding(.bottom, 8)
+                 .overlay(alignment: .topLeading) {
+-                    if let x = nowOffset(timeline) {
++                    if options.showNowLine, let x = nowOffset(timeline) {
+                         Rectangle()
+                             .fill(IPTVOneScreenColor.live)
+                             .frame(width: 2)
+@@ -628,6 +680,8 @@ struct IPTVOneScreenView<Picture: View>: View {
+         case .group(let group)?:
+             guard group != selectedGroup else { return }
+             if case .group? = old {
++                // A locked group asks for the PIN when it is pressed, not in passing.
++                if !isUnlocked, case .category(let name) = group, lockRule.locks(name) { return }
+                 groupTask = Task { @MainActor in
+                     try? await Task.sleep(for: .milliseconds(400))
+                     guard !Task.isCancelled else { return }
+@@ -809,6 +863,7 @@ private struct IPTVOneScreenGroupLabel: View {
+     let title: String
+     let icon: String?
+     let trailing: String?
++    let count: Int?
+     let isSelected: Bool
+     let isInside: Bool
+ 
+@@ -820,6 +875,7 @@ private struct IPTVOneScreenGroupLabel: View {
+                 .lineLimit(1)
+                 .minimumScaleFactor(0.8)
+             Spacer(minLength: 0)
++            if let count { Text("\(count)").font(.system(size: 16, weight: .medium)).monospacedDigit().opacity(0.6) }
+             if let trailing { Image(systemName: trailing).font(.system(size: 14, weight: .bold)).opacity(0.7) }
+         }
+         .foregroundColor(isFocused ? .black : .white.opacity(isSelected ? 1 : 0.8))
+@@ -849,6 +905,7 @@ private struct IPTVOneScreenRow: View, Equatable {
+     let marks: IPTVOneScreenMarks
+     let focus: FocusState<IPTVOneScreenTarget?>.Binding
+     let timeFormatter: DateFormatter
++    let options: LiveTVOptions
+     let onPress: (IPTVGuideSlot) -> Void
+     let menu: (IPTVGuideSlot) -> AnyView
+ 
+@@ -856,6 +913,7 @@ private struct IPTVOneScreenRow: View, Equatable {
+         lhs.number == rhs.number && lhs.channel == rhs.channel && lhs.slots == rhs.slots && lhs.now == rhs.now
+             && lhs.timeline == rhs.timeline && lhs.isPlaying == rhs.isPlaying && lhs.isFavorite == rhs.isFavorite
+             && lhs.isFocusedRow == rhs.isFocusedRow && lhs.marks == rhs.marks
++            && lhs.options == rhs.options
+     }
+ 
+     var body: some View {
+@@ -873,19 +931,26 @@ private struct IPTVOneScreenRow: View, Equatable {
+ 
+     private var channelCell: some View {
+         HStack(spacing: 12) {
+-            Text("\(number)")
+-                .font(.system(size: 18, weight: .semibold))
+-                .monospacedDigit()
+-                .foregroundColor(.white.opacity(0.55))
+-                .lineLimit(1)
+-                .minimumScaleFactor(0.7)
+-                .frame(width: 44, alignment: .trailing)
+-            IPTVChannelBadgeView(channel: channel, size: CGSize(width: 62, height: 44))
+-            Text(channel.name)
+-                .font(.system(size: 20, weight: .semibold))
+-                .foregroundColor(.white)
+-                .lineLimit(2)
+-                .minimumScaleFactor(0.8)
++            if options.showNumbers {
++                Text("\(number)")
++                    .font(.system(size: 18, weight: .semibold))
++                    .monospacedDigit()
++                    .foregroundColor(.white.opacity(0.55))
++                    .lineLimit(1)
++                    .minimumScaleFactor(0.7)
++                    .frame(width: 44, alignment: .trailing)
++            }
++            if options.showLogos {
++                IPTVChannelBadgeView(channel: channel, size: CGSize(width: 62, height: 44))
++            }
++            // Something has to say which channel it is.
++            if options.showNames || !(options.showLogos || options.showNumbers) {
++                Text(channel.name)
++                    .font(.system(size: 20 * options.guideSize.textScale, weight: .semibold))
++                    .foregroundColor(.white)
++                    .lineLimit(2)
++                    .minimumScaleFactor(0.7)
++            }
+             Spacer(minLength: 0)
+             if isFavorite {
+                 Image(systemName: "heart.fill").font(.system(size: 14)).foregroundColor(IPTVOneScreenColor.live)
+@@ -897,7 +962,9 @@ private struct IPTVOneScreenRow: View, Equatable {
+         .padding(.horizontal, 10)
+         .frame(maxWidth: .infinity, maxHeight: .infinity)
+         .background(RoundedRectangle(cornerRadius: 12).fill(isFocusedRow ? IPTVOneScreenColor.rowOn : IPTVOneScreenColor.tile))
+-        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(isFocusedRow ? IPTVOneScreenColor.live : .clear, lineWidth: 2))
++        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(
++            isFocusedRow || (isPlaying && options.markPlaying) ? IPTVOneScreenColor.live : .clear, lineWidth: 2
++        ))
+     }
+ 
+     @ViewBuilder
+@@ -910,7 +977,9 @@ private struct IPTVOneScreenRow: View, Equatable {
+             } ?? false,
+             isReminded: marks.reminders.contains(slot.id),
+             isRecording: marks.recordings.contains(slot.id),
+-            timeFormatter: timeFormatter
++            timeFormatter: timeFormatter,
++            showsTimes: options.showTimes,
++            textScale: options.guideSize.textScale
+         )
+         if width >= 24 {
+             Button { onPress(slot) } label: { label }
+@@ -937,6 +1006,8 @@ private struct IPTVOneScreenTileLabel: View {
+     let isReminded: Bool
+     let isRecording: Bool
+     let timeFormatter: DateFormatter
++    let showsTimes: Bool
++    let textScale: CGFloat
+ 
+     var body: some View {
+         let programme = slot.programme
+@@ -952,12 +1023,12 @@ private struct IPTVOneScreenTileLabel: View {
+                         Image(systemName: "clock.arrow.circlepath").font(.system(size: 14, weight: .bold))
+                     }
+                     Text(programme?.title ?? L10n.string("avonio_guide_no_info", fallback: "No programme information"))
+-                        .font(.system(size: 20, weight: .semibold))
++                        .font(.system(size: 20 * textScale, weight: .semibold))
+                         .lineLimit(1)
+                 }
+-                if let programme, width >= 130 {
++                if showsTimes, let programme, width >= 130 {
+                     Text("\(timeFormatter.string(from: programme.start)) – \(timeFormatter.string(from: programme.end))")
+-                        .font(.system(size: 16, weight: .medium))
++                        .font(.system(size: 16 * textScale, weight: .medium))
+                         .monospacedDigit()
+                         .opacity(0.7)
+                         .lineLimit(1)
+diff --git a/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVSportsHubView.swift b/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVSportsHubView.swift
+index 9b7e0e2..678b15b 100644
+--- a/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVSportsHubView.swift
++++ b/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVSportsHubView.swift
+@@ -20,6 +20,8 @@ struct IPTVSportsHubView: View {
+     let onExitToSidebar: (() -> Void)?
+ 
+     @State private var selectedLeague: IPTVSportsLeague = .all
++    @AppStorage(LiveTVOptions.hideScoresKey) private var hideScores = false
++    @AppStorage(LiveTVOptions.onlyMyGamesKey) private var onlyMyGames = false
+     @State private var liveOnlyFilter = false
+     @State private var matchedEvents: [IPTVSportsMatchedEvent] = []
+     @State private var isLoading = false
+@@ -61,6 +63,7 @@ struct IPTVSportsHubView: View {
+             guard sportsPreferences.isEnabled(item.event.league) else { return false }
+             if selectedLeague != .all && item.event.league != selectedLeague { return false }
+             if liveOnlyFilter && item.event.state != .live { return false }
++            if onlyMyGames && item.channelMatches.isEmpty { return false }
+             return item.event.state != .final
+         }
+     }
+@@ -358,7 +361,7 @@ struct IPTVSportsHubView: View {
+         let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
+         let topMatch = item.channelMatches.first
+         let isHeadToHead = !event.awayTeam.isEmpty
+-        let hasScores = (event.awayScore?.isEmpty == false) || (event.homeScore?.isEmpty == false)
++        let hasScores = !hideScores && ((event.awayScore?.isEmpty == false) || (event.homeScore?.isEmpty == false))
+ 
+         return Button {
+             handleEventTap(item)
+@@ -856,6 +859,7 @@ private struct IPTVSportsEventDetailView: View {
+     let onOpenSettings: () -> Void
+     let onDismiss: () -> Void
+ 
++    @AppStorage(LiveTVOptions.hideScoresKey) private var hideScores = false
+     @State private var selectedTab: DetailTab = .sources
+     @State private var summary: IPTVSportsGameSummary?
+     @State private var isLoadingSummary = false
+@@ -874,7 +878,7 @@ private struct IPTVSportsEventDetailView: View {
+     }
+ 
+     private var hasScores: Bool {
+-        (awayScore?.isEmpty == false) || (homeScore?.isEmpty == false)
++        !hideScores && ((awayScore?.isEmpty == false) || (homeScore?.isEmpty == false))
+     }
+ 
+     private var bannerStatusText: String {
+@@ -1679,7 +1683,7 @@ private struct IPTVSportsEventDetailView: View {
+                         .multilineTextAlignment(.leading)
+                         .frame(maxWidth: .infinity, alignment: .leading)
+ 
+-                    if let away = play.awayScore, let home = play.homeScore {
++                    if !hideScores, let away = play.awayScore, let home = play.homeScore {
+                         Text("\(away) - \(home)")
+                             .font(.system(size: 21, weight: .bold))
+                             .monospacedDigit()
+diff --git a/tvosApp/NuvioTV/Sources/UI/IPTV/LiveTVPinView.swift b/tvosApp/NuvioTV/Sources/UI/IPTV/LiveTVPinView.swift
+new file mode 100644
+index 0000000..9d544b4
+--- /dev/null
++++ b/tvosApp/NuvioTV/Sources/UI/IPTV/LiveTVPinView.swift
+@@ -0,0 +1,68 @@
++import SwiftUI
++
++struct LiveTVPinRequest: Identifiable {
++    let id = UUID()
++    let group: IPTVHomeGroup
++}
++
++/// Asks for the four digits of the parental PIN.
++struct LiveTVPinView: View {
++    let title: String
++    let message: String
++    /// What is wrong with the PIN, or nil when it was taken.
++    let onEntered: (String) -> String?
++    let onCancel: () -> Void
++
++    @State private var entered = ""
++    @State private var problem: String?
++    @FocusState private var focusedKey: String?
++
++    var body: some View {
++        ZStack {
++            Color.black.opacity(0.82).ignoresSafeArea()
++            VStack(spacing: 24) {
++                Text(title)
++                    .font(.system(size: 34, weight: .bold))
++                    .foregroundColor(.white)
++                Text(problem ?? message)
++                    .font(.system(size: 20, weight: .medium))
++                    .foregroundColor(problem == nil ? .white.opacity(0.64) : .red)
++                    .multilineTextAlignment(.center)
++                HStack(spacing: 18) {
++                    ForEach(0..<LiveTVLock.pinLength, id: \.self) { index in
++                        Circle()
++                            .fill(index < entered.count ? Color.white : Color.white.opacity(0.24))
++                            .frame(width: 18, height: 18)
++                    }
++                }
++                LazyVGrid(columns: Array(repeating: GridItem(.fixed(80)), count: 3), spacing: 18) {
++                    ForEach(1...9, id: \.self) { number in key("\(number)") }
++                    PinButton(number: "", isDisabled: true, focus: $focusedKey, focusKey: "pin-empty") {}
++                    key("0")
++                    PinButton(number: "⌫", focus: $focusedKey, focusKey: "pin-delete") {
++                        if !entered.isEmpty { entered.removeLast() }
++                    }
++                    .accessibilityLabel("Delete")
++                }
++                .focusSection()
++                Button("Cancel", action: onCancel)
++            }
++            .frame(width: 520)
++            .padding(48)
++        }
++        .onExitCommand(perform: onCancel)
++        .onAppear { DispatchQueue.main.async { focusedKey = "pin-1" } }
++        .accessibilityIdentifier("avonio.pin")
++    }
++
++    private func key(_ digit: String) -> some View {
++        PinButton(number: digit, focus: $focusedKey, focusKey: "pin-\(digit)") {
++            guard entered.count < LiveTVLock.pinLength else { return }
++            problem = nil
++            entered.append(digit)
++            guard entered.count == LiveTVLock.pinLength else { return }
++            problem = onEntered(entered)
++            entered = ""
++        }
++    }
++}
+diff --git a/tvosApp/NuvioTV/Sources/UI/IPTV/OnDemandView.swift b/tvosApp/NuvioTV/Sources/UI/IPTV/OnDemandView.swift
+index b0497ff..e5f8bb4 100644
+--- a/tvosApp/NuvioTV/Sources/UI/IPTV/OnDemandView.swift
++++ b/tvosApp/NuvioTV/Sources/UI/IPTV/OnDemandView.swift
+@@ -67,6 +67,9 @@ struct OnDemandView: View {
+         .onReceive(NotificationCenter.default.publisher(for: IPTVVODLibraryIndex.changedNotification).receive(on: RunLoop.main)) { _ in
+             revision += 1
+         }
++        .onReceive(NotificationCenter.default.publisher(for: LiveTVLock.changedNotification).receive(on: RunLoop.main)) { _ in
++            revision += 1
++        }
+         .onChange(of: detailsClosedGeneration) { _, _ in returnToOpenedCard() }
+         .onChange(of: isCovered) { wasCovered, covered in
+             if wasCovered, !covered { returnToOpenedCard() }
+@@ -95,10 +98,11 @@ struct OnDemandView: View {
+         let moviePreferences = IPTVCategoryPreferencesStore.load(defaults: defaults, sourceID: scope, scope: .vodMovies)
+         let seriesPreferences = IPTVCategoryPreferencesStore.load(defaults: defaults, sourceID: scope, scope: .vodSeries)
+         let (show, sort, search) = (show, sort, search)
++        let rule = LiveTVLock.shared.isUnlocked ? LiveTVLock.Rule() : LiveTVLock.rule(defaults)
+         let built = await Task.detached(priority: .userInitiated) {
+             OnDemandCatalog.rows(
+-                movies: index.cachedItems(for: sources, kind: .movie, profileID: profileID),
+-                series: index.cachedItems(for: sources, kind: .series, profileID: profileID),
++                movies: rule.unlocked(index.cachedItems(for: sources, kind: .movie, profileID: profileID)),
++                series: rule.unlocked(index.cachedItems(for: sources, kind: .series, profileID: profileID)),
+                 moviePreferences: moviePreferences,
+                 seriesPreferences: seriesPreferences,
+                 show: show,
+diff --git a/tvosApp/NuvioTV/Sources/UI/Settings/LiveTVSettingsView.swift b/tvosApp/NuvioTV/Sources/UI/Settings/LiveTVSettingsView.swift
+new file mode 100644
+index 0000000..860f62c
+--- /dev/null
++++ b/tvosApp/NuvioTV/Sources/UI/Settings/LiveTVSettingsView.swift
+@@ -0,0 +1,590 @@
++import SwiftUI
++
++/// One heading of a settings page with its rows.
++private struct AvonioSettingsSection<Content: View>: View {
++    let leaf: SettingsLeaf
++    let title: String
++    var subtitle = ""
++    @ViewBuilder let content: () -> Content
++
++    var body: some View {
++        SettingsGroup(title: title, subtitle: subtitle) { content() }
++            .settingsPlaces([SettingsPlace(leaf, title)])
++    }
++}
++
++/// A row that asks before it does something that can't be taken back.
++private struct SettingsConfirmRow: View {
++    let title: String
++    let subtitle: String
++    let value: String
++    let question: String
++    let message: String
++    let button: String
++    let accentColor: Color
++    let action: () -> Void
++
++    @State private var isAsking = false
++
++    var body: some View {
++        SettingsActionRow(title: title, subtitle: subtitle, value: value, accentColor: accentColor) { isAsking = true }
++            .alert(question, isPresented: $isAsking) {
++                Button(button, role: .destructive, action: action)
++                Button("Cancel", role: .cancel) {}
++            } message: {
++                Text(message)
++            }
++    }
++}
++
++/// Settings → Live TV, with the sections and names of the Android TV app.
++struct LiveTVSettingsView: View {
++    let accentColor: Color
++
++    static let sections = [
++        "Channels", "Groups", "Guide Layout", "Opening & Channel Surfing", "Guide Listings",
++        "Catch-Up", "Recordings", "Home Screen", "Parental Controls"
++    ]
++
++    @AppStorage(LiveTVOptions.guideSizeKey) private var guideSize = LiveTVOptions.GuideSize.standard.rawValue
++    @AppStorage(LiveTVOptions.infoPanelKey) private var showInfoPanel = true
++    @AppStorage(LiveTVOptions.previewKey) private var showPreview = true
++    @AppStorage(LiveTVOptions.smallHeaderKey) private var smallHeader = false
++    @AppStorage(LiveTVOptions.infoChannelKey) private var infoChannel = true
++    @AppStorage(LiveTVOptions.infoTagsKey) private var infoTags = true
++    @AppStorage(LiveTVOptions.infoTitleKey) private var infoTitle = true
++    @AppStorage(LiveTVOptions.infoTimeKey) private var infoTime = true
++    @AppStorage(LiveTVOptions.infoLeftKey) private var infoLeft = true
++    @AppStorage(LiveTVOptions.infoProgressKey) private var infoProgress = true
++    @AppStorage(LiveTVOptions.namesKey) private var showNames = true
++    @AppStorage(LiveTVOptions.numbersKey) private var showNumbers = true
++    @AppStorage(LiveTVOptions.logosKey) private var showLogos = true
++    @AppStorage(LiveTVOptions.markPlayingKey) private var markPlaying = true
++    @AppStorage(LiveTVOptions.timesKey) private var showTimes = false
++    @AppStorage(LiveTVOptions.nowLineKey) private var showNowLine = true
++    @AppStorage(LiveTVOptions.clock24Key) private var clock24 = true
++    @AppStorage(LiveTVOptions.favoritesGroupKey) private var showFavorites = true
++    @AppStorage(LiveTVOptions.recentGroupKey) private var showRecent = true
++    @AppStorage(LiveTVOptions.allGroupKey) private var showAll = true
++    @AppStorage(LiveTVOptions.groupCountsKey) private var showCounts = true
++    @AppStorage(LiveTVOptions.groupOrderKey) private var groupOrder = LiveTVOptions.GroupOrder.yours.rawValue
++    @AppStorage(LiveTVOptions.rememberGroupKey) private var rememberGroup = true
++    @AppStorage(LiveTVOptions.resumePreviewKey) private var resumePreview = true
++    @AppStorage(LiveTVOptions.startFullScreenKey) private var startFullScreen = false
++    @AppStorage(LiveTVOptions.okFullScreenKey) private var okFullScreen = false
++    @AppStorage(LiveTVOptions.zapScopeKey) private var zapScope = LiveTVOptions.ZapScope.group.rawValue
++    @AppStorage(LiveTVOptions.reverseZapKey) private var reverseZap = false
++    @AppStorage(LiveTVOptions.infoBarSecondsKey) private var infoBarSeconds = "5"
++    @AppStorage(LiveTVOptions.guideShiftKey) private var guideShift = "0"
++    @AppStorage(LiveTVOptions.catchupShiftKey) private var catchupShift = "0"
++    @AppStorage(LiveTVOptions.recordEarlyKey) private var recordEarly = "2"
++    @AppStorage(LiveTVOptions.recordLateKey) private var recordLate = "5"
++    @AppStorage(SettingsKey.showLiveTVHomeRow) private var showHomeRow = true
++    @AppStorage(LiveTVOptions.homeRowSourceKey) private var homeRowSource = LiveTVOptions.HomeRowSource.favoritesThenRecent.rawValue
++    @AppStorage(LiveTVOptions.homeRowTitleKey) private var homeRowTitle = ""
++    @AppStorage(LiveTVOptions.homeRowOrderKey) private var homeRowOrder = LiveTVOptions.HomeRowOrder.yours.rawValue
++    @AppStorage(LiveTVOptions.homeRowCountKey) private var homeRowCount = "20"
++    @AppStorage(LiveTVOptions.homeRowHideEmptyKey) private var homeRowHidesEmpty = false
++    @AppStorage(LiveTVOptions.lockAdultKey) private var lockAdult = true
++
++    /// Counts up when something changed that isn't in an `@AppStorage`.
++    @State private var revision = 0
++    @State private var pinStep: PinStep?
++
++    private enum PinStep: String, Identifiable {
++        case choose, check, turnOff, unlock
++        var id: String { rawValue }
++    }
++
++    private static let shifts = [-180, -120, -90, -60, -45, -30, -15, 0, 15, 30, 45, 60, 90, 120, 180]
++    private static let paddings = [0, 1, 2, 3, 5, 10, 15, 30, 60]
++
++    private var defaults: UserDefaults { ProfileSettings.current }
++    private var profileID: String { ProfileSettings.activeProfileID ?? "" }
++
++    private var channelPreferences: IPTVChannelPreferences {
++        _ = revision
++        return IPTVChannelPreferencesStore.load(defaults: defaults, profileID: profileID)
++    }
++
++    var body: some View {
++        VStack(alignment: .leading, spacing: 22) {
++            channels
++            groups
++            guideLayout
++            opening
++            listings
++            catchup
++            recordings
++            homeScreen
++            parental
++        }
++    }
++
++    private func toggle(_ title: String, _ subtitle: String, _ isOn: Binding<Bool>) -> some View {
++        SettingsToggleRow(title: title, subtitle: subtitle, isOn: isOn, accentColor: accentColor)
++    }
++
++    private func choice(_ title: String, _ subtitle: String, _ selection: Binding<String>, _ options: [String]) -> some View {
++        SettingsChoiceRow(
++            title: title, subtitle: subtitle, selection: selection, options: options,
++            optionLabels: Dictionary(uniqueKeysWithValues: options.map { ($0, $0) }), accentColor: accentColor
++        )
++    }
++
++    private func minutes(
++        _ title: String, _ subtitle: String, _ selection: Binding<String>, _ values: [Int], _ label: (Int) -> String
++    ) -> some View {
++        SettingsChoiceRow(
++            title: title, subtitle: subtitle, selection: selection, options: values.map(String.init),
++            optionLabels: Dictionary(uniqueKeysWithValues: values.map { (String($0), label($0)) }),
++            accentColor: accentColor, subtitleLineLimit: 3
++        )
++    }
++
++    private static func padding(_ minutes: Int) -> String { minutes == 0 ? "Off" : "\(minutes) min" }
++
++    // MARK: - Channels and groups
++
++    private var channels: some View {
++        let preferences = channelPreferences
++        return AvonioSettingsSection(
++            leaf: .livetv, title: "Channels",
++            subtitle: "Tip: hold the remote's button on a channel in the guide to hide it or make it a favorite."
++        ) {
++            choice(
++                "Channel Order", "How channels are sorted in every group. Favorites keep your own order.",
++                Binding(
++                    get: { Self.sortTitle(channelPreferences.sortOrder) },
++                    set: { title in
++                        let order = IPTVChannelSortOrder.allCases.first { Self.sortTitle($0) == title } ?? .default
++                        IPTVChannelPreferencesStore.setSortOrder(order, defaults: defaults, profileID: profileID)
++                        revision += 1
++                    }
++                ),
++                IPTVChannelSortOrder.allCases.map(Self.sortTitle)
++            )
++            .settingsEntryAnchor()
++            SettingsConfirmRow(
++                title: "Show Hidden Channels", subtitle: "Brings back every channel you hid",
++                value: "\(preferences.hiddenChannelKeys.count)",
++                question: "Show hidden channels?", message: "Every channel you hid comes back.", button: "Show",
++                accentColor: accentColor
++            ) {
++                IPTVChannelPreferencesStore.unhideAll(defaults: defaults, profileID: profileID)
++                revision += 1
++            }
++            SettingsConfirmRow(
++                title: "Reset Channel Names", subtitle: "Puts back the names from your playlist",
++                value: "\(preferences.customNames.count)",
++                question: "Reset channel names?", message: "Every channel you renamed goes back to its name from the playlist.",
++                button: "Reset", accentColor: accentColor
++            ) {
++                var changed = IPTVChannelPreferencesStore.load(defaults: defaults, profileID: profileID)
++                changed.customNames = [:]
++                IPTVChannelPreferencesStore.save(changed, defaults: defaults, profileID: profileID)
++                revision += 1
++            }
++            SettingsConfirmRow(
++                title: "Clear Favorites", subtitle: "Removes every channel from Favorites",
++                value: "\(IPTVFavoritesStore(defaults: defaults).load().count)",
++                question: "Clear favorites?", message: "Every channel is taken out of Favorites.", button: "Clear",
++                accentColor: accentColor
++            ) {
++                IPTVFavoritesStore(defaults: defaults).save([])
++                revision += 1
++            }
++            SettingsConfirmRow(
++                title: "Clear Recently Watched", subtitle: "Empties the Recently Watched group",
++                value: "\(IPTVRecentChannelStore(defaults: defaults).loadAll().count)",
++                question: "Clear recently watched?", message: "The Recently Watched group is emptied.", button: "Clear",
++                accentColor: accentColor
++            ) {
++                IPTVRecentChannelStore.remove(from: defaults)
++                revision += 1
++            }
++        }
++    }
++
++    private static func sortTitle(_ order: IPTVChannelSortOrder) -> String {
++        switch order {
++        case .default: return "Playlist Order"
++        case .nameAscending: return "Name (A–Z)"
++        case .nameDescending: return "Name (Z–A)"
++        }
++    }
++
++    private var groups: some View {
++        AvonioSettingsSection(leaf: .livetv, title: "Groups", subtitle: "The group list on the left of the guide") {
++            toggle("Show Favorites", "The group of channels you've marked as favorites", $showFavorites)
++            toggle("Show Recently Watched", "The group of channels you watched last", $showRecent)
++            toggle("Show All Channels", "The group with every channel in it", $showAll)
++            toggle("Show Channel Counts", "The number of channels next to each group", $showCounts)
++            choice(
++                "Group Order", "How the group list is sorted. In your order, anything you haven't moved stays in playlist order.",
++                $groupOrder, LiveTVOptions.GroupOrder.allCases.map(\.rawValue)
++            )
++        }
++    }
++
++    // MARK: - Guide
++
++    private var guideLayout: some View {
++        AvonioSettingsSection(leaf: .livetv, title: "Guide Layout", subtitle: "What the guide shows and how much fits") {
++            choice(
++                "Guide Size", "How big the text and rows in the guide are",
++                $guideSize, LiveTVOptions.GuideSize.allCases.map(\.rawValue)
++            )
++            toggle("Show Info Panel", "The panel with the highlighted show's title and time", $showInfoPanel)
++            toggle("Show Preview Window", "The small live picture at the top. Off: a channel opens full screen right away", $showPreview)
++            toggle("Smaller Info Panel & Preview", "Shrinks the top of the guide to about two-thirds of its height, so more channels fit", $smallHeader)
++            if showInfoPanel {
++                toggle("Show Channel Name & Logo", "The channel line at the top of the info panel", $infoChannel)
++                toggle("Show LIVE Tag", "The small tag beside the channel name", $infoTags)
++                toggle("Show Title", "The big show title", $infoTitle)
++                toggle("Show Start & End Time", "Like 20:00 – 21:00", $infoTime)
++                toggle("Show Time Left", "Like 25 min left", $infoLeft)
++                toggle("Show Progress Bar", "How far into the show you are", $infoProgress)
++            }
++            toggle("Show Channel Names", "Off: just numbers and logos, which leaves more room for the schedule", $showNames)
++            toggle("Show Channel Numbers", "The number in front of each channel", $showNumbers)
++            toggle("Show Channel Logos", "The logo in front of each channel name", $showLogos)
++            toggle("Outline the Playing Channel", "A red outline around the channel you're watching", $markPlaying)
++            toggle("Show Times in the Guide", "Each show's start and end time under its title", $showTimes)
++            toggle("Show the Line for Now", "The red line through the guide at the present time", $showNowLine)
++            toggle("24-Hour Clock", "20:15 instead of 8:15 PM", $clock24)
++        }
++    }
++
++    private var opening: some View {
++        AvonioSettingsSection(
++            leaf: .livetv, title: "Opening & Channel Surfing", subtitle: "Opening Live TV, changing channels, the info bar"
++        ) {
++            toggle("Open on Last Group", "Live TV opens on the group you last watched a channel in", $rememberGroup)
++            toggle("Play Last Channel in the Preview", "Opening Live TV starts the channel you watched last in the preview window", $resumePreview)
++            toggle("Start in Full Screen", "The first time you open Live TV after starting the app, your last channel plays full screen", $startFullScreen)
++            toggle("OK Opens Full Screen", "OK on a show goes straight to full screen, instead of playing it in the preview first", $okFullScreen)
++            choice(
++                "Channel Up / Down Moves Within", "Which channels you step through while watching",
++                $zapScope, LiveTVOptions.ZapScope.allCases.map(\.rawValue)
++            )
++            toggle("Reverse Channel Up / Down", "Goes to the previous channel instead of the next one", $reverseZap)
++            minutes(
++                "Info Bar Stays For", "How long the show info stays on screen after changing channel",
++                $infoBarSeconds, [3, 5, 8, 10, 15]
++            ) { "\($0) seconds" }
++        }
++    }
++
++    private var listings: some View {
++        AvonioSettingsSection(leaf: .livetv, title: "Guide Listings", subtitle: "Timing fixes") {
++            minutes(
++                "Guide Time Shift", "Moves all listings earlier or later, for a guide that's out of step with what's playing",
++                $guideShift, Self.shifts, LiveTVOptions.shiftLabel
++            )
++        }
++    }
++
++    private var catchup: some View {
++        AvonioSettingsSection(leaf: .livetv, title: "Catch-Up") {
++            minutes(
++                "Catch-Up Time Shift",
++                "If replays start the show before (or after) the one you picked, move the time asked for by that much. Example: it plays the show an hour earlier, set +1 h.",
++                $catchupShift, Self.shifts, LiveTVOptions.shiftLabel
++            )
++        }
++    }
++
++    private var recordings: some View {
++        AvonioSettingsSection(leaf: .livetv, title: "Recordings", subtitle: "Shows already set keep their times") {
++            minutes(
++                "Start Recording Early", "Starts this long before the show, in case it begins early",
++                $recordEarly, Self.paddings, Self.padding
++            )
++            minutes(
++                "Keep Recording After", "Keeps going this long after the show, in case it runs over",
++                $recordLate, Self.paddings, Self.padding
++            )
++        }
++    }
++
++    // MARK: - Home
++
++    private var homeScreen: some View {
++        AvonioSettingsSection(leaf: .livetv, title: "Home Screen", subtitle: "The Live TV row on Home") {
++            toggle("Live TV Row on the Home Screen", "Your channels with what's on, and your TV provider's new movies and series", $showHomeRow)
++            if showHomeRow {
++                choice(
++                    "Channels in the Row", "Which channels appear",
++                    $homeRowSource, LiveTVOptions.HomeRowSource.allCases.map(\.rawValue)
++                )
++                SettingsTextFieldRow(
++                    title: "Row Title", subtitle: "The name shown above the row", placeholder: "Live TV", text: $homeRowTitle
++                )
++                choice("Row Order", "Your order, or by name", $homeRowOrder, LiveTVOptions.HomeRowOrder.allCases.map(\.rawValue))
++                minutes("Number of Channels", "How many channels the row shows", $homeRowCount, [10, 20, 40]) { "\($0)" }
++                toggle("Hide Channels with No Listings", "Leaves out channels without information about what's on", $homeRowHidesEmpty)
++            }
++        }
++    }
++
++    // MARK: - Parental controls
++
++    private var hasPIN: Bool {
++        _ = revision
++        return LiveTVLock.hasPIN(defaults)
++    }
++
++    private var parental: some View {
++        AvonioSettingsSection(
++            leaf: .livetv, title: "Parental Controls",
++            subtitle: "Locked groups need the PIN to open, and stay out of All Channels, search and On Demand until then. They lock again when you leave the app."
++        ) {
++            SettingsActionRow(
++                title: hasPIN ? "Change PIN" : "Set a PIN",
++                subtitle: hasPIN ? "Parental controls are on" : "Turns parental controls on",
++                value: hasPIN ? "On" : "Off", accentColor: accentColor
++            ) { pinStep = hasPIN ? .check : .choose }
++            .fullScreenCover(item: $pinStep) { step in pinView(step) }
++            if hasPIN {
++                toggle("Lock Adult Content Automatically", "Locks groups and categories with names like Adult, XXX or 18+", $lockAdult)
++                SettingsActionRow(
++                    title: "Unlock Until You Leave the App",
++                    subtitle: "Then hold the remote's button on a group in the guide to lock or unlock it for good",
++                    value: LiveTVLock.shared.isUnlocked ? "Unlocked" : "Locked", accentColor: accentColor
++                ) {
++                    if LiveTVLock.shared.isUnlocked {
++                        LiveTVLock.shared.lock()
++                        revision += 1
++                    } else {
++                        pinStep = .unlock
++                    }
++                }
++                SettingsActionRow(
++                    title: "Turn Off Parental Controls", subtitle: "Removes the PIN. Your locked groups are remembered.",
++                    value: "\(LiveTVLock.lockedGroups(defaults).count) locked", accentColor: accentColor
++                ) { pinStep = .turnOff }
++            }
++        }
++    }
++
++    private func pinView(_ step: PinStep) -> some View {
++        LiveTVPinView(
++            title: step == .choose ? "Choose a PIN" : "Enter PIN",
++            message: step == .choose ? "Four digits you will remember." : "Enter your current PIN."
++        ) { pin in
++            if step != .choose, !LiveTVLock.matches(pin, defaults) { return "That's not the PIN." }
++            switch step {
++            case .choose:
++                LiveTVLock.shared.setPIN(pin, defaults)
++                pinStep = nil
++            case .check:
++                pinStep = .choose
++            case .turnOff:
++                LiveTVLock.shared.setPIN(nil, defaults)
++                pinStep = nil
++            case .unlock:
++                _ = LiveTVLock.shared.unlock(pin, defaults)
++                pinStep = nil
++            }
++            revision += 1
++            return nil
++        } onCancel: {
++            pinStep = nil
++        }
++        .id(step)
++    }
++}
++
++/// Settings → On Demand.
++struct OnDemandSettingsView: View {
++    let accentColor: Color
++
++    static let sections = ["Providers", "Browsing", "Streams List"]
++
++    @AppStorage(OnDemandSettings.sortKey) private var sort = OnDemandCatalog.Sort.provider.rawValue
++    @AppStorage(OnDemandSettings.streamsKey) private var inStreams = true
++    @AppStorage(OnDemandSettings.positionKey) private var position = OnDemandSettings.Position.last.rawValue
++    @State private var isUpdating = false
++    @State private var revision = 0
++
++    private static let scopes: [IPTVCategoryScope] = [.vodMovies, .vodSeries]
++
++    var body: some View {
++        VStack(alignment: .leading, spacing: 22) {
++            AvonioSettingsSection(leaf: .ondemand, title: "Providers", subtitle: "Movies and series from your TV provider") {
++                SettingsActionRow(
++                    title: "Update Movies & Series Now", subtitle: "Reads your provider's list again. It also updates by itself.",
++                    value: isUpdating ? "Updating…" : "", accentColor: accentColor
++                ) { update() }
++                .settingsEntryAnchor()
++            }
++            AvonioSettingsSection(leaf: .ondemand, title: "Browsing") {
++                SettingsChoiceRow(
++                    title: "Default Sort Order", subtitle: "How each group is sorted on the On Demand page",
++                    selection: $sort, options: OnDemandCatalog.Sort.allCases.map(\.rawValue),
++                    optionLabels: Dictionary(uniqueKeysWithValues: OnDemandCatalog.Sort.allCases.map { ($0.rawValue, $0.rawValue) }),
++                    accentColor: accentColor
++                )
++                SettingsConfirmRow(
++                    title: "Show Hidden Categories", subtitle: "Brings back every On Demand category you hid", value: "\(hiddenCount)",
++                    question: "Show hidden categories?", message: "Every On Demand category you hid comes back.", button: "Show",
++                    accentColor: accentColor
++                ) { showHidden() }
++            }
++            AvonioSettingsSection(leaf: .ondemand, title: "Streams List") {
++                SettingsToggleRow(
++                    title: "On Demand in Streams", subtitle: "Your provider's copy offered with your addon streams for movies and episodes",
++                    isOn: $inStreams, accentColor: accentColor
++                )
++                if inStreams {
++                    SettingsChoiceRow(
++                        title: "On Demand Position", subtitle: "Where your provider's copy goes among the choices",
++                        selection: $position, options: OnDemandSettings.Position.allCases.map(\.rawValue),
++                        optionLabels: Dictionary(uniqueKeysWithValues: OnDemandSettings.Position.allCases.map { ($0.rawValue, $0.rawValue) }),
++                        accentColor: accentColor
++                    )
++                }
++            }
++        }
++    }
++
++    private func update() {
++        guard !isUpdating, let profileID = ProfileSettings.activeProfileID else { return }
++        isUpdating = true
++        Task { @MainActor in
++            await IPTVVODLibraryIndex.shared.syncConfiguredSources(profileID: profileID, force: true)
++            isUpdating = false
++        }
++    }
++
++    private func preferences(_ scope: IPTVCategoryScope) -> IPTVCategoryPreferences {
++        IPTVCategoryPreferencesStore.load(
++            defaults: ProfileSettings.current, sourceID: IPTVLiveView.combinedCategoryPreferencesID, scope: scope
++        )
++    }
++
++    private var hiddenCount: Int {
++        _ = revision
++        return Self.scopes.reduce(0) { $0 + preferences($1).hiddenGroupIDs.count }
++    }
++
++    private func showHidden() {
++        for scope in Self.scopes {
++            for group in preferences(scope).hiddenGroupIDs {
++                IPTVCategoryPreferencesStore.setHidden(
++                    false, for: group, defaults: ProfileSettings.current,
++                    sourceID: IPTVLiveView.combinedCategoryPreferencesID, scope: scope
++                )
++            }
++        }
++        revision += 1
++    }
++}
++
++/// Settings → Sports.
++struct SportsSettingsView: View {
++    let accentColor: Color
++
++    static let sections = ["Watching", "Leagues"]
++
++    @AppStorage(LiveTVOptions.hideScoresKey) private var hideScores = false
++    @AppStorage(LiveTVOptions.onlyMyGamesKey) private var onlyMyGames = false
++    @State private var preferences = IPTVSportsPreferences.defaults
++
++    var body: some View {
++        VStack(alignment: .leading, spacing: 22) {
++            AvonioSettingsSection(leaf: .sports, title: "Watching") {
++                SettingsToggleRow(
++                    title: "Hide Scores", subtitle: "No scores on the Sports page or in a game's details",
++                    isOn: $hideScores, accentColor: accentColor
++                )
++                .settingsEntryAnchor()
++                SettingsToggleRow(
++                    title: "Only Games on My Channels", subtitle: "Leaves out games none of your channels seem to show",
++                    isOn: $onlyMyGames, accentColor: accentColor
++                )
++            }
++            AvonioSettingsSection(
++                leaf: .sports, title: "Leagues", subtitle: "Which leagues the Sports page shows, and in which order"
++            ) {
++                let order = preferences.settingsDisplayOrder
++                ForEach(Array(order.enumerated()), id: \.element) { index, league in
++                    HStack(spacing: 12) {
++                        SettingsToggleRow(
++                            title: league.displayName, subtitle: "",
++                            isOn: Binding(
++                                get: { preferences.isEnabled(league) },
++                                set: { _ in save(IPTVSportsPreferencesStore.toggling(league, in: preferences)) }
++                            ),
++                            accentColor: accentColor
++                        )
++                        AddonReorderButton(systemImage: "chevron.up", disabled: index == 0) {
++                            save(IPTVSportsPreferencesStore.moving(league, delta: -1, in: preferences))
++                        }
++                        AddonReorderButton(systemImage: "chevron.down", disabled: index == order.count - 1) {
++                            save(IPTVSportsPreferencesStore.moving(league, delta: 1, in: preferences))
++                        }
++                    }
++                }
++            }
++        }
++        .onAppear {
++            preferences = IPTVSportsPreferencesStore.load(
++                defaults: ProfileSettings.current, profileID: ProfileSettings.activeProfileID ?? ""
++            )
++        }
++    }
++
++    private func save(_ changed: IPTVSportsPreferences) {
++        preferences = changed
++        IPTVSportsPreferencesStore.save(
++            changed, defaults: ProfileSettings.current, profileID: ProfileSettings.activeProfileID ?? ""
++        )
++    }
++}
++
++/// Settings → Calendar.
++struct CalendarSettingsView: View {
++    let accentColor: Color
++
++    static let sections = ["On Home", "The Calendar"]
++
++    @AppStorage(SettingsKey.homeCalendarToday) private var todayRow = true
++    @AppStorage(SettingsKey.calendarFilter) private var filter = CalendarFilter.all.rawValue
++    @AppStorage(SettingsKey.calendarHideSpoilers) private var hideSpoilers = CalendarOptions.defaultHideSpoilers
++    @AppStorage(SettingsKey.calendarCheckAvailability) private var checkAvailability = CalendarOptions.defaultCheckAvailability
++    @AppStorage(SettingsKey.calendarTvmazeTimes) private var exactTimes = CalendarOptions.defaultTvmazeTimes
++
++    var body: some View {
++        VStack(alignment: .leading, spacing: 22) {
++            AvonioSettingsSection(leaf: .calendar, title: "On Home") {
++                SettingsToggleRow(
++                    title: "Your Shows Today", subtitle: "A row on Home with the episodes and movies from your Library that come out today",
++                    isOn: $todayRow, accentColor: accentColor
++                )
++                .settingsEntryAnchor()
++            }
++            AvonioSettingsSection(leaf: .calendar, title: "The Calendar") {
++                SettingsChoiceRow(
++                    title: "What It Shows", subtitle: "Everything, or only one kind",
++                    selection: $filter, options: CalendarFilter.allCases.map(\.rawValue),
++                    optionLabels: Dictionary(uniqueKeysWithValues: CalendarFilter.allCases.map { ($0.rawValue, $0.title) }),
++                    accentColor: accentColor
++                )
++                SettingsToggleRow(
++                    title: "Hide Spoilers", subtitle: "Episodes past the next one you'd watch don't show their titles or pictures",
++                    isOn: $hideSpoilers, accentColor: accentColor
++                )
++                SettingsToggleRow(
++                    title: "Check Availability", subtitle: "Shows which of the day's titles can already be played",
++                    isOn: $checkAvailability, accentColor: accentColor
++                )
++                SettingsToggleRow(
++                    title: "Exact Air Times", subtitle: "The hour an episode comes out, where it is known",
++                    isOn: $exactTimes, accentColor: accentColor
++                )
++            }
++        }
++    }
++}
+diff --git a/tvosApp/NuvioTV/Sources/UI/Settings/SettingsView.swift b/tvosApp/NuvioTV/Sources/UI/Settings/SettingsView.swift
+index 06bc123..0c12cc8 100644
+--- a/tvosApp/NuvioTV/Sources/UI/Settings/SettingsView.swift
++++ b/tvosApp/NuvioTV/Sources/UI/Settings/SettingsView.swift
+@@ -22,6 +22,10 @@ enum SettingsCategory: String, CaseIterable, Identifiable {
+     case appearance = "Appearance"
+     case layout = "Layout & Discovery"
+     case menu = "Menu & Features"
++    case liveTV = "Live TV"
++    case onDemand = "On Demand"
++    case sports = "Sports"
++    case calendar = "Calendar"
+     case integrations = "Integrations"
+     case playback = "Playback"
+     case subtitles = "Subtitle Style"
+@@ -41,8 +45,8 @@ enum SettingsCategory: String, CaseIterable, Identifiable {
+             return L10n.string("appearance_title", fallback: "Appearance")
+         case .layout:
+             return L10n.string("settings_layout", fallback: "Layout")
+-        case .menu:
+-            return "Menu & Features"
++        case .menu, .liveTV, .onDemand, .sports, .calendar:
++            return rawValue
+         case .integrations:
+             return L10n.string("settings_integration", fallback: "Integrations")
+         case .playback:
+@@ -80,6 +84,14 @@ enum SettingsCategory: String, CaseIterable, Identifiable {
+             )
+         case .menu:
+             return "What's in the app, its order in the menu, and the page it opens on"
++        case .liveTV:
++            return "The guide, channel surfing, recordings, the row on Home and parental controls"
++        case .onDemand:
++            return "Your TV provider's own movies and series"
++        case .sports:
++            return "Scores and schedules, and which leagues you see"
++        case .calendar:
++            return "When new episodes and movies come out"
+         case .integrations:
+             return L10n.string(
+                 "settings_integrations_section_subtitle",
+@@ -115,6 +127,10 @@ enum SettingsCategory: String, CaseIterable, Identifiable {
+         case .appearance: return "paintpalette"
+         case .layout: return "rectangle.grid.2x2"
+         case .menu: return "sidebar.left"
++        case .liveTV: return "tv"
++        case .onDemand: return "film.stack"
++        case .sports: return "sportscourt"
++        case .calendar: return "calendar"
+         case .integrations: return "link"
+         case .playback: return "play.circle"
+         case .subtitles: return "captions.bubble"
+@@ -160,7 +176,7 @@ enum SettingsPageGroup: String, CaseIterable, Identifiable {
+         case .whatsNew: return []
+         case .you: return [.acc]
+         case .look: return [.app, .lay, .menu]
+-        case .media: return [.cd, .pb]
++        case .media: return [.livetv, .ondemand, .sports, .calendar, .cd, .pb]
+         case .services: return [.int, .trk]
+         case .system: return [.adv, .about]
+         }
+@@ -183,7 +199,7 @@ enum SettingsPageGroup: String, CaseIterable, Identifiable {
+         case .whatsNew: return .whatsNew
+         case .account: return .you
+         case .appearance, .layout, .menu: return .look
+-        case .playback, .subtitles: return .media
++        case .playback, .subtitles, .liveTV, .onDemand, .sports, .calendar: return .media
+         case .integrations: return .services
+         case .advanced, .about: return .system
+         }
+@@ -195,6 +211,7 @@ enum SettingsPageGroup: String, CaseIterable, Identifiable {
+ /// their rows.
+ enum SettingsLeaf: String, Hashable, Identifiable {
+     case acc
++    case livetv, ondemand, sports, calendar
+     case app, lay, menu, home, cw, poster, hover, detail, topshelf
+     case cd, servers, usenet
+     case pb, pbPlayer, pbStream, pbUpnext, pbSkip, pbIface, pbAudio, pbSubs, pbSubStyle, pbVideo, pbBuffer, pbP2p
+@@ -209,6 +226,10 @@ enum SettingsLeaf: String, Hashable, Identifiable {
+         case .app: return SettingsCategory.appearance.title
+         case .lay: return SettingsCategory.layout.title
+         case .menu: return SettingsCategory.menu.title
++        case .livetv: return SettingsCategory.liveTV.title
++        case .ondemand: return SettingsCategory.onDemand.title
++        case .sports: return SettingsCategory.sports.title
++        case .calendar: return SettingsCategory.calendar.title
+         case .home: return L10n.string("tvos_layout_home", fallback: "Home Layout")
+         case .cw: return L10n.string("layout_section_continue_watching", fallback: "Continue Watching")
+         case .poster: return L10n.string("tvos_settings_page_poster_card", fallback: "Poster Card Style")
+@@ -244,6 +265,10 @@ enum SettingsLeaf: String, Hashable, Identifiable {
+         case .app: return L10n.string("tvos_settings_page_appearance_subtitle", fallback: "Themes, colors, font and language")
+         case .lay: return L10n.string("tvos_settings_page_layout_subtitle", fallback: "Home, cards, details, streams, and navigation")
+         case .menu: return SettingsCategory.menu.subtitle
++        case .livetv: return SettingsCategory.liveTV.subtitle
++        case .ondemand: return SettingsCategory.onDemand.subtitle
++        case .sports: return SettingsCategory.sports.subtitle
++        case .calendar: return SettingsCategory.calendar.subtitle
+         case .home: return L10n.string("tvos_settings_page_home_subtitle", fallback: "Home layout, content visibility, and catalogs")
+         case .cw: return L10n.string("layout_section_continue_watching_desc", fallback: "Settings for the Continue Watching section.")
+         case .poster: return L10n.string("tvos_settings_page_poster_card_subtitle", fallback: "Card look, corner radius, and poster source")
+@@ -279,6 +304,10 @@ enum SettingsLeaf: String, Hashable, Identifiable {
+         case .app: return "paintpalette"
+         case .lay: return "rectangle.grid.2x2"
+         case .menu: return "sidebar.left"
++        case .livetv: return SettingsCategory.liveTV.iconName
++        case .ondemand: return SettingsCategory.onDemand.iconName
++        case .sports: return SettingsCategory.sports.iconName
++        case .calendar: return SettingsCategory.calendar.iconName
+         case .home: return "house"
+         case .cw: return "play.rectangle"
+         case .poster: return "rectangle.portrait"
+@@ -340,6 +369,10 @@ enum SettingsLeaf: String, Hashable, Identifiable {
+         case .topshelf: return [nil]
+         case .trk: return ["Accounts", "Sources", "Trakt features", "Simkl features", "MDBList features", "WeTrakr features", "Tracking Add-ons"]
+         case .usenet: return [nil]
++        case .livetv: return LiveTVSettingsView.sections
++        case .ondemand: return OnDemandSettingsView.sections
++        case .sports: return SportsSettingsView.sections
++        case .calendar: return CalendarSettingsView.sections
+         default: return [nil]
+         }
+     }
+@@ -377,6 +410,10 @@ enum SettingsLeaf: String, Hashable, Identifiable {
+         case .acc: return [.account]
+         case .app: return [.appearance]
+         case .menu: return [.menu]
++        case .livetv: return [.liveTV]
++        case .ondemand: return [.onDemand]
++        case .sports: return [.sports]
++        case .calendar: return [.calendar]
+         case .lay, .poster: return [.layout, .appearance]
+         case .home, .cw, .topshelf: return [.layout]
+         case .hover, .detail: return [.layout, .playback]
+@@ -956,7 +993,9 @@ enum SettingsKey {
+         streamAddonManifestStates
+     ])
+ 
+-    static let all = [
++    static let all: [String] = ownKeys + LiveTVOptions.syncedKeys
++
++    private static let ownKeys = [
+         profileName, profilePinEnabled, profileAutoSelectLast, profileRequireSelectionAfterBackground,
+         accountSyncWatchState,
+         theme, bodyColor, font, language, amoled, amoledSurfaces, reduceMotion,
+@@ -993,7 +1032,7 @@ enum SettingsKey {
+         mdbListUseTomatoes, mdbListUseMetacritic, mdbListUseTrakt,
+         mdbListUseLetterboxd, mdbListUseAudience,
+         mdbListUseMyAnimeList, mdbListUseTvdb,
+-        debridProvider, debridApiKey, debridEnabled, p2pEnabled, p2pConsentAccepted, nativeIPTVEnabled, showLiveTVHomeRow, AppMenu.orderKey, AppMenu.hiddenKey, AppMenu.sportsKey, AppMenu.openOnKey, OnDemandSettings.menuKey, OnDemandSettings.streamsKey, OnDemandSettings.positionKey,
++        debridProvider, debridApiKey, debridEnabled, p2pEnabled, p2pConsentAccepted, nativeIPTVEnabled, showLiveTVHomeRow, AppMenu.orderKey, AppMenu.hiddenKey, AppMenu.sportsKey, AppMenu.openOnKey, OnDemandSettings.menuKey, OnDemandSettings.streamsKey, OnDemandSettings.positionKey, OnDemandSettings.sortKey,
+         p2pHideTorrentStats, p2pCacheLimitGB, cloudLibraryEnabled,
+         torboxAccessToken, premiumizeAccessToken, realDebridAccessToken,
+         aiSubtitlesEnabled, aiSubtitlesProvider, aiSubtitlesGeminiAPIKey, aiSubtitlesGeminiModel,
+@@ -2637,7 +2676,8 @@ struct SettingsView: View {
+     @AppStorage(SettingsKey.useDesktopSettingsLayout) private var useDesktopSettingsLayout = false
+     @AppStorage(SettingsKey.essentialModeEnabled) private var essentialModeEnabled = false
+     @AppStorage(WhatsNewSettings.dismissedVersionKey, store: .standard) private var whatsNewDismissedVersion = ""
+-    private var isWhatsNewDismissed: Bool { whatsNewDismissedVersion == WhatsNewSettings.currentVersion }
++    /// The Android app has no such page, so neither has this one.
++    private var isWhatsNewDismissed: Bool { true }
+     private var visibleCategories: [SettingsCategory] {
+         WhatsNewSettings.visibleCategories(isDismissed: isWhatsNewDismissed)
+     }
+@@ -3503,6 +3543,14 @@ struct SettingsView: View {
+             LayoutDiscoverySettingsView(accentColor: accentColor)
+         case .menu:
+             MenuFeaturesSettingsView(accentColor: accentColor)
++        case .liveTV:
++            LiveTVSettingsView(accentColor: accentColor)
++        case .onDemand:
++            OnDemandSettingsView(accentColor: accentColor)
++        case .sports:
++            SportsSettingsView(accentColor: accentColor)
++        case .calendar:
++            CalendarSettingsView(accentColor: accentColor)
+         case .integrations:
+             IntegrationSettingsView(
+                 accentColor: accentColor,
+@@ -5689,8 +5737,6 @@ private struct AppearanceSettingsView: View {
+     @AppStorage(SettingsKey.cardCornerRadius) private var cardCornerRadius = AppCardStyle.defaultCornerRadiusRaw
+     @AppStorage(SettingsKey.cardSize) private var cardSize = AppCardStyle.defaultCardSizeRaw
+     @AppStorage(SettingsKey.liquidGlassCards) private var liquidGlassCards = true
+-    @AppStorage(SettingsKey.showCalendarTab) private var showCalendarTab = true
+-    @AppStorage(SettingsKey.showDownloadsTab) private var showDownloadsTab = true
+     @AppStorage(SettingsKey.useTopNavigation) private var useTopNavigation = false
+     @AppStorage(SettingsKey.useNuvioRail) private var useNuvioRail = false
+     @AppStorage(SettingsKey.useDesktopSettingsLayout) private var useDesktopSettingsLayout = false
+@@ -5699,11 +5745,6 @@ private struct AppearanceSettingsView: View {
+     @AppStorage(NuvioSeason.key, store: .standard) private var seasonalEffects = NuvioSeason.defaultEnabled
+     @AppStorage(NuvioBranding.key, store: .standard) private var nuvioBranding = false
+     @AppStorage(NuvioBranding.appIconKey, store: .standard) private var appIcon = NuvioAppIcon.classic.rawValue
+-    @AppStorage(SettingsKey.nativeIPTVEnabled) private var nativeIPTVEnabled = true
+-    @AppStorage(SettingsKey.showLiveTVHomeRow) private var showLiveTVHomeRow = true
+-    @AppStorage(OnDemandSettings.menuKey) private var showOnDemandTab = true
+-    @AppStorage(OnDemandSettings.streamsKey) private var onDemandInStreams = true
+-    @AppStorage(OnDemandSettings.positionKey) private var onDemandPosition = OnDemandSettings.Position.last.rawValue
+     @AppStorage(SettingsKey.customPosterURLPattern) private var customPosterURLPattern = ""
+     @AppStorage(SettingsKey.customPosterEnabledScreens) private var customPosterEnabledScreens = "all"
+     @State private var showingCustomPosterSettings = false
+@@ -5829,72 +5870,6 @@ private struct AppearanceSettingsView: View {
+                     accentColor: accentColor
+                 )
+                 .settingsLeaf(.lay, section: "Navigation Bar")
+-                SettingsToggleRow(
+-                    title: L10n.string("nav_calendar", fallback: "Calendar"),
+-                    subtitle: L10n.string(
+-                        "settings_show_calendar_tab_subtitle",
+-                        fallback: "Upcoming episodes and releases from your library"
+-                    ),
+-                    isOn: $showCalendarTab,
+-                    accentColor: accentColor
+-                )
+-                .settingsLeaf(.lay, section: "Navigation Bar")
+-                SettingsToggleRow(
+-                    title: L10n.string("nav_downloads", fallback: "Downloads"),
+-                    subtitle: L10n.string(
+-                        "settings_show_downloads_tab_subtitle",
+-                        fallback: "Movies, episodes and IPTV recordings saved on this Apple TV or a NAS. When hidden, the progress in the corner still opens them."
+-                    ),
+-                    isOn: $showDownloadsTab,
+-                    accentColor: accentColor
+-                )
+-                .settingsLeaf(.lay, section: "Navigation Bar")
+-                SettingsToggleRow(
+-                    title: L10n.string("nav_live_tv", fallback: "Live TV"),
+-                    subtitle: L10n.string(
+-                        "iptv_enable_subtitle",
+-                        fallback: "Show Live TV in navigation"
+-                    ),
+-                    isOn: $nativeIPTVEnabled,
+-                    accentColor: accentColor
+-                )
+-                .settingsLeaf(.lay, section: "Navigation Bar")
+-                if nativeIPTVEnabled {
+-                    SettingsToggleRow(
+-                        title: L10n.string("iptv_show_home_row", fallback: "Show Live TV Row on Home"),
+-                        subtitle: L10n.string(
+-                            "iptv_show_home_row_subtitle",
+-                            fallback: "Pin your favorite and recent Live TV channels on the Home screen"
+-                        ),
+-                        isOn: $showLiveTVHomeRow,
+-                        accentColor: accentColor
+-                    )
+-                    .settingsLeaf(.lay, section: "Navigation Bar")
+-                    SettingsToggleRow(
+-                        title: IPTVVODLibraryIndex.onDemandTitle,
+-                        subtitle: "Your TV provider's own movies and series, as a page in the menu",
+-                        isOn: $showOnDemandTab,
+-                        accentColor: accentColor
+-                    )
+-                    .settingsLeaf(.lay, section: "Navigation Bar")
+-                    SettingsToggleRow(
+-                        title: "On Demand as a Choice",
+-                        subtitle: "When you open a movie or episode your TV provider also has, offer its copy with the others",
+-                        isOn: $onDemandInStreams,
+-                        accentColor: accentColor
+-                    )
+-                    .settingsLeaf(.lay, section: "Navigation Bar")
+-                    if onDemandInStreams {
+-                        SettingsOptionRow(
+-                            title: "On Demand Position",
+-                            subtitle: "Where your provider's copy goes among the choices",
+-                            selection: $onDemandPosition,
+-                            options: OnDemandSettings.Position.allCases.map(\.rawValue),
+-                            accentColor: accentColor
+-                        )
+-                        .settingsLeaf(.lay, section: "Navigation Bar")
+-                    }
+-                }
+                 SettingsToggleRow(
+                     title: L10n.string("tvos_settings_double_back_to_exit", fallback: "Press Back Twice to Exit"),
+                     subtitle: L10n.string(
+diff --git a/tvosApp/NuvioTV/Sources/ViewModels/PlayerViewModel.swift b/tvosApp/NuvioTV/Sources/ViewModels/PlayerViewModel.swift
+index 80f4c12..afe38cf 100644
+--- a/tvosApp/NuvioTV/Sources/ViewModels/PlayerViewModel.swift
++++ b/tvosApp/NuvioTV/Sources/ViewModels/PlayerViewModel.swift
+@@ -9894,6 +9894,7 @@ class PlayerViewModel: ObservableObject {
+     @MainActor
+     func zapLiveChannel(delta: Int) {
+         guard canShowLiveChannelsPanel else { return }
++        let delta = LiveTVOptions.current.reverseZap ? -delta : delta
+         let steppedChannel = IPTVLivePlaybackBridge.shared.stepZapTarget(delta: delta)
+         if let steppedChannel {
+             presentLiveZapBanner(
+@@ -9935,7 +9936,7 @@ class PlayerViewModel: ObservableObject {
+         liveZapBannerSubtitle = subtitle
+         liveProgrammes = programmes
+         liveZapBannerHideTask = Task { @MainActor [weak self] in
+-            try? await Task.sleep(nanoseconds: 3_500_000_000)
++            try? await Task.sleep(nanoseconds: UInt64(LiveTVOptions.current.infoBarSeconds) * 1_000_000_000)
+             guard !Task.isCancelled, let self else { return }
+             withAnimation(.easeInOut(duration: 0.25)) {
+                 self.liveZapBannerChannel = nil
+diff --git a/tvosApp/NuvioTVTests/LiveTVOptionsTests.swift b/tvosApp/NuvioTVTests/LiveTVOptionsTests.swift
+new file mode 100644
+index 0000000..c08159f
+--- /dev/null
++++ b/tvosApp/NuvioTVTests/LiveTVOptionsTests.swift
+@@ -0,0 +1,145 @@
++import XCTest
++@testable import NuvioTV
++
++/// Settings → Live TV, On Demand and Sports, and the parental lock.
++final class LiveTVOptionsTests: XCTestCase {
++    private var defaults: UserDefaults!
++    private let suite = "LiveTVOptionsTests"
++
++    override func setUp() {
++        super.setUp()
++        defaults = UserDefaults(suiteName: suite)
++        defaults.removePersistentDomain(forName: suite)
++    }
++
++    override func tearDown() {
++        defaults.removePersistentDomain(forName: suite)
++        LiveTVLock.shared.lock()
++        super.tearDown()
++    }
++
++    func testNothingChosenGivesTheUsualValues() {
++        XCTAssertEqual(LiveTVOptions.load(defaults), .standard)
++    }
++
++    func testChosenValuesAreRead() {
++        defaults.set("Large", forKey: LiveTVOptions.guideSizeKey)
++        defaults.set(false, forKey: LiveTVOptions.namesKey)
++        defaults.set("-90", forKey: LiveTVOptions.guideShiftKey)
++        defaults.set("All Channels", forKey: LiveTVOptions.zapScopeKey)
++        defaults.set("400", forKey: LiveTVOptions.recordLateKey)
++        let options = LiveTVOptions.load(defaults)
++        XCTAssertEqual(options.guideSize, .large)
++        XCTAssertFalse(options.showNames)
++        XCTAssertEqual(options.guideShiftMinutes, -90)
++        XCTAssertEqual(options.zapScope, .all)
++        XCTAssertEqual(options.recordLateMinutes, 180)
++    }
++
++    func testGroupsAreSortedAsChosen() {
++        let groups = ["Austria", "News", "Sport"], playlist = ["Sport", "Austria", "Hidden", "News"]
++        func sorted(_ order: LiveTVOptions.GroupOrder) -> [String] {
++            LiveTVOptions.ordered(groups, playlist: playlist, moved: ["News", "Gone"], order: order)
++        }
++        XCTAssertEqual(sorted(.yours), ["News", "Sport", "Austria"])
++        XCTAssertEqual(sorted(.playlist), ["Sport", "Austria", "News"])
++        XCTAssertEqual(sorted(.name), ["Austria", "News", "Sport"])
++    }
++
++    func testListingsMoveByTheShift() {
++        let start = Date(timeIntervalSince1970: 1_800_000_000)
++        let programme = IPTVProgramme(channelID: "a", title: "News", start: start, end: start.addingTimeInterval(1800))
++        XCTAssertEqual(LiveTVOptions.shifted([programme], minutes: 60).first?.start, start.addingTimeInterval(3600))
++        XCTAssertEqual(LiveTVOptions.shifted([programme], minutes: 0), [programme])
++        XCTAssertEqual(LiveTVOptions.shiftLabel(0), "None")
++        XCTAssertEqual(LiveTVOptions.shiftLabel(-90), "−1 h 30 min")
++        XCTAssertEqual(LiveTVOptions.shiftLabel(120), "+2 h")
++    }
++
++    func testAGroupIsRememberedBetweenStarts() {
++        for group in [IPTVHomeGroup.favorites, .recent, .all, .country("DE"), .category("DE: Sport")] {
++            XCTAssertEqual(IPTVHomeGroup(stored: group.stored), group)
++        }
++        XCTAssertNil(IPTVHomeGroup(stored: ""))
++    }
++
++    func testAdultGroupsAreFoundByTheirNames() {
++        for name in ["XXX", "DE | Adult", "ADULTS ONLY", "Movies 18+", "+18", "Erotic"] {
++            XCTAssertTrue(LiveTVLock.isAdult(name), name)
++        }
++        for name in ["Sussex TV", "UK 180", "Kids", "Sport", "Essex", "24/7"] {
++            XCTAssertFalse(LiveTVLock.isAdult(name), name)
++        }
++    }
++
++    func testNothingIsLockedWithoutAPIN() {
++        LiveTVLock.shared.setLocked(true, group: "Kino", defaults)
++        XCTAssertFalse(LiveTVLock.rule(defaults).locks("Kino"))
++        XCTAssertFalse(LiveTVLock.rule(defaults).locks("XXX"))
++    }
++
++    func testThePINLocksAndUnlocks() {
++        LiveTVLock.shared.setPIN("4711", defaults)
++        LiveTVLock.shared.setLocked(true, group: "Kino", defaults)
++        LiveTVLock.shared.lock()
++        let rule = LiveTVLock.rule(defaults)
++        XCTAssertTrue(rule.locks("Kino"))
++        XCTAssertTrue(rule.locks("XXX"))
++        XCTAssertFalse(rule.locks("News"))
++        XCTAssertFalse(LiveTVLock.shared.unlock("0000", defaults))
++        XCTAssertFalse(LiveTVLock.shared.isUnlocked)
++        XCTAssertTrue(LiveTVLock.shared.unlock("4711", defaults))
++        XCTAssertTrue(LiveTVLock.shared.isUnlocked)
++        LiveTVLock.shared.setPIN(nil, defaults)
++        XCTAssertFalse(LiveTVLock.rule(defaults).isOn)
++        XCTAssertEqual(LiveTVLock.lockedGroups(defaults), ["Kino"], "remembered for the next PIN")
++    }
++
++    func testThePINItselfIsNotStored() {
++        LiveTVLock.shared.setPIN("4711", defaults)
++        let values = defaults.persistentDomain(forName: suite)?.values.compactMap { $0 as? String } ?? []
++        XCTAssertFalse(values.isEmpty)
++        XCTAssertFalse(values.contains { $0.contains("4711") && $0.count < 10 })
++    }
++
++    func testTheHomeRowShowsTheChosenChannels() {
++        func item(_ name: String, favorite: Bool, recent: Int?, show: String?) -> IPTVHomeLiveChannelItem {
++            IPTVHomeLiveChannelItem(
++                id: name, sourceID: UUID(), sourceName: "", rawChannelID: name, name: name, logoURL: nil, group: "",
++                streamURL: nil, currentProgrammeTitle: show, programmeProgress: nil, isFavorite: favorite, guideKeys: nil,
++                recentRank: recent
++            )
++        }
++        let items = [
++            item("ORF 2", favorite: true, recent: 1, show: "Zeit im Bild"),
++            item("Arte", favorite: true, recent: nil, show: nil),
++            item("CNN", favorite: false, recent: 0, show: "News")
++        ]
++        var options = LiveTVOptions.standard
++        func names() -> [String] { IPTVHomeLiveSnapshotStore.rowItems(items, options: options).map(\.name) }
++        XCTAssertEqual(names(), ["ORF 2", "Arte", "CNN"])
++        options.homeRowSource = .favorites
++        XCTAssertEqual(names(), ["ORF 2", "Arte"])
++        options.homeRowSource = .recent
++        XCTAssertEqual(names(), ["CNN", "ORF 2"])
++        options.homeRowSource = .favoritesThenRecent
++        options.homeRowOrder = .name
++        XCTAssertEqual(names(), ["Arte", "CNN", "ORF 2"])
++        options.homeRowHidesEmpty = true
++        options.homeRowCount = 1
++        XCTAssertEqual(names(), ["CNN"])
++    }
++
++    func testARecordingStartsEarlyAndEndsLateAsChosen() throws {
++        let start = Date(timeIntervalSince1970: 1_800_000_000)
++        let programme = IPTVProgramme(channelID: "a", title: "News", start: start, end: start.addingTimeInterval(3600))
++        let planned = try RecordingPlan.make(
++            programme, channel: "A", stream: URL(string: "http://tv.example/a.ts"), isXtream: false, catchup: nil,
++            credentials: nil, now: start.addingTimeInterval(-3600), early: 600, late: 900
++        ).get()
++        XCTAssertEqual(planned.recording.begin, start.addingTimeInterval(-600))
++        XCTAssertEqual(planned.recording.finish, start.addingTimeInterval(3600 + 900))
++        let read = try JSONDecoder().decode(Recording.self, from: JSONEncoder().encode(planned.recording))
++        XCTAssertEqual(read.finish, planned.recording.finish)
++    }
++}
+diff --git a/tvosApp/NuvioTVTests/SettingsSearchIndexTests.swift b/tvosApp/NuvioTVTests/SettingsSearchIndexTests.swift
+index 23db3a4..f0d2cce 100644
+--- a/tvosApp/NuvioTVTests/SettingsSearchIndexTests.swift
++++ b/tvosApp/NuvioTVTests/SettingsSearchIndexTests.swift
+@@ -126,11 +126,11 @@ final class SettingsSearchIndexTests: XCTestCase {
+         for query in ["iptv", "m3u", "xtream", "stalker", "epg"] {
+             let results = SettingsSearchEngine.results(for: query, in: index)
+             XCTAssertEqual(results.first?.entry.titleText, "Live TV", "expected Live TV first for '\(query)'")
+-            XCTAssertEqual(results.first?.entry.settingsCategory, .appearance)
++            XCTAssertEqual(results.first?.entry.settingsCategory, .menu)
+         }
+         let iptvResults = SettingsSearchEngine.results(for: "iptv", in: index).map(\.entry.titleText)
+         XCTAssertTrue(iptvResults.contains("Show Live TV on Home"))
+-        XCTAssertTrue(iptvResults.contains("Show Live TV Row on Home"))
++        XCTAssertTrue(iptvResults.contains("Live TV Row on the Home Screen"))
+     }
+ 
+     func testTheRealListFindsSettingsByCommonSynonymsAndMissingGroupNames() throws {
+@@ -154,7 +154,7 @@ final class SettingsSearchIndexTests: XCTestCase {
+         let index = try bundledIndex()
+         for query in ["download movie", "download to nas", "save to nas", "webdav", "record tv", "record iptv", "dvr", "free space", "nahrávání"] {
+             let found = SettingsSearchEngine.results(for: query, in: index).map(\.entry.titleText)
+-            XCTAssertTrue(found.contains("Downloads"), "expected Downloads for '\(query)'")
++            XCTAssertTrue(found.contains("Recordings"), "expected Recordings for '\(query)'")
+         }
+         XCTAssertEqual(SettingsSearchEngine.results(for: "nas", in: index).first?.entry.titleText, "Add Server")
+     }
