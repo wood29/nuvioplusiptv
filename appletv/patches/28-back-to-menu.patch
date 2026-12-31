@@ -1,0 +1,93 @@
+diff --git a/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVLiveView.swift b/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVLiveView.swift
+index 039f8eb..33d79bf 100644
+--- a/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVLiveView.swift
++++ b/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVLiveView.swift
+@@ -1114,6 +1114,7 @@ struct IPTVLiveView: View {
+             isUnlocked: isTVUnlocked,
+             focusRequest: $homeFocusRequest,
+             returnRequest: homeReturnRequest,
++            isMenuOpen: homeMenuIsOpen,
+             programmes: { programmes(for: $0) },
+             onSelectGroup: { group in
+                 if case .category(let name) = group, lockedGroups.contains(name) {
+diff --git a/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVOneScreenView.swift b/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVOneScreenView.swift
+index 49d5f56..12a1cbf 100644
+--- a/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVOneScreenView.swift
++++ b/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVOneScreenView.swift
+@@ -56,6 +56,8 @@ struct IPTVOneScreenView<Picture: View>: View {
+     @Binding var focusRequest: UUID?
+     /// Asks for the tile the remote was on last.
+     let returnRequest: UUID?
++    /// The remote is on Live TV's own icons, left of this.
++    let isMenuOpen: Bool
+     let programmes: (IPTVBaseChannel) -> [IPTVProgramme]
+     let onSelectGroup: (IPTVHomeGroup) -> Void
+     let onSearch: (() -> Void)?
+@@ -98,6 +100,9 @@ struct IPTVOneScreenView<Picture: View>: View {
+         var landsOnName = false
+     }
+ 
++    /// The very top of a list.
++    private enum ListTop: Hashable { case groups, channels }
++
+     private static var firstBatch: Int { 60 }
+     private static var batchStep: Int { 80 }
+     private let edgeWidth: CGFloat = 14
+@@ -126,6 +131,9 @@ struct IPTVOneScreenView<Picture: View>: View {
+     @State private var closedPlaylists: Set<UUID> = []
+     @State private var lastSlot: (channelID: String, start: Date)?
+     @State private var rowRequest: RowRequest?
++    /// The channels were put at the top for the main menu: the one to go back to.
++    @State private var channelToShowAgain: String?
++    @State private var scrollRequest: String?
+     @State private var groupRequest: UUID?
+     @State private var groupTask: Task<Void, Never>?
+     /// The group was chosen and the guide should take focus once its channels are there.
+@@ -507,6 +515,10 @@ struct IPTVOneScreenView<Picture: View>: View {
+                     }
+                 }
+                 .padding(.vertical, 4)
++                .id(ListTop.groups)
++            }
++            .onChange(of: isMenuOpen) { _, isOpen in
++                if isOpen { proxy.scrollTo(ListTop.groups, anchor: .top) }
+             }
+             .onChange(of: groupRequest) { _, request in
+                 guard request != nil else { return }
+@@ -797,8 +809,21 @@ struct IPTVOneScreenView<Picture: View>: View {
+                             .accessibilityHidden(true)
+                     }
+                 }
++                .id(ListTop.channels)
+             }
+             .clipped()
++            // tvOS takes the main menu's button away while a list is scrolled down, and Back
++            // then never gets from the icons to the menu.
++            .onChange(of: isMenuOpen) { _, isOpen in
++                guard isOpen else { return }
++                channelToShowAgain = lastSlot?.channelID
++                proxy.scrollTo(ListTop.channels, anchor: .top)
++            }
++            .onChange(of: scrollRequest) { _, channelID in
++                guard let channelID else { return }
++                scrollRequest = nil
++                proxy.scrollTo(channelID, anchor: .center)
++            }
+             .onChange(of: rowRequest, initial: true) { _, request in
+                 guard let request else { return }
+                 Task { @MainActor in await goTo(request, proxy) }
+@@ -863,6 +888,14 @@ struct IPTVOneScreenView<Picture: View>: View {
+         let hadPendingGroup = groupTask != nil
+         groupTask?.cancel()
+         groupTask = nil
++        if let new, let channelID = channelToShowAgain {
++            channelToShowAgain = nil
++            // In the guide already: it is where it should be.
++            switch new {
++            case .slot, .channel: break
++            default: if channels.contains(where: { $0.id == channelID }) { scrollRequest = channelID }
++            }
++        }
+         switch new {
+         case .slot(let channelID, let start)?:
+             lastSlot = (channelID, start)
