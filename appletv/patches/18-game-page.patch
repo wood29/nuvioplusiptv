@@ -1,0 +1,1673 @@
+diff --git a/tvosApp/NuvioTV/Resources/SettingsGuides/live-tv.md b/tvosApp/NuvioTV/Resources/SettingsGuides/live-tv.md
+index 3f5ecfd..cbcfbc1 100644
+--- a/tvosApp/NuvioTV/Resources/SettingsGuides/live-tv.md
++++ b/tvosApp/NuvioTV/Resources/SettingsGuides/live-tv.md
+@@ -93,6 +93,8 @@ The Sports page shows live and coming games with the channels they are on. Follo
+ 
+ With [Video Window](setting:=Video%20Window;group==Watching), a game plays beside the others. Press Play on a game to watch it there, and OK on the window for full screen. Hold OK on a game for more, such as **Watch from the Start** where your provider keeps its programs.
+ 
++A game's own page has its channels, the streams of your add-ons (replays and highlights when it is over), its line-ups and plays, and **Game Info** with form, earlier meetings, top performers and win probability. Choose a team there for its card and its players. **Record** records the game for as long as you choose.
++
+ Tables and most scores come from ESPN. Some coming events are from [sporting-events.org](https://sporting-events.org).
+ 
+ Wrestling, MotoGP, snooker, cycling, horse racing, rugby and cricket have no live scores: their shows are found in your own TV guide, with the channels they are on. Turn them on under **Add More Leagues**, or choose **Your Region**. Follow a name, like a darts player, and shows about it are found in the guide as well.
+diff --git a/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVSportsHubService.swift b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVSportsHubService.swift
+index 2afe31d..46bfa7e 100644
+--- a/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVSportsHubService.swift
++++ b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVSportsHubService.swift
+@@ -750,6 +750,8 @@ struct IPTVSportsGameSummary: Equatable, Sendable {
+     let liveAwayScore: String?
+     let liveHomeScore: String?
+     let liveStatusText: String?
++    /// Form, match info, chances and the like.
++    var extras: SportsGameExtras?
+ 
+     init(
+         stats: [IPTVSportsStatRow],
+@@ -3570,12 +3572,13 @@ actor IPTVSportsHubService {
+             return cachedSummaryByEventID[event.id]?.summary
+         }
+ 
+-        let summary = IPTVSportsChannelMatcher.parseESPNSummary(
++        var summary = IPTVSportsChannelMatcher.parseESPNSummary(
+             data: data,
+             league: event.league,
+             awayAbbrev: event.awayAbbrev,
+             homeAbbrev: event.homeAbbrev
+         )
++        summary.extras = SportsGameExtras.parse(data, home: event.homeTeam, away: event.awayTeam)
+         cachedSummaryByEventID[event.id] = CachedGameSummary(fetchedAt: Date(), summary: summary)
+         return summary
+     }
+@@ -3828,6 +3831,12 @@ actor IPTVSportsHubService {
+         return games.filter { $0.startDate <= now }
+     }
+ 
++    /// A team's players. `id`: its number in the feed.
++    func fetchPlayers(_ league: IPTVSportsLeague, team id: String) async -> [SportsPlayer] {
++        guard let address = SportsPlayer.address(league, team: id), let data = await load(address) else { return [] }
++        return SportsPlayer.parse(data)
++    }
++
+     /// A team's results and games to come. `id`: its number in the feed.
+     func fetchTeamGames(_ team: SportsTeam, id: String, now: Date = Date()) async -> [IPTVSportsEvent] {
+         let league = team.league
+diff --git a/tvosApp/NuvioTV/Sources/Core/IPTV/LiveTVLineup.swift b/tvosApp/NuvioTV/Sources/Core/IPTV/LiveTVLineup.swift
+index 53a6e32..2a52b75 100644
+--- a/tvosApp/NuvioTV/Sources/Core/IPTV/LiveTVLineup.swift
++++ b/tvosApp/NuvioTV/Sources/Core/IPTV/LiveTVLineup.swift
+@@ -71,14 +71,14 @@ enum LiveTVActions {
+ 
+     /// Returns whether it is set to record now. Says why not on the screen.
+     @discardableResult
+-    static func record(_ programme: IPTVProgramme, on channel: IPTVBaseChannel) -> Bool {
++    static func record(_ programme: IPTVProgramme, on channel: IPTVBaseChannel, earlyAtLeast: TimeInterval = 0) -> Bool {
+         let options = LiveTVOptions.current
+         let address = IPTVHomeLiveSnapshotStore.address(of: IPTVHomeLiveChannelItem(channel), profileID: ProfileSettings.activeProfileID ?? "")
+         let source = address?.source
+         let plan = RecordingPlan.make(
+             programme, channel: channel.name, stream: address == nil ? nil : channel.streamURL, isXtream: source?.kind == .xtream,
+             catchup: channel.catchupInfo, credentials: credentials(source),
+-            early: TimeInterval(options.recordEarlyMinutes * 60), late: TimeInterval(options.recordLateMinutes * 60)
++            early: max(TimeInterval(options.recordEarlyMinutes * 60), earlyAtLeast), late: TimeInterval(options.recordLateMinutes * 60)
+         )
+         switch plan {
+         case let .success((url, recording)):
+diff --git a/tvosApp/NuvioTV/Sources/Core/IPTV/SportsAddonSource.swift b/tvosApp/NuvioTV/Sources/Core/IPTV/SportsAddonSource.swift
+new file mode 100644
+index 0000000..f42571d
+--- /dev/null
++++ b/tvosApp/NuvioTV/Sources/Core/IPTV/SportsAddonSource.swift
+@@ -0,0 +1,293 @@
++import Foundation
++
++/// Games from the add-ons that are installed anyway. An add-on counts when it has lists of live
++/// games: a game is found there by both teams' names and its time, and its streams join the game's
++/// channels. A finished game gets its replays and highlights.
++actor SportsAddonSource {
++    static let shared = SportsAddonSource()
++
++    struct Stream: Identifiable, Equatable, Sendable {
++        let id: String
++        let title: String
++        /// "From HighFly", "Replay · HighFly".
++        let from: String
++        let logo: URL?
++        let url: URL
++        let headers: [String: String]
++        let isLive: Bool
++    }
++
++    struct Game: Equatable, Sendable {
++        let type: String
++        let id: String
++        let name: String
++        let time: Date?
++    }
++
++    private struct Addon: Sendable {
++        let url: URL
++        let manifest: IPTVAddonManifest
++        var name: String { manifest.name.isEmpty ? url.host ?? "" : manifest.name }
++    }
++
++    private var manifests: [URL: (readAt: Date, addon: Addon?)] = [:]
++    private var games: [URL: (readAt: Date, games: [Game])] = [:]
++
++    func find(_ event: IPTVSportsEvent, manifests urls: [URL], now: Date = Date()) async -> [Stream] {
++        await withTaskGroup(of: (Int, [Stream]).self) { group in
++            for (index, url) in urls.enumerated() {
++                group.addTask { (index, await self.streams(of: event, url, now: now)) }
++            }
++            var found: [Int: [Stream]] = [:]
++            for await (index, streams) in group { found[index] = streams }
++            return urls.indices.flatMap { found[$0] ?? [] }
++        }
++    }
++
++    private func streams(of event: IPTVSportsEvent, _ url: URL, now: Date) async -> [Stream] {
++        guard let addon = await self.addon(url, now: now) else { return [] }
++        let isOver = event.state == .final
++        let catalogs = isOver ? addon.manifest.catalogs.filter(Self.isReplays) : Self.live(addon.manifest.catalogs)
++        var hits: [(game: Game, kind: String)] = []
++        for catalog in catalogs.prefix(6) {
++            var extra: [(String, String)] = []
++            if catalog.requiredExtras.contains("genre") {
++                guard let genre = Self.genre(catalog.genreOptions, for: event.league) else { continue }
++                extra = [("genre", genre)]
++            }
++            let kind = !isOver ? "From" : "\(catalog.id) \(catalog.name)".lowercased().contains("highlight") ? "Highlights ·" : "Replay ·"
++            let canSearch = catalog.extraNames.contains("search")
++            var page = await list(addon, catalog, extra, isLive: !isOver, now: now)
++            var found = page.filter { Self.fits(event, $0, isReplay: isOver, now: now) }
++            if found.isEmpty, canSearch {
++                for words in Self.searches(event) {
++                    found = await list(addon, catalog, extra + [("search", words)], isLive: !isOver, now: now)
++                        .filter { Self.fits(event, $0, isReplay: isOver, now: now) }
++                    if !found.isEmpty { break }
++                }
++            } else if found.isEmpty, isOver {
++                // A list that can't be searched: a few pages further back.
++                var skip = 0
++                for _ in 0..<3 where found.isEmpty && !page.isEmpty {
++                    skip += page.count
++                    page = await list(addon, catalog, extra + [("skip", "\(skip)")], isLive: false, now: now)
++                    found = page.filter { Self.fits(event, $0, isReplay: true, now: now) }
++                }
++            }
++            for game in found where !hits.contains(where: { $0.game.id == game.id }) { hits.append((game, kind)) }
++            if hits.count >= (isOver ? 6 : 3) || Task.isCancelled { break }
++        }
++        var result: [Stream] = []
++        for hit in hits.prefix(isOver ? 6 : 3) {
++            guard let address = IPTVAddonProtocol.streamURL(manifestURL: addon.url, type: hit.game.type, metaID: hit.game.id),
++                  let data = await load(address) else { continue }
++            let links = Self.parseStreams(data)
++            for (index, link) in links.enumerated() {
++                let label = link.label.isEmpty ? addon.name : link.label
++                result.append(Stream(
++                    id: "\(addon.url.absoluteString)|\(hit.game.id)|\(index)",
++                    title: !isOver ? label : links.count > 1 ? "\(hit.game.name) · \(label)" : hit.game.name,
++                    from: "\(hit.kind) \(addon.name)", logo: addon.manifest.logoURL, url: link.url, headers: link.headers, isLive: !isOver
++                ))
++            }
++        }
++        return Array(result.prefix(12))
++    }
++
++    // MARK: - Talking to the add-on
++
++    private func load(_ url: URL) async -> Data? {
++        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 12)
++        request.setValue("NuvioTV", forHTTPHeaderField: "User-Agent")
++        guard let (data, response) = try? await URLSession.shared.data(for: request),
++              let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else { return nil }
++        return data
++    }
++
++    private func addon(_ url: URL, now: Date) async -> Addon? {
++        if let known = manifests[url], now.timeIntervalSince(known.readAt) < 1_800 { return known.addon }
++        guard let address = IPTVAddonProtocol.manifestURL(from: url), let data = await load(address) else { return nil }
++        let addon = (try? IPTVAddonProtocol.parseManifest(data)).map { Addon(url: address, manifest: $0) }
++        manifests[url] = (now, addon)
++        return addon
++    }
++
++    private func list(
++        _ addon: Addon, _ catalog: IPTVAddonManifest.Catalog, _ extra: [(String, String)], isLive: Bool, now: Date
++    ) async -> [Game] {
++        guard let url = IPTVAddonProtocol.catalogURL(manifestURL: addon.url, type: catalog.type, catalogID: catalog.id, extra: extra) else { return [] }
++        if let known = games[url], now.timeIntervalSince(known.readAt) < (isLive ? 90 : 600) { return known.games }
++        guard let data = await load(url) else { return [] }
++        let read = Self.parseGames(data, type: catalog.type)
++        if games.count > 200 { games = [:] }
++        games[url] = (now, read)
++        return read
++    }
++
++    private typealias JSON = [String: Any]
++
++    private static func text(_ node: JSON, _ key: String) -> String? {
++        (node[key] as? String).flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0 }
++    }
++
++    static func parseGames(_ data: Data, type: String) -> [Game] {
++        let root = try? JSONSerialization.jsonObject(with: data) as? JSON
++        return (root?["metas"] as? [JSON] ?? []).compactMap { meta in
++            guard let id = text(meta, "id"), let name = text(meta, "name") else { return nil }
++            let about = [text(meta, "description"), text(meta, "releaseInfo"), text(meta, "released"), name].compactMap { $0 }
++            return Game(type: text(meta, "type") ?? type, id: id, name: name, time: about.lazy.compactMap(time).first)
++        }
++    }
++
++    static func parseStreams(_ data: Data) -> [(url: URL, label: String, headers: [String: String])] {
++        let root = try? JSONSerialization.jsonObject(with: data) as? JSON
++        var seen = Set<URL>()
++        return (root?["streams"] as? [JSON] ?? []).compactMap { stream -> (url: URL, label: String, headers: [String: String])? in
++            guard let url = text(stream, "url").flatMap(IPTVAddonProtocol.webURL), seen.insert(url).inserted else { return nil }
++            let second = text(stream, "title") ?? text(stream, "description")?.components(separatedBy: .newlines).first
++            let label = [text(stream, "name"), second].compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
++                .joined(separator: " · ").replacingOccurrences(of: "\n", with: " ")
++            let hints = stream["behaviorHints"] as? JSON
++            let headers = (hints?["proxyHeaders"] as? JSON)?["request"] as? JSON ?? [:]
++            return (url: url, label: String(label.prefix(70)), headers: headers.compactMapValues { $0 as? String })
++        }
++        .prefix(12).map { $0 }
++    }
++
++    // MARK: - Which lists
++
++    private static func words(_ catalog: IPTVAddonManifest.Catalog) -> String { "\(catalog.id) \(catalog.name)".lowercased() }
++
++    private static func has(_ text: String, _ list: [String]) -> Bool { list.contains { text.contains($0) } }
++
++    private static func isFilm(_ catalog: IPTVAddonManifest.Catalog) -> Bool { ["movie", "series", "anime"].contains(catalog.type.lowercased()) }
++
++    static func isReplays(_ catalog: IPTVAddonManifest.Catalog) -> Bool {
++        !isFilm(catalog) && has(words(catalog), ["replay", "recap", "highlight", "catchup", "catch up", "catch-up"])
++            && catalog.requiredExtras.isSubset(of: ["genre", "skip"])
++    }
++
++    static func live(_ catalogs: [IPTVAddonManifest.Catalog]) -> [IPTVAddonManifest.Catalog] {
++        let open = catalogs.filter { catalog in
++            !isFilm(catalog) && !has(words(catalog), ["replay", "recap", "highlight", "catchup", "catch up", "catch-up"])
++                && catalog.requiredExtras.isSubset(of: ["skip"])
++        }
++        let strong = open.filter { catalog in
++            !has(words(catalog), ["iptv", "channel", "24/7", "news", "vod", "music", "radio"])
++                && has(words(catalog), ["live", "today", "event", "match", "game", "fixture", "upcoming", "tonight"])
++        }
++        return strong.isEmpty ? open.filter { $0.type.lowercased() == "sport" } : strong
++    }
++
++    static func genre(_ options: [String], for league: IPTVSportsLeague) -> String? {
++        let wanted: [String]
++        switch SportsLeagueCatalog.sport(of: league) {
++        case "soccer": wanted = ["football", "soccer"]
++        case "football": wanted = ["american football", "nfl"]
++        case "basketball": wanted = ["basketball", "nba"]
++        case "hockey": wanted = ["hockey", "ice hockey", "nhl"]
++        case "baseball": wanted = ["baseball", "mlb"]
++        case "rugby", "rugby-league": wanted = ["rugby"]
++        case "mma", "wrestling": wanted = ["fight", "boxing", "mma", "ufc"]
++        case "racing": wanted = ["motorsport", "racing", "f1", "formula 1"]
++        case "golf": wanted = ["golf"]
++        case "tennis": wanted = ["tennis"]
++        case "cricket": wanted = ["cricket"]
++        default: wanted = []
++        }
++        func option(_ word: String) -> String? { options.first { $0.trimmingCharacters(in: .whitespaces).lowercased() == word } }
++        return (wanted + ["all"]).lazy.compactMap(option).first
++    }
++
++    static func searches(_ event: IPTVSportsEvent) -> [String] {
++        let teams = [event.homeTeam, event.awayTeam].filter { $0.count >= 3 }
++        return teams.isEmpty ? [String(event.name.prefix(30))].filter { $0.count >= 3 } : teams
++    }
++
++    // MARK: - Which game
++
++    private static func names(_ team: String, _ league: IPTVSportsLeague) -> [String] {
++        let full = SportsGuideShows.words(team)
++        // "Chiefs" for the Kansas City Chiefs. Clubs in football share their last word: United, City.
++        let last = league.isSoccer ? nil : full.split(separator: " ").last.map { " \($0) " }
++        return [full, last].compactMap { $0 }.filter { $0.count >= 6 }
++    }
++
++    private static func isSide(_ names: [String], _ side: String) -> Bool {
++        guard side.count >= 5 else { return false }
++        return names.contains { $0 == side || (side.count >= 6 && $0.contains(side)) || side.contains($0) }
++    }
++
++    /// Both teams and the time: within 5 hours, or 36 for a replay, which is often posted later.
++    /// Other events need most of their words.
++    static func fits(_ event: IPTVSportsEvent, _ game: Game, isReplay: Bool, now: Date) -> Bool {
++        let name = SportsGuideShows.words(game.name)
++        if !event.homeTeam.isEmpty, !event.awayTeam.isEmpty {
++            let home = names(event.homeTeam, event.league), away = names(event.awayTeam, event.league)
++            var split = name
++            for word in ["versus", "v", "at"] { split = split.replacingOccurrences(of: " \(word) ", with: " vs ") }
++            let sides = split.components(separatedBy: " vs ").map { " \($0.trimmingCharacters(in: .whitespaces)) " }
++            if sides.count == 2 {
++                guard (isSide(away, sides[0]) && isSide(home, sides[1])) || (isSide(away, sides[1]) && isSide(home, sides[0])) else { return false }
++            } else {
++                guard away.contains(where: name.contains), home.contains(where: name.contains) else { return false }
++            }
++        } else {
++            let words = Set(SportsGuideShows.words(event.name).split(separator: " ").filter { $0.count >= 4 })
++            let hits = words.filter { name.contains(" \($0) ") }.count
++            guard words.count >= 2, hits >= 2, hits * 10 >= words.count * 6 else { return false }
++        }
++        if let time = game.time, event.hasTime {
++            return abs(time.timeIntervalSince(event.startDate)) <= (isReplay ? 36 : 5) * 3_600
++        }
++        // No time to go by: it must be on around now, or be recent.
++        return abs(now.timeIntervalSince(event.startDate)) <= (isReplay ? 240 : 20) * 3_600
++    }
++
++    // MARK: - Times
++
++    private static let stamp = try! NSRegularExpression(
++        pattern: #"(\d{1,2})\s+([A-Za-z]{3})[A-Za-z]*\s+(\d{4})\D{1,6}(\d{1,2}):(\d{2})\s*((?:UTC|GMT)\s?[+-]\d{1,2}(?::?\d{2})?|[A-Za-z]+/[A-Za-z_]+(?:/[A-Za-z_]+)?|[A-Z]{3,5})"#,
++        options: [.caseInsensitive]
++    )
++    private static let iso = try! NSRegularExpression(pattern: #"(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})"#)
++    private static let months = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"]
++    /// Hours from UTC. Names that mean several zones aren't here.
++    private static let zones: [String: Double] = [
++        "UTC": 0, "GMT": 0, "UT": 0, "WET": 0, "EST": -5, "EDT": -4, "CST": -6, "CDT": -5, "MST": -7, "MDT": -6, "PST": -8, "PDT": -7,
++        "AKST": -9, "AKDT": -8, "HST": -10, "BST": 1, "WEST": 1, "CET": 1, "CEST": 2, "EET": 2, "EEST": 3, "MSK": 3, "AWST": 8, "ACST": 9.5,
++        "ACDT": 10.5, "AEST": 10, "AEDT": 11, "NZST": 12, "NZDT": 13, "JST": 9, "KST": 9
++    ]
++
++    private static func parts(_ expression: NSRegularExpression, _ text: String) -> [String]? {
++        guard let match = expression.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) else { return nil }
++        return (1..<match.numberOfRanges).map { Range(match.range(at: $0), in: text).map { String(text[$0]) } ?? "" }
++    }
++
++    static func zone(_ name: String) -> TimeZone? {
++        if name.contains("/") { return TimeZone(identifier: name) }
++        let name = name.uppercased().replacingOccurrences(of: " ", with: "")
++        if let hours = zones[name] { return TimeZone(secondsFromGMT: Int(hours * 3_600)) }
++        guard name.hasPrefix("UTC") || name.hasPrefix("GMT") else { return nil }
++        let digits = name.dropFirst(4).filter(\.isNumber), sign = name.dropFirst(3).first == "-" ? -1 : 1
++        let hours = digits.count > 2 ? Int(digits.dropLast(2)) : Int(digits), minutes = digits.count > 2 ? Int(digits.suffix(2)) : 0
++        guard let hours, let minutes else { return nil }
++        return TimeZone(secondsFromGMT: sign * (hours * 3_600 + minutes * 60))
++    }
++
++    /// "06 Nov 2026 · 01:15 UTC", in another zone, or an ISO date.
++    static func time(_ text: String) -> Date? {
++        var calendar = Calendar(identifier: .gregorian)
++        func date(_ year: String, _ month: Int, _ day: String, _ hour: String, _ minute: String, _ zone: TimeZone) -> Date? {
++            calendar.timeZone = zone
++            return calendar.date(from: DateComponents(year: Int(year), month: month, day: Int(day), hour: Int(hour), minute: Int(minute)))
++        }
++        if let found = parts(stamp, text), let month = months.firstIndex(of: found[1].lowercased()), let zone = Self.zone(found[5]) {
++            return date(found[2], month + 1, found[0], found[3], found[4], zone)
++        }
++        if let found = parts(iso, text), let month = Int(found[1]), let zone = TimeZone(secondsFromGMT: 0) {
++            return date(found[0], month, found[2], found[3], found[4], zone)
++        }
++        return nil
++    }
++}
+diff --git a/tvosApp/NuvioTV/Sources/Core/IPTV/SportsGameExtras.swift b/tvosApp/NuvioTV/Sources/Core/IPTV/SportsGameExtras.swift
+new file mode 100644
+index 0000000..6cf8204
+--- /dev/null
++++ b/tvosApp/NuvioTV/Sources/Core/IPTV/SportsGameExtras.swift
+@@ -0,0 +1,309 @@
++import Foundation
++
++/// More about a game, from the same answer as its plays: form, earlier meetings, where it is played,
++/// the top performers and each side's chances. Whatever the feed doesn't give isn't shown.
++struct SportsGameExtras: Equatable, Sendable {
++    struct Performer: Identifiable, Equatable, Sendable {
++        let category: String
++        let name: String
++        let line: String
++        let isHome: Bool
++        var id: String { "\(category)|\(name)" }
++    }
++
++    /// A team's last results, oldest first ("WDLWW").
++    struct Form: Identifiable, Equatable, Sendable {
++        let team: String
++        let results: String
++        var id: String { team }
++    }
++
++    struct Meeting: Identifiable, Equatable, Sendable {
++        let date: Date?
++        let text: String
++        var id: String { "\(date?.timeIntervalSince1970 ?? 0)|\(text)" }
++    }
++
++    /// The teams' numbers in the feed.
++    var homeID: String?
++    var awayID: String?
++    var performers: [Performer] = []
++    var form: [Form] = []
++    var meetings: [Meeting] = []
++    var venue: String?
++    var city: String?
++    var fahrenheit: Int?
++    var conditions: String?
++    var referee: String?
++    var attendance: Int?
++    /// Percent.
++    var homeWin: Double?
++    var awayWin: Double?
++    var draw: Double?
++    /// The home team's chance through the game, 0 to 1, oldest first.
++    var winHistory: [Double] = []
++
++    var hasMatchInfo: Bool { venue != nil || fahrenheit != nil || referee != nil || attendance != nil }
++    var hasChances: Bool { homeWin != nil && awayWin != nil }
++    var isEmpty: Bool { performers.isEmpty && form.isEmpty && meetings.isEmpty && !hasMatchInfo && !hasChances && winHistory.count < 2 }
++
++    /// The lines of "Match Info".
++    func infoLines(celsius: Bool) -> [String] {
++        let place = [venue, city].compactMap { $0 }.joined(separator: ", ")
++        let weather = fahrenheit.map { degrees in
++            [conditions, celsius ? "\(Int((Double(degrees - 32) / 1.8).rounded()))°C" : "\(degrees)°F"].compactMap { $0 }.joined(separator: " · ")
++        }
++        return [
++            place.isEmpty ? nil : place, weather, referee.map { "Referee: \($0)" }, attendance.map { "Attendance: \($0.formatted())" }
++        ].compactMap { $0 }
++    }
++
++    // MARK: - Reading
++
++    private typealias JSON = [String: Any]
++
++    private static func text(_ node: JSON?, _ keys: String...) -> String? {
++        guard let node else { return nil }
++        for key in keys {
++            if let value = node[key] as? String, !value.trimmingCharacters(in: .whitespaces).isEmpty { return value }
++            if let value = node[key] as? NSNumber, CFGetTypeID(value) != CFBooleanGetTypeID() { return value.stringValue }
++        }
++        return nil
++    }
++
++    private static func number(_ node: JSON?, _ key: String) -> Double? {
++        guard let value = node?[key] else { return nil }
++        return (value as? NSNumber)?.doubleValue ?? (value as? String).flatMap(Double.init)
++    }
++
++    static func parse(_ data: Data, home: String, away: String) -> SportsGameExtras? {
++        guard let root = try? JSONSerialization.jsonObject(with: data) as? JSON else { return nil }
++        var extras = SportsGameExtras()
++        let sides = ((root["header"] as? JSON)?["competitions"] as? [JSON])?.first?["competitors"] as? [JSON] ?? []
++        for side in sides {
++            let id = text(side["team"] as? JSON, "id") ?? text(side, "id")
++            if text(side, "homeAway") == "home" { extras.homeID = id } else { extras.awayID = id }
++        }
++        var names: [String: String] = [:]
++        if let id = extras.homeID { names[id] = home }
++        if let id = extras.awayID { names[id] = away }
++        func name(_ team: JSON?) -> String? {
++            text(team, "id").flatMap { names[$0] } ?? text(team, "displayName", "shortDisplayName", "abbreviation")
++        }
++
++        extras.performers = performers(root, homeID: extras.homeID)
++
++        var lists = root["lastFiveGames"] as? [JSON] ?? []
++        if lists.isEmpty { lists = (root["boxscore"] as? JSON)?["form"] as? [JSON] ?? [] }
++        extras.form = lists.prefix(2).compactMap { list in
++            // The feed has the newest first.
++            let results = (list["events"] as? [JSON] ?? []).compactMap { text($0, "gameResult")?.uppercased().first }.prefix(5)
++            guard !results.isEmpty, let team = name(list["team"] as? JSON) else { return nil }
++            return Form(team: team, results: String(results.reversed()))
++        }
++
++        if let known = (root["headToHeadGames"] as? [JSON])?.first, let team = name(known["team"] as? JSON) {
++            let teamID = text(known["team"] as? JSON, "id")
++            extras.meetings = (known["events"] as? [JSON] ?? []).compactMap { game -> Meeting? in
++                guard let other = name(game["opponent"] as? JSON) else { return nil }
++                let date = text(game, "gameDate").flatMap(day)
++                if let homeScore = text(game, "homeTeamScore"), let awayScore = text(game, "awayTeamScore") {
++                    let atHome = text(game, "homeTeamId") == teamID
++                    return Meeting(date: date, text: "\(atHome ? team : other) \(homeScore)–\(awayScore) \(atHome ? other : team)")
++                }
++                return text(game, "score").map { Meeting(date: date, text: "\(team) \($0) \(other)") }
++            }
++            .prefix(3).map { $0 }
++        }
++
++        if let info = root["gameInfo"] as? JSON {
++            let venue = info["venue"] as? JSON, address = venue?["address"] as? JSON, weather = info["weather"] as? JSON
++            extras.venue = text(venue, "fullName")
++            let city = [text(address, "city"), text(address, "state", "country")].compactMap { $0 }.joined(separator: ", ")
++            extras.city = city.isEmpty ? nil : city
++            extras.fahrenheit = number(weather, "temperature").map { Int($0) }
++            // Some answers have a number here, which says nothing.
++            extras.conditions = text(weather, "displayValue", "conditionId").flatMap { $0.contains(where: \.isLetter) ? $0 : nil }
++            let officials = info["officials"] as? [JSON] ?? []
++            let referee = officials.first { text($0["position"] as? JSON, "name")?.lowercased() == "referee" }
++                ?? officials.min { (number($0, "order") ?? 99) < (number($1, "order") ?? 99) }
++            extras.referee = text(referee, "displayName", "fullName")
++            extras.attendance = number(info, "attendance").flatMap { $0 > 0 ? Int($0) : nil }
++        }
++
++        if let predictor = root["predictor"] as? JSON {
++            let ours = predictor["homeTeam"] as? JSON
++            extras.homeWin = number(ours, "gameProjection")
++            extras.awayWin = number(predictor["awayTeam"] as? JSON, "gameProjection")
++            extras.draw = number(predictor, "tieProjection") ?? number(ours, "tieProjection")
++        }
++        let steps = root["winprobability"] as? [JSON] ?? []
++        let history = steps.compactMap { number($0, "homeWinPercentage") }.map { min(max($0, 0), 1) }
++        extras.winHistory = history.count <= 60 ? history : (0..<60).map { history[$0 * (history.count - 1) / 59] }
++        // While it is on, the latest chance counts, not the prediction.
++        if let last = steps.last, let home = number(last, "homeWinPercentage") {
++            let tie = (number(last, "tiePercentage") ?? 0) * 100
++            extras.homeWin = home * 100
++            extras.draw = tie > 0.5 ? tie : nil
++            extras.awayWin = max(100 - home * 100 - tie, 0)
++        }
++        if extras.draw == nil, let home = extras.homeWin, let away = extras.awayWin, 100 - home - away > 1 { extras.draw = 100 - home - away }
++        return extras
++    }
++
++    private static func performers(_ root: JSON, homeID: String?) -> [Performer] {
++        let perTeam = (root["leaders"] as? [JSON] ?? []).map { team -> [Performer] in
++            let id = text(team["team"] as? JSON, "id")
++            return (team["leaders"] as? [JSON] ?? []).compactMap { category in
++                guard let top = (category["leaders"] as? [JSON])?.first, let name = text(top["athlete"] as? JSON, "displayName", "shortName") else {
++                    return nil
++                }
++                let title = (text(category, "shortDisplayName", "displayName", "name") ?? "").uppercased()
++                    .replacingOccurrences(of: "YARDS", with: "").trimmingCharacters(in: .whitespaces)
++                return Performer(category: title, name: name, line: text(top, "displayValue") ?? "", isHome: id != nil && id == homeID)
++            }
++        }
++        // Each team's best in turn, kind by kind.
++        var seen = Set<String>(), result: [Performer] = []
++        for index in 0..<3 {
++            for team in perTeam where team.indices.contains(index) && seen.insert(team[index].id).inserted { result.append(team[index]) }
++        }
++        return Array(result.prefix(6))
++    }
++
++    private static func day(_ written: String) -> Date? {
++        let format = DateFormatter()
++        format.locale = Locale(identifier: "en_US_POSIX")
++        format.timeZone = TimeZone(secondsFromGMT: 0)
++        format.dateFormat = "yyyy-MM-dd'T'HH:mm"
++        return format.date(from: String(written.prefix(16)))
++    }
++}
++
++extension SportsStandings {
++    /// The top three, and the places around these teams.
++    func excerpt(teams: [String]) -> (group: Group, rows: [Row])? {
++        guard let group = teams.lazy.compactMap({ self.find(team: $0)?.group }).first else { return nil }
++        var keep: Set<Int> = [0, 1, 2]
++        for (index, row) in group.rows.enumerated() where teams.contains(where: { $0.caseInsensitiveCompare(row.name) == .orderedSame }) {
++            keep.formUnion([index - 1, index, index + 1])
++        }
++        return (group, keep.sorted().filter(group.rows.indices.contains).prefix(8).map { group.rows[$0] })
++    }
++
++    /// The three numbers that say most.
++    var mainColumns: [Column] {
++        let keys: [String]
++        switch kind {
++        case .table: keys = ["gamesPlayed", "pointDifferential", "points"]
++        case .hockey: keys = ["wins", "losses", "points"]
++        case .record: keys = ["wins", "losses", "winPercent"]
++        case .racing: keys = ["points", "behind"]
++        }
++        return keys.compactMap { key in columns.first { $0.key == key } }
++    }
++}
++
++// MARK: - Players
++
++/// A player of a team.
++struct SportsPlayer: Identifiable, Equatable, Sendable {
++    let id: String
++    let name: String
++    var number: String?
++    var position: String?
++    var country: String?
++    var age: Int?
++    var height: String?
++    var weight: String?
++    var hand: String?
++    var photo: URL?
++
++    var facts: String {
++        [country, age.map { "Age \($0)" }, height.map { "Height \($0)" }, weight.map { "Weight \($0)" }, hand].compactMap { $0 }.joined(separator: " · ")
++    }
++
++    var initials: String {
++        let words = name.split(separator: " ")
++        return ((words.first?.prefix(1) ?? "") + (words.count > 1 ? words.last?.prefix(1) ?? "" : "")).uppercased()
++    }
++
++    /// The feed lists some teams by unit ("offense", "defense"), others in one list.
++    static func parse(_ data: Data) -> [SportsPlayer] {
++        typealias JSON = [String: Any]
++        guard let root = try? JSONSerialization.jsonObject(with: data) as? JSON, let entries = root["athletes"] as? [JSON] else { return [] }
++        let players = entries.flatMap { $0["items"] as? [JSON] ?? [$0] }
++        var seen = Set<String>()
++        return players.compactMap { entry -> SportsPlayer? in
++            guard let id = SportsOtherFeeds.text(entry, "id"), let name = SportsOtherFeeds.text(entry, "displayName", "fullName"),
++                  seen.insert(id).inserted else { return nil }
++            func part(_ key: String, _ names: String...) -> String? {
++                (entry[key] as? JSON).flatMap { node in names.lazy.compactMap { SportsOtherFeeds.text(node, $0) }.first }
++            }
++            var player = SportsPlayer(id: id, name: name)
++            player.number = SportsOtherFeeds.text(entry, "jersey")
++            player.position = part("position", "displayName", "name")
++            player.country = SportsOtherFeeds.text(entry, "citizenship") ?? part("birthPlace", "country")
++            player.age = SportsOtherFeeds.text(entry, "age").flatMap { Double($0) }.map { Int($0) }.flatMap { (10...70).contains($0) ? $0 : nil }
++            player.height = SportsOtherFeeds.text(entry, "displayHeight")
++            player.weight = SportsOtherFeeds.text(entry, "displayWeight")
++            player.hand = part("hand", "displayValue").map { "\($0)-handed" }
++            player.photo = part("headshot", "href").flatMap { URL(string: $0) }
++            return player
++        }
++    }
++
++    /// By position, goalkeepers first, each in the order of the shirts.
++    static func grouped(_ players: [SportsPlayer]) -> [(position: String, players: [SportsPlayer])] {
++        let order = ["goalkeeper", "defender", "midfielder", "forward", "striker"]
++        func rank(_ position: String) -> Int { order.firstIndex { position.lowercased().contains($0) } ?? order.count }
++        return Dictionary(grouping: players) { $0.position ?? "Others" }
++            .sorted { (rank($0.key), $0.key) < (rank($1.key), $1.key) }
++            .map { group in
++                (position: group.key, players: group.value.sorted {
++                    ($0.number.flatMap { Int($0) } ?? 999, $0.name) < ($1.number.flatMap { Int($0) } ?? 999, $1.name)
++                })
++            }
++    }
++
++    static func address(_ league: IPTVSportsLeague, team id: String) -> String? {
++        guard !SportsOtherFeeds.handles(league), let path = league.espnPath else { return nil }
++        return "https://site.api.espn.com/apis/site/v2/sports/\(path)/teams/\(id)/roster"
++    }
++}
++
++// MARK: - Recording a game
++
++enum SportsRecording {
++    /// Games begin a little early.
++    static let early: TimeInterval = 5 * 60
++    static let lengths = (2...12).map { $0 * 30 }
++
++    /// The usual length in minutes, by the half hour.
++    static func usualLength(_ league: IPTVSportsLeague) -> Int {
++        switch SportsLeagueCatalog.sport(of: league) {
++        case "football", "baseball": return 210
++        case "soccer", "rugby", "rugby-league": return 120
++        case "basketball", "racing": return 150
++        case "golf", "mma", "cricket": return 300
++        default: return 180
++        }
++    }
++
++    static func label(_ minutes: Int) -> String { String(format: "%d:%02d", minutes / 60, minutes % 60) }
++
++    static func programme(_ event: IPTVSportsEvent, on channel: IPTVBaseChannel, minutes: Int) -> IPTVProgramme {
++        IPTVProgramme(
++            channelID: channel.id, title: event.name, start: event.startDate, end: event.startDate.addingTimeInterval(TimeInterval(minutes * 60))
++        )
++    }
++
++    /// The channel it is set to record on.
++    @MainActor
++    static func channel(for item: IPTVSportsMatchedEvent) -> IPTVBaseChannel? {
++        guard item.event.state != .final, item.event.hasTime else { return nil }
++        let set = DownloadManager.shared.recordingIDs
++        guard !set.isEmpty else { return nil }
++        return item.matchedChannels.first { set.contains(Recording.metaID(channelID: $0.id, start: item.event.startDate)) }
++    }
++}
+diff --git a/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVLiveView.swift b/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVLiveView.swift
+index 9dc3ddc..10b4433 100644
+--- a/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVLiveView.swift
++++ b/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVLiveView.swift
+@@ -691,6 +691,7 @@ struct IPTVLiveView: View {
+                             playingChannelID: sportsVideoWindow ? inlinePreviewChannelID : nil,
+                             onWatchHere: { selectChannelForPreview($0, openFullscreenIfAlreadyPreviewing: false) },
+                             onReplay: { channel, programme in playCatchup(channel: channel, programme: programme) },
++                            onPlayStream: playSportsStream,
+                             isChannelShown: isShown,
+                             onExitToSidebar: isSportsPage ? nil : { returnToSidebarCurrentTab() }
+                         )
+@@ -4076,6 +4077,23 @@ struct IPTVLiveView: View {
+         onPlay(url, catchupMeta(channel: channel, programme: programme), headers, [])
+     }
+ 
++    /// A game or its replay from one of the add-ons.
++    private func playSportsStream(_ stream: SportsAddonSource.Stream) {
++        stopInlinePreview(releaseAetherEngine: true)
++        inlinePreviewChannelID = nil
++        IPTVLivePreviewHandoffStore.shared.discard()
++        IPTVLivePlaybackBridge.shared.clear()
++        externalFullscreenReturnChannelID = nil
++        onPlay(
++            stream.url,
++            NuvioMeta(
++                id: "sports:\(stream.id)", name: stream.title, description: stream.from, posterUrl: stream.logo?.absoluteString,
++                type: stream.isLive ? "tv" : "movie"
++            ),
++            stream.headers, []
++        )
++    }
++
+     private func play(
+         url: URL,
+         id: String,
+diff --git a/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVSportsHubView.swift b/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVSportsHubView.swift
+index 7e5d287..a36982f 100644
+--- a/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVSportsHubView.swift
++++ b/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVSportsHubView.swift
+@@ -29,6 +29,8 @@ struct IPTVSportsHubView: View {
+     var playingChannelID: String?
+     var onWatchHere: (IPTVBaseChannel) -> Void = { _ in }
+     var onReplay: (IPTVBaseChannel, IPTVProgramme) -> Void = { _, _ in }
++    /// A stream of an add-on: its address, headers, name, and whether it is on now.
++    var onPlayStream: (SportsAddonSource.Stream) -> Void = { _ in }
+     /// False for hidden and locked channels.
+     var isChannelShown: (IPTVBaseChannel) -> Bool = { _ in true }
+     /// Nil on the main menu's games page: Back then opens the main menu.
+@@ -68,6 +70,10 @@ struct IPTVSportsHubView: View {
+     @State private var lastOpenedEventID: String?
+     @State private var pendingTuneChannel: IPTVBaseChannel?
+     @State private var pendingReplay: IPTVSportsMatchedEvent?
++    @State private var pendingStream: SportsAddonSource.Stream?
++    /// Another game, chosen on a team's card.
++    @State private var pendingGame: (event: IPTVSportsEvent, isToWatch: Bool)?
++    @State private var recordingItem: IPTVSportsMatchedEvent?
+     @State private var pendingOpenSettingsAfterDetailDismiss = false
+     @State private var notice: String?
+     private static let gamesID = "games"
+@@ -262,12 +268,23 @@ struct IPTVSportsHubView: View {
+                     )
+                     selectedDetailEvent = nil
+                 },
++                onPlayStream: { stream in
++                    pendingStream = stream
++                    selectedDetailEvent = nil
++                },
++                onOtherGame: { event, isToWatch in
++                    pendingGame = (event, isToWatch)
++                    selectedDetailEvent = nil
++                },
+                 onDismiss: {
+                     selectedDetailEvent = nil
+                 }
+             )
+             .modifier(IPTVSportsClearPresentationBackground())
+         }
++        .fullScreenCover(item: $recordingItem) { item in
++            SportsRecordSheet(event: item.event, matches: item.channelMatches, onClose: { recordingItem = nil })
++        }
+         .fullScreenCover(isPresented: $showingCustomizeSheet, onDismiss: {
+             Task { @MainActor in
+                 await Task.yield()
+@@ -707,6 +724,15 @@ struct IPTVSportsHubView: View {
+                 Button { onReplay(channel, programme) } label: { Label("Watch from the Start", systemImage: "gobackward") }
+             }
+         }
++        if event.state != .final, event.hasTime, !item.channelMatches.isEmpty {
++            if let channel = SportsRecording.channel(for: item) {
++                Button {
++                    LiveTVActions.stopRecording(Recording.metaID(channelID: channel.id, start: event.startDate))
++                } label: { Label("Don't Record", systemImage: "stop.circle") }
++            } else {
++                Button { recordingItem = item } label: { Label("Record…", systemImage: "record.circle") }
++            }
++        }
+         if event.state == .upcoming, event.hasTime {
+             let isOn = watcher.follows.reminds(event)
+             Button { watcher.change { $0.toggleReminder(event) } } label: {
+@@ -869,6 +895,11 @@ struct IPTVSportsHubView: View {
+                                     .offset(x: 40, y: 7).accessibilityLabel("Playing")
+                             }
+                         }
++                    if SportsRecording.channel(for: item) != nil {
++                        Label("REC", systemImage: "record.circle").font(.system(size: 15, weight: .heavy)).foregroundStyle(.white)
++                            .padding(.horizontal, 10).padding(.vertical, 4)
++                            .background(Capsule().fill(Color(red: 0.75, green: 0.16, blue: 0.18)))
++                    }
+                     Spacer()
+                     if event.artworkURL != nil {
+                         Text(event.name)
+@@ -1210,6 +1241,14 @@ struct IPTVSportsHubView: View {
+         if let channel = pendingTuneChannel {
+             pendingTuneChannel = nil
+             watch(channel)
++        } else if let stream = pendingStream {
++            pendingStream = nil
++            onPlayStream(stream)
++            return
++        } else if let other = pendingGame {
++            pendingGame = nil
++            if other.isToWatch { Task { await watchGame(other.event) } } else { openGame(other.event) }
++            return
+         } else if let item = pendingReplay {
+             pendingReplay = nil
+             if let (channel, programme) = replay(of: item) { onReplay(channel, programme) }
+@@ -1312,6 +1351,13 @@ private struct IPTVSportsEventDetailView: View {
+         case formation = "Formation"
+         case stats = "Stats"
+         case playByPlay = "Play-by-play"
++        case info = "Game Info"
++    }
++
++    private struct TeamPage: Identifiable {
++        let team: SportsTeam
++        let number: String?
++        var id: String { team.id }
+     }
+ 
+     enum DetailFocus: Hashable {
+@@ -1339,6 +1385,9 @@ private struct IPTVSportsEventDetailView: View {
+     let onReplay: (() -> Void)?
+     /// nil: its league has no table.
+     let onTable: (() -> Void)?
++    let onPlayStream: (SportsAddonSource.Stream) -> Void
++    /// A game of one of the teams, to open or to watch.
++    let onOtherGame: (IPTVSportsEvent, Bool) -> Void
+     let onDismiss: () -> Void
+ 
+     @ObservedObject private var watcher = SportsGameWatcher.shared
+@@ -1350,6 +1399,12 @@ private struct IPTVSportsEventDetailView: View {
+     @State private var selectedTab: DetailTab = .sources
+     @State private var summary: IPTVSportsGameSummary?
+     @State private var isLoadingSummary = false
++    @State private var table: SportsStandings?
++    @State private var addonStreams: [SportsAddonSource.Stream] = []
++    @State private var isRecordSheetShown = false
++    @State private var teamPage: TeamPage?
++    @State private var otherGame: (event: IPTVSportsEvent, isToWatch: Bool)?
++    @ObservedObject private var downloads = DownloadManager.shared
+     @State private var isFindingChannel = false
+     @State private var channelSearchQuery = ""
+     @FocusState private var focusedTarget: DetailFocus?
+@@ -1401,6 +1456,15 @@ private struct IPTVSportsEventDetailView: View {
+             let isOn = watcher.follows.reminds(event)
+             actionPill(isOn ? "Reminder On" : "Remind Me", isOn ? "bell.fill" : "bell") { watcher.change { $0.toggleReminder(event) } }
+         }
++        if event.state != .final, event.hasTime, !channelMatches.isEmpty {
++            if let channel = SportsRecording.channel(for: IPTVSportsMatchedEvent(event: event, channelMatches: channelMatches)) {
++                actionPill("Don't Record", "stop.circle") {
++                    LiveTVActions.stopRecording(Recording.metaID(channelID: channel.id, start: event.startDate))
++                }
++            } else {
++                actionPill("Record", "record.circle") { isRecordSheetShown = true }
++            }
++        }
+         if event.state == .live, pinsAreOn, !hideScores {
+             let isOn = watcher.isPinned(event)
+             actionPill(isOn ? "Unpin Score" : "Pin Score", isOn ? "pin.fill" : "pin") { watcher.togglePin(event) }
+@@ -1522,11 +1586,49 @@ private struct IPTVSportsEventDetailView: View {
+         .task(id: matched.id) {
+             isLoadingSummary = true
+             let loaded = await IPTVSportsHubService.shared.fetchGameSummary(for: event)
+-            if !Task.isCancelled {
+-                summary = loaded
+-                isLoadingSummary = false
++            guard !Task.isCancelled else { return }
++            summary = loaded
++            isLoadingSummary = false
++            // The score, the plays and the chances stay up to date.
++            while event.state == .live {
++                try? await Task.sleep(for: .seconds(45))
++                guard !Task.isCancelled else { return }
++                if let next = await IPTVSportsHubService.shared.fetchGameSummary(for: event, forceRefresh: true) { summary = next }
+             }
+         }
++        .task(id: matched.id) {
++            guard !hideScores, SportsStandings.mayHaveTable(event.league) else { return }
++            table = await SportsStandingsReader.shared.table(of: event.league)
++        }
++        .task(id: matched.id) {
++            guard let profileID = ProfileSettings.activeProfileID else { return }
++            let manifests = CinemetaCatalogRepository.configuredStreamAddonManifestURLs(in: ProfileSettings.store(for: profileID))
++            let found = await SportsAddonSource.shared.find(event, manifests: manifests)
++            if !Task.isCancelled { addonStreams = found }
++        }
++        .fullScreenCover(isPresented: $isRecordSheetShown) {
++            SportsRecordSheet(event: event, matches: channelMatches, onClose: { isRecordSheetShown = false })
++        }
++        .fullScreenCover(item: $teamPage, onDismiss: {
++            if let other = otherGame {
++                otherGame = nil
++                onOtherGame(other.event, other.isToWatch)
++            }
++        }) { page in
++            SportsTeamCard(
++                team: page.team, teamID: page.number, givenRow: nil, givenTable: nil, hideScores: hideScores,
++                onOpen: { game in
++                    // The game this page is about is just below.
++                    if game.id != event.id { otherGame = (game, false) }
++                    teamPage = nil
++                },
++                onWatch: { game in
++                    otherGame = (game, true)
++                    teamPage = nil
++                },
++                onClose: { teamPage = nil }
++            )
++        }
+         .onExitCommand {
+             if isFindingChannel {
+                 isFindingChannel = false
+@@ -1756,11 +1858,21 @@ private struct IPTVSportsEventDetailView: View {
+         event.league.isFromGuide || event.league == .cricketInternational
+             ? [.sources]
+             : event.league.isSoccer
+-            ? [.sources, .formation, .stats, .playByPlay]
+-            : [.sources, .stats, .playByPlay]
++            ? [.sources, .info, .formation, .stats, .playByPlay]
++            : [.sources, .info, .stats, .playByPlay]
+     }
+ 
+     private var tabPillsRow: some View {
++        VStack(alignment: .leading, spacing: 12) {
++            ScrollView(.horizontal, showsIndicators: false) {
++                HStack(spacing: 12) { gameActions }.padding(4)
++            }
++            .focusSection()
++            tabPills.focusSection()
++        }
++    }
++
++    private var tabPills: some View {
+         HStack(spacing: 12) {
+             ForEach(availableTabs, id: \.self) { tab in
+                 let isSelected = selectedTab == tab
+@@ -1785,7 +1897,6 @@ private struct IPTVSportsEventDetailView: View {
+                 .focused($focusedTarget, equals: .tab(tab))
+             }
+             Spacer()
+-            gameActions
+         }
+     }
+ 
+@@ -1800,6 +1911,11 @@ private struct IPTVSportsEventDetailView: View {
+             statsTabBody
+         case .playByPlay:
+             playByPlayTabBody
++        case .info:
++            SportsGameInfoView(
++                event: event, extras: summary?.extras, table: table, isLoading: isLoadingSummary, hideScores: hideScores,
++                onTable: onTable, onTeam: { teamPage = TeamPage(team: $0, number: $1) }
++            )
+         }
+     }
+ 
+@@ -1926,6 +2042,8 @@ private struct IPTVSportsEventDetailView: View {
+                         }
+                     }
+ 
++                    ForEach(addonStreams) { stream in streamCard(stream) }
++
+                     if !allChannels.isEmpty {
+                         Button {
+                             channelSearchQuery = event.broadcasts.first ?? ""
+@@ -2038,6 +2156,29 @@ private struct IPTVSportsEventDetailView: View {
+         .focused($focusedTarget, equals: .source(focusID))
+     }
+ 
++    private func streamCard(_ stream: SportsAddonSource.Stream) -> some View {
++        let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
++        return Button { onPlayStream(stream) } label: {
++            HStack(spacing: 18) {
++                AsyncImage(url: stream.logo) { $0.resizable().scaledToFit() } placeholder: {
++                    Image(systemName: "puzzlepiece.extension.fill").foregroundStyle(.white.opacity(0.7))
++                }
++                .frame(width: 62, height: 62)
++                VStack(alignment: .leading, spacing: 4) {
++                    Text(stream.title).font(.system(size: 23, weight: .bold)).foregroundStyle(.white).lineLimit(1)
++                    Text(stream.from).font(.system(size: 18, weight: .medium)).foregroundStyle(.white.opacity(0.62)).lineLimit(1)
++                }
++                Spacer()
++                Image(systemName: "play.fill").foregroundStyle(.white)
++            }
++            .padding(.horizontal, 20)
++            .padding(.vertical, 15)
++            .background(shape.fill(Color.white.opacity(0.08)))
++            .overlay(IPTVFocusOutline(shape: shape))
++        }
++        .buttonStyle(PosterCardButtonStyle())
++    }
++
+     private func matchedSourceSubtitle(_ match: IPTVSportsChannelMatch) -> String {
+         var details: [String] = []
+         if !match.channel.sourceName.isEmpty {
+diff --git a/tvosApp/NuvioTV/Sources/UI/IPTV/SportsGameInfo.swift b/tvosApp/NuvioTV/Sources/UI/IPTV/SportsGameInfo.swift
+new file mode 100644
+index 0000000..c80e04c
+--- /dev/null
++++ b/tvosApp/NuvioTV/Sources/UI/IPTV/SportsGameInfo.swift
+@@ -0,0 +1,326 @@
++import SwiftUI
++
++/// The "Game Info" page of a game: form and earlier meetings, where it is played, the top performers,
++/// each side's chances and the table around both teams.
++struct SportsGameInfoView: View {
++    let event: IPTVSportsEvent
++    let extras: SportsGameExtras?
++    let table: SportsStandings?
++    let isLoading: Bool
++    let hideScores: Bool
++    let onTable: (() -> Void)?
++    let onTeam: (SportsTeam, String?) -> Void
++
++    private var hasStarted: Bool { event.state != .upcoming && !hideScores }
++
++    private var colors: (away: Color, home: Color) {
++        let split = IPTVSportsTeamColorResolver.resolveSplitColors(
++            awayPrimaryHex: event.awayColorHex, awayAlternateHex: event.awayAlternateColorHex,
++            homePrimaryHex: event.homeColorHex, homeAlternateHex: event.homeAlternateColorHex, league: event.league
++        )
++        return (Color(red: split.away.red, green: split.away.green, blue: split.away.blue), Color(red: split.home.red, green: split.home.green, blue: split.home.blue))
++    }
++
++    private var excerpt: (group: SportsStandings.Group, rows: [SportsStandings.Row])? {
++        hideScores ? nil : table?.excerpt(teams: [event.homeTeam, event.awayTeam])
++    }
++
++    var body: some View {
++        ScrollView(.vertical, showsIndicators: false) {
++            VStack(alignment: .leading, spacing: 18) {
++                let teams = IPTVSportsHubView.teams(of: event)
++                if !teams.isEmpty {
++                    HStack(spacing: 14) {
++                        ForEach(teams) { team in
++                            teamButton(team)
++                        }
++                    }
++                    .focusSection()
++                }
++                if let extras, !extras.isEmpty || excerpt != nil {
++                    panels(extras)
++                } else if isLoading {
++                    ProgressView().frame(maxWidth: .infinity).padding(40)
++                } else if excerpt != nil {
++                    panels(SportsGameExtras())
++                } else {
++                    Text("Nothing more is known about this game yet.")
++                        .font(.system(size: 21, weight: .medium)).foregroundStyle(.white.opacity(0.65)).padding(24)
++                }
++            }
++            .padding(6)
++            .padding(.bottom, 24)
++        }
++    }
++
++    private func teamButton(_ team: SportsTeam) -> some View {
++        Button {
++            onTeam(team, team.name == event.homeTeam ? extras?.homeID : extras?.awayID)
++        } label: {
++            HStack(spacing: 12) {
++                AsyncImage(url: team.logo) { $0.resizable().scaledToFit() } placeholder: { Color.clear }.frame(width: 34, height: 34)
++                Text(team.name).lineLimit(1).minimumScaleFactor(0.7)
++                Spacer(minLength: 4)
++                Text("Team ›").foregroundStyle(.white.opacity(0.6))
++            }
++            .font(.system(size: 21, weight: .bold)).foregroundStyle(.white)
++            .padding(.horizontal, 18).padding(.vertical, 11)
++            .frame(maxWidth: .infinity)
++            .background(Capsule().fill(Color.white.opacity(0.10)))
++            .overlay(IPTVFocusOutline(shape: Capsule()))
++        }
++        .buttonStyle(PosterCardButtonStyle())
++    }
++
++    @ViewBuilder
++    private func panels(_ extras: SportsGameExtras) -> some View {
++        if hasStarted {
++            if extras.hasChances || extras.winHistory.count >= 2 { panel("Win Probability") { chances(extras) } }
++            if !extras.performers.isEmpty { panel("Top Performers") { performers(extras) } }
++        }
++        if !extras.form.isEmpty { panel("Form · Last Five") { form(extras) } }
++        if !extras.meetings.isEmpty { panel("Last Meetings") { meetings(extras) } }
++        if extras.hasMatchInfo {
++            panel("Match Info") {
++                ForEach(extras.infoLines(celsius: Locale.current.measurementSystem != .us), id: \.self) { line in
++                    Text(line).font(.system(size: 21, weight: .medium)).lineLimit(1)
++                }
++            }
++        }
++        if !hasStarted, !hideScores, extras.hasChances { panel("Win Probability") { chances(extras) } }
++        if let excerpt, let table {
++            panel(SportsStandings.shortName(excerpt.group.name), hint: onTable == nil ? nil : "Full Table ›", action: onTable) {
++                tableRows(excerpt.rows, table)
++            }
++        }
++    }
++
++    /// Every panel takes the highlight, so that the page scrolls.
++    private func panel<Content: View>(
++        _ title: String, hint: String? = nil, action: (() -> Void)? = nil, @ViewBuilder _ content: () -> Content
++    ) -> some View {
++        let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
++        return Button { action?() } label: {
++            VStack(alignment: .leading, spacing: 10) {
++                HStack {
++                    Text(title.uppercased())
++                    Spacer()
++                    if let hint { Text(hint) }
++                }
++                .font(.system(size: 16, weight: .heavy)).foregroundStyle(.white.opacity(0.6))
++                content()
++            }
++            .foregroundStyle(.white)
++            .padding(20)
++            .frame(maxWidth: .infinity, alignment: .leading)
++            .background(shape.fill(Color.white.opacity(0.075)))
++            .overlay(IPTVFocusOutline(shape: shape))
++        }
++        .buttonStyle(PosterCardButtonStyle())
++    }
++
++    private func form(_ extras: SportsGameExtras) -> some View {
++        ForEach(extras.form) { item in
++            HStack {
++                Text(item.team).font(.system(size: 21, weight: .bold)).lineLimit(1)
++                Spacer()
++                SportsFormSquares(form: item.results)
++            }
++        }
++    }
++
++    private func meetings(_ extras: SportsGameExtras) -> some View {
++        ForEach(extras.meetings) { item in
++            HStack(spacing: 18) {
++                Text(item.date?.formatted(.dateTime.month(.abbreviated).year()) ?? "").foregroundStyle(.white.opacity(0.6)).frame(width: 130, alignment: .leading)
++                Text(item.text).fontWeight(.bold).lineLimit(1)
++            }
++            .font(.system(size: 21))
++        }
++    }
++
++    private func performers(_ extras: SportsGameExtras) -> some View {
++        ForEach(extras.performers) { item in
++            HStack(spacing: 14) {
++                Text(item.category).font(.system(size: 16, weight: .heavy)).foregroundStyle(.white.opacity(0.6)).lineLimit(1).frame(width: 170, alignment: .leading)
++                Circle().fill(item.isHome ? colors.home : colors.away).overlay(Circle().stroke(Color.white.opacity(0.4), lineWidth: 1)).frame(width: 14, height: 14)
++                Text(item.name).font(.system(size: 21, weight: .bold)).lineLimit(1)
++                Text(item.line).font(.system(size: 19)).foregroundStyle(.white.opacity(0.75)).lineLimit(1)
++            }
++        }
++    }
++
++    private func tableRows(_ rows: [SportsStandings.Row], _ table: SportsStandings) -> some View {
++        let columns = table.mainColumns
++        return VStack(spacing: 6) {
++            HStack {
++                Spacer()
++                ForEach(columns) { Text($0.label).frame(width: 70, alignment: .trailing) }
++            }
++            .font(.system(size: 15, weight: .heavy)).foregroundStyle(.white.opacity(0.6))
++            ForEach(rows) { row in
++                let isMine = [event.homeTeam, event.awayTeam].contains { $0.caseInsensitiveCompare(row.name) == .orderedSame }
++                HStack {
++                    Text("\(row.place)").foregroundStyle(.white.opacity(0.6)).frame(width: 40, alignment: .leading)
++                    Text(row.name).lineLimit(1)
++                    Spacer()
++                    ForEach(columns) { Text(row.values[$0.key] ?? "").monospacedDigit().frame(width: 70, alignment: .trailing) }
++                }
++                .font(.system(size: 20, weight: isMine ? .heavy : .regular))
++                .padding(.horizontal, 8).padding(.vertical, 3)
++                .background(RoundedRectangle(cornerRadius: 8).fill(Color.white.opacity(isMine ? 0.12 : 0)))
++            }
++        }
++    }
++
++    // MARK: - Chances
++
++    @ViewBuilder
++    private func chances(_ extras: SportsGameExtras) -> some View {
++        if let home = extras.homeWin, let away = extras.awayWin {
++            if hasStarted {
++                Text("\(home >= away ? event.homeTeam : event.awayTeam) \(Int(max(home, away).rounded()))%").font(.system(size: 28, weight: .heavy))
++            }
++            chanceBar(home: home, away: away, draw: extras.draw)
++        }
++        if hasStarted, extras.winHistory.count >= 2 {
++            // Up is the home team, down the away team, the middle is even.
++            Canvas { context, size in
++                var middle = Path()
++                middle.move(to: CGPoint(x: 0, y: size.height / 2))
++                middle.addLine(to: CGPoint(x: size.width, y: size.height / 2))
++                context.stroke(middle, with: .color(.white.opacity(0.25)), style: StrokeStyle(lineWidth: 2, dash: [8, 8]))
++                var line = Path()
++                for (index, chance) in extras.winHistory.enumerated() {
++                    let point = CGPoint(x: size.width * CGFloat(index) / CGFloat(extras.winHistory.count - 1), y: size.height * (1 - CGFloat(chance)))
++                    if index == 0 { line.move(to: point) } else { line.addLine(to: point) }
++                }
++                context.stroke(line, with: .color(.white), lineWidth: 4)
++            }
++            .frame(height: 110)
++            .accessibilityHidden(true)
++            HStack {
++                Text("START · \(event.homeAbbrev) UP, \(event.awayAbbrev) DOWN")
++                Spacer()
++                Text(event.state == .live ? "NOW" : "END")
++            }
++            .font(.system(size: 15, weight: .heavy)).foregroundStyle(.white.opacity(0.6))
++        }
++    }
++
++    private func chanceBar(home: Double, away: Double, draw: Double?) -> some View {
++        let all: [(label: String, percent: Double, color: Color)] = [
++            (label: event.awayAbbrev, percent: away, color: colors.away), (label: "DRAW", percent: draw ?? 0, color: SportsColors.result("D")),
++            (label: event.homeAbbrev, percent: home, color: colors.home)
++        ]
++        let parts = all.filter { $0.percent > 0.5 }, total = max(parts.map(\.percent).reduce(0, +), 1)
++        return VStack(spacing: 6) {
++            GeometryReader { proxy in
++                HStack(spacing: 0) {
++                    ForEach(parts, id: \.label) { part in
++                        Text(part.percent >= 8 ? "\(Int(part.percent.rounded()))%" : "").font(.system(size: 17, weight: .heavy))
++                            .frame(width: proxy.size.width * part.percent / total, height: 34).background(part.color)
++                    }
++                }
++            }
++            .frame(height: 34).clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
++            HStack {
++                ForEach(Array(parts.enumerated()), id: \.offset) { index, part in
++                    if index > 0 { Spacer() }
++                    Text(part.label)
++                }
++            }
++            .font(.system(size: 15, weight: .heavy)).foregroundStyle(.white.opacity(0.6))
++        }
++    }
++}
++
++/// Which channel to record a game from, and for how long.
++struct SportsRecordSheet: View {
++    let event: IPTVSportsEvent
++    let matches: [IPTVSportsChannelMatch]
++    let onClose: () -> Void
++
++    @State private var picked: String?
++    @State private var minutes: Int
++
++    init(event: IPTVSportsEvent, matches: [IPTVSportsChannelMatch], onClose: @escaping () -> Void) {
++        self.event = event
++        self.matches = Array(matches.prefix(6))
++        self.onClose = onClose
++        _picked = State(initialValue: matches.first?.channel.id)
++        _minutes = State(initialValue: SportsRecording.usualLength(event.league))
++    }
++
++    private var times: String {
++        let options = LiveTVOptions.current
++        let early = max(SportsRecording.early, TimeInterval(options.recordEarlyMinutes * 60))
++        let end = event.startDate.addingTimeInterval(TimeInterval((minutes + options.recordLateMinutes) * 60))
++        func time(_ date: Date) -> String { LiveTVOptions.time(date, clock24: options.clock24) }
++        let start = event.startDate.addingTimeInterval(-early)
++        return (start <= Date() ? "Starts now" : "Starts \(time(start)), \(Int(early / 60)) minutes early") + "  ·  Ends \(time(end))"
++    }
++
++    private func pill(_ title: String, _ icon: String, action: @escaping () -> Void) -> some View {
++        Button(action: action) {
++            Label(title, systemImage: icon)
++                .font(.system(size: 21, weight: .bold)).foregroundStyle(.white)
++                .padding(.horizontal, 24).padding(.vertical, 13)
++                .background(Capsule().fill(Color.white.opacity(0.15)))
++                .overlay(IPTVFocusOutline(shape: Capsule()))
++        }
++        .buttonStyle(PosterCardButtonStyle())
++    }
++
++    var body: some View {
++        let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
++        ZStack {
++            Color.black.opacity(0.78).ignoresSafeArea()
++            VStack(alignment: .leading, spacing: 18) {
++                Text("Record \(event.name)").font(.system(size: 32, weight: .heavy)).lineLimit(2)
++                VStack(spacing: 8) {
++                    ForEach(matches, id: \.channel.id) { match in
++                        Button { picked = match.channel.id } label: {
++                            HStack(spacing: 14) {
++                                Image(systemName: picked == match.channel.id ? "checkmark.circle.fill" : "circle")
++                                Text(match.channel.name).fontWeight(.bold).lineLimit(1)
++                                Spacer()
++                                Text([match.channel.sourceName, match.confidence == .confident ? "Showing it" : "Maybe"].filter { !$0.isEmpty }.joined(separator: " · "))
++                                    .foregroundStyle(.white.opacity(0.6)).lineLimit(1)
++                            }
++                            .font(.system(size: 22)).padding(.horizontal, 18).padding(.vertical, 12)
++                            .background(shape.fill(Color.white.opacity(0.08)))
++                            .overlay(IPTVFocusOutline(shape: shape))
++                        }
++                        .buttonStyle(PosterCardButtonStyle())
++                    }
++                }
++                .focusSection()
++                HStack(spacing: 18) {
++                    Text("Record for").font(.system(size: 22, weight: .semibold))
++                    pill("Shorter", "minus") { minutes = max(minutes - 30, SportsRecording.lengths.first ?? 60) }
++                    Text(SportsRecording.label(minutes)).font(.system(size: 28, weight: .heavy)).monospacedDigit().frame(width: 90)
++                    pill("Longer", "plus") { minutes = min(minutes + 30, SportsRecording.lengths.last ?? 360) }
++                }
++                .focusSection()
++                Text(times).font(.system(size: 20)).foregroundStyle(.white.opacity(0.65))
++                HStack(spacing: 14) {
++                    pill("Record", "record.circle") {
++                        if let channel = matches.first(where: { $0.channel.id == picked })?.channel {
++                            LiveTVActions.record(SportsRecording.programme(event, on: channel, minutes: minutes), on: channel, earlyAtLeast: SportsRecording.early)
++                        }
++                        onClose()
++                    }
++                    pill("Cancel", "xmark", action: onClose)
++                }
++                .focusSection()
++            }
++            .foregroundStyle(.white)
++            .padding(36)
++            .frame(width: 980, alignment: .topLeading)
++            .background(AppPanelStyle.shape().fill(Color(red: 0.09, green: 0.10, blue: 0.14)))
++            .overlay(AppPanelStyle.shape().strokeBorder(Color.white.opacity(0.18), lineWidth: 1))
++        }
++        .onExitCommand(perform: onClose)
++    }
++}
+diff --git a/tvosApp/NuvioTV/Sources/UI/IPTV/SportsTablesPage.swift b/tvosApp/NuvioTV/Sources/UI/IPTV/SportsTablesPage.swift
+index 40ced91..ff2feb7 100644
+--- a/tvosApp/NuvioTV/Sources/UI/IPTV/SportsTablesPage.swift
++++ b/tvosApp/NuvioTV/Sources/UI/IPTV/SportsTablesPage.swift
+@@ -106,8 +106,8 @@ struct SportsTablesPage: View {
+             chosen = nil
+         }) { card in
+             SportsTeamCard(
+-                team: SportsTeam(league: card.table.league, name: card.row.name, logo: card.row.logo), row: card.row, table: card.table,
+-                hideScores: hideScores, now: guideNow,
++                team: SportsTeam(league: card.table.league, name: card.row.name, logo: card.row.logo), teamID: card.row.id,
++                givenRow: card.row, givenTable: card.table, hideScores: hideScores,
+                 onOpen: { chosen = .open($0); self.card = nil },
+                 onWatch: { chosen = .watch($0); self.card = nil },
+                 onClose: { self.card = nil }
+@@ -424,19 +424,30 @@ struct SportsTableKey: View {
+ /// A team's card: where it stands, its game now, its last results and the next one.
+ struct SportsTeamCard: View {
+     let team: SportsTeam
+-    let row: SportsStandings.Row
+-    let table: SportsStandings
++    /// Its number in the feed.
++    let teamID: String?
++    /// nil: read here, as from a game's page.
++    let givenRow: SportsStandings.Row?
++    let givenTable: SportsStandings?
+     let hideScores: Bool
+-    let now: Date
+     let onOpen: (IPTVSportsEvent) -> Void
+     let onWatch: (IPTVSportsEvent) -> Void
+     let onClose: () -> Void
+ 
+     @ObservedObject private var watcher = SportsGameWatcher.shared
+     @State private var games: [IPTVSportsEvent]?
++    @State private var readTable: SportsStandings?
++    @State private var players: [SportsPlayer] = []
++    @State private var player: SportsPlayer?
++    @State private var showsPlayers = false
+     @State private var showsAll = false
++    @FocusState private var focusedPlayer: String?
+     @FocusState private var focusedGame: String?
+ 
++    private var table: SportsStandings? { givenTable ?? readTable }
++    private var row: SportsStandings.Row? { givenRow ?? table?.find(team: team.name)?.row }
++    private var isDriver: Bool { row?.isDriver ?? false }
++
+     private var live: IPTVSportsEvent? { games?.first { $0.state == .live } }
+     private var last: [IPTVSportsEvent] { Array((games ?? []).filter { $0.state == .final }.suffix(3).reversed()) }
+     private var next: IPTVSportsEvent? { games?.first { $0.state == .upcoming } }
+@@ -453,13 +464,13 @@ struct SportsTeamCard: View {
+                             Text(team.name).font(.system(size: 36, weight: .heavy)).lineLimit(1).minimumScaleFactor(0.7)
+                             if isFollowed { Image(systemName: "star.fill").foregroundStyle(.yellow) }
+                         }
+-                        Text(([hideScores ? nil : table.placeText(team: team.name)].compactMap { $0 } + [team.league.displayName])
++                        Text(([hideScores ? nil : table?.placeText(team: team.name)].compactMap { $0 } + [team.league.displayName])
+                             .reduce(into: [String]()) { list, text in if !list.contains(where: { $0.hasSuffix(text) }) { list.append(text) } }
+                             .joined(separator: " · "))
+                             .font(.system(size: 21, weight: .semibold)).foregroundStyle(.white.opacity(0.8))
+                     }
+                 }
+-                if showsAll { allGames } else { overview }
++                if let player { profile(player) } else if showsPlayers { playerList } else if showsAll { allGames } else { overview }
+                 buttons(isFollowed: isFollowed)
+             }
+             .foregroundStyle(.white)
+@@ -469,20 +480,42 @@ struct SportsTeamCard: View {
+             .overlay(AppPanelStyle.shape().strokeBorder(Color.white.opacity(0.18), lineWidth: 1))
+         }
+         .task {
+-            guard !row.isDriver else {
++            guard !isDriver, let id = teamID ?? row?.id else {
+                 games = []
+                 return
+             }
+-            games = await IPTVSportsHubService.shared.fetchTeamGames(team, id: row.id)
++            if givenTable == nil, SportsStandings.mayHaveTable(team.league) { readTable = await SportsStandingsReader.shared.table(of: team.league) }
++            games = await IPTVSportsHubService.shared.fetchTeamGames(team, id: id)
++            players = await IPTVSportsHubService.shared.fetchPlayers(team.league, team: id)
++        }
++        .onExitCommand(perform: back)
++    }
++
++    /// A player, the players, the card, closed.
++    private func back() {
++        if let shown = player {
++            player = nil
++            focus(shown.id)
++        } else if showsPlayers {
++            showsPlayers = false
++        } else if showsAll {
++            showsAll = false
++        } else {
++            onClose()
+         }
+-        .onExitCommand {
+-            if showsAll { showsAll = false } else { onClose() }
++    }
++
++    private func focus(_ player: String?) {
++        Task { @MainActor in
++            try? await Task.sleep(for: .milliseconds(150))
++            focusedPlayer = player
+         }
+     }
+ 
+     // MARK: - Parts
+ 
+     private var numbers: [(label: String, value: String)] {
++        guard let row, let table else { return [] }
+         let values = row.values
+         func box(_ label: String, _ value: String?) -> (label: String, value: String)? {
+             value.flatMap { $0.isEmpty ? nil : (label: label, value: $0) }
+@@ -519,7 +552,7 @@ struct SportsTeamCard: View {
+         }
+         if games == nil {
+             Text("Getting their games…").font(.system(size: 21)).foregroundStyle(.white.opacity(0.6))
+-        } else if !row.isDriver {
++        } else if !isDriver {
+             if let live {
+                 heading("NOW")
+                 gameLine(live)
+@@ -613,6 +646,53 @@ struct SportsTeamCard: View {
+         }
+     }
+ 
++    private var playerList: some View {
++        let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
++        return ScrollView(.vertical, showsIndicators: false) {
++            LazyVStack(alignment: .leading, spacing: 6) {
++                ForEach(SportsPlayer.grouped(players), id: \.position) { group in
++                    heading(group.position.uppercased()).padding(.top, 10)
++                    ForEach(group.players) { item in
++                        Button { player = item } label: {
++                            HStack(spacing: 14) {
++                                Text(item.number ?? "").foregroundStyle(.white.opacity(0.6)).monospacedDigit().frame(width: 50, alignment: .leading)
++                                Text(item.name).fontWeight(.bold).lineLimit(1)
++                                Spacer()
++                                Text(item.country ?? "").font(.system(size: 18)).foregroundStyle(.white.opacity(0.6))
++                            }
++                            .font(.system(size: 22))
++                            .padding(.horizontal, 14).padding(.vertical, 9)
++                            .background(shape.fill(Color.white.opacity(0.06)))
++                            .overlay(IPTVFocusOutline(shape: shape))
++                        }
++                        .buttonStyle(PosterCardButtonStyle())
++                        .focused($focusedPlayer, equals: item.id)
++                    }
++                }
++            }
++            .padding(6)
++        }
++        .frame(height: 560)
++        .focusSection()
++    }
++
++    private func profile(_ player: SportsPlayer) -> some View {
++        HStack(spacing: 28) {
++            ZStack {
++                Circle().fill(Color.white.opacity(0.12))
++                Text(player.initials).font(.system(size: 52, weight: .heavy))
++                AsyncImage(url: player.photo) { $0.resizable().scaledToFill() } placeholder: { Color.clear }
++            }
++            .frame(width: 190, height: 190)
++            .clipShape(Circle())
++            VStack(alignment: .leading, spacing: 8) {
++                Text([player.number, player.name].compactMap { $0 }.joined(separator: "  ")).font(.system(size: 36, weight: .heavy)).lineLimit(1)
++                Text([player.position, team.name].compactMap { $0 }.joined(separator: " · ")).font(.system(size: 22, weight: .bold)).foregroundStyle(.white.opacity(0.7))
++                Text(player.facts).font(.system(size: 21)).foregroundStyle(.white.opacity(0.85)).lineLimit(3)
++            }
++        }
++    }
++
+     private func button(_ title: String, _ icon: String, action: @escaping () -> Void) -> some View {
+         Button(action: action) {
+             Label(title, systemImage: icon)
+@@ -627,8 +707,8 @@ struct SportsTeamCard: View {
+ 
+     private func buttons(isFollowed: Bool) -> some View {
+         HStack(spacing: 12) {
+-            if showsAll {
+-                button("Back", "chevron.left") { showsAll = false }
++            if showsAll || showsPlayers {
++                button("Back", "chevron.left", action: back)
+             } else {
+                 if let live {
+                     button("Watch Now", "play.fill") { onWatch(live) }
+@@ -636,10 +716,16 @@ struct SportsTeamCard: View {
+                     let isSet = watcher.follows.reminds(next)
+                     button(isSet ? "Reminder Set" : "Remind Me", isSet ? "bell.fill" : "bell") { watcher.change { $0.toggleReminder(next) } }
+                 }
+-                if !row.isDriver {
++                if !isDriver {
+                     button(isFollowed ? "Following" : "Follow", isFollowed ? "star.fill" : "star") { watcher.change { $0.toggle(team) } }
+                 }
+                 if games?.isEmpty == false { button("All Their Games", "list.bullet") { showsAll = true } }
++                if !players.isEmpty {
++                    button("Players", "person.3") {
++                        showsPlayers = true
++                        focus(SportsPlayer.grouped(players).first?.players.first?.id)
++                    }
++                }
+                 if let game = live ?? next { button("Game Info", "info.circle") { onOpen(game) } }
+                 button("Close", "xmark", action: onClose)
+             }
+diff --git a/tvosApp/NuvioTVTests/SportsGamePageTests.swift b/tvosApp/NuvioTVTests/SportsGamePageTests.swift
+new file mode 100644
+index 0000000..1afa28a
+--- /dev/null
++++ b/tvosApp/NuvioTVTests/SportsGamePageTests.swift
+@@ -0,0 +1,126 @@
++import XCTest
++@testable import NuvioTV
++
++final class SportsGamePageTests: XCTestCase {
++    private let now = ISO8601DateFormatter().date(from: "2027-01-02T12:00:00Z")!
++
++    private func event(
++        _ home: String, _ away: String, league: IPTVSportsLeague = .nfl, at start: String = "2027-01-02T18:00:00Z", _ state: IPTVSportsEvent.State = .upcoming
++    ) -> IPTVSportsEvent {
++        IPTVSportsEvent(
++            id: "1", league: league, name: "\(away) at \(home)", shortName: "", homeTeam: home, awayTeam: away, homeAbbrev: "", awayAbbrev: "",
++            homeScore: nil, awayScore: nil, homeLogoURL: nil, awayLogoURL: nil, statusText: "", state: state,
++            startDate: ISO8601DateFormatter().date(from: start)!, broadcasts: []
++        )
++    }
++
++    func testExtrasOfAGame() throws {
++        let data = Data("""
++        {"header":{"competitions":[{"competitors":[{"homeAway":"home","team":{"id":"12"}},{"homeAway":"away","team":{"id":"2"}}]}]},
++        "leaders":[{"team":{"id":"12"},"leaders":[{"displayName":"Passing Yards","leaders":[{"displayValue":"22/31, 236 YDS","athlete":{"displayName":"P. One"}}]}]},
++        {"team":{"id":"2"},"leaders":[{"displayName":"Passing Yards","leaders":[{"displayValue":"18/30","athlete":{"displayName":"P. Two"}}]}]}],
++        "lastFiveGames":[{"team":{"id":"12"},"events":[{"gameResult":"W"},{"gameResult":"L"},{"gameResult":"L"}]}],
++        "headToHeadGames":[{"team":{"id":"12"},"events":[{"gameDate":"2026-01-10T20:00Z","homeTeamId":"2","homeTeamScore":"20","awayTeamScore":"27","opponent":{"id":"2"}}]}],
++        "gameInfo":{"venue":{"fullName":"Arrowhead","address":{"city":"Kansas City","state":"MO"}},"weather":{"temperature":50,"conditionId":"7"},
++        "attendance":0,"officials":[{"displayName":"Line Judge","order":2,"position":{"name":"Line Judge"}},{"displayName":"The Referee","order":5,"position":{"name":"Referee"}}]},
++        "predictor":{"homeTeam":{"gameProjection":"61.5"},"awayTeam":{"gameProjection":"38.5"}}}
++        """.utf8)
++        let extras = try XCTUnwrap(SportsGameExtras.parse(data, home: "Chiefs", away: "Bills"))
++        XCTAssertEqual(extras.homeID, "12")
++        XCTAssertEqual(extras.performers.map(\.name), ["P. One", "P. Two"])
++        XCTAssertEqual(extras.performers.map(\.isHome), [true, false])
++        XCTAssertEqual(extras.performers.first?.category, "PASSING")
++        XCTAssertEqual(extras.form.first?.results, "LLW", "The newest result stands last")
++        XCTAssertEqual(extras.meetings.first?.text, "Bills 20–27 Chiefs")
++        XCTAssertEqual(extras.infoLines(celsius: true), ["Arrowhead, Kansas City, MO", "10°C", "Referee: The Referee"])
++        XCTAssertEqual(extras.homeWin, 61.5)
++        XCTAssertNil(extras.draw)
++        XCTAssertTrue(try XCTUnwrap(SportsGameExtras.parse(Data("{}".utf8), home: "", away: "")).isEmpty)
++    }
++
++    func testTheLatestChanceCountsWhileItIsOn() throws {
++        let steps = (0..<200).map { "{\"homeWinPercentage\":\(Double($0) / 200),\"tiePercentage\":0}" }.joined(separator: ",")
++        let extras = try XCTUnwrap(SportsGameExtras.parse(Data("""
++        {"predictor":{"homeTeam":{"gameProjection":"10"},"awayTeam":{"gameProjection":"90"}},"winprobability":[\(steps)]}
++        """.utf8), home: "", away: ""))
++        XCTAssertEqual(extras.winHistory.count, 60)
++        XCTAssertEqual(extras.homeWin ?? 0, 99.5, accuracy: 0.01)
++        XCTAssertEqual(extras.awayWin ?? 0, 0.5, accuracy: 0.01)
++    }
++
++    func testPlayersComeInUnitsOrInOneList() {
++        let units = SportsPlayer.parse(Data("""
++        {"athletes":[{"position":"offense","items":[{"id":"1","displayName":"Ann Lee","jersey":"15","position":{"displayName":"Quarterback"},"age":31,
++        "displayHeight":"6' 2","headshot":{"href":"https://example.invalid/1.png"}}]},{"position":"defense","items":[{"id":"2","displayName":"Bo"}]}]}
++        """.utf8))
++        XCTAssertEqual(units.map(\.name), ["Ann Lee", "Bo"])
++        XCTAssertEqual(units.first?.initials, "AL")
++        XCTAssertEqual(units.first?.age, 31)
++        let list = SportsPlayer.parse(Data("""
++        {"athletes":[{"id":"1","displayName":"A","jersey":"9","position":{"displayName":"Forward"}},{"id":"2","displayName":"B","jersey":"10","position":{"displayName":"Goalkeeper"}},
++        {"id":"3","displayName":"C","jersey":"1","position":{"displayName":"Goalkeeper"}}]}
++        """.utf8))
++        let groups = SportsPlayer.grouped(list)
++        XCTAssertEqual(groups.map(\.position), ["Goalkeeper", "Forward"])
++        XCTAssertEqual(groups.first?.players.map(\.name), ["C", "B"])
++    }
++
++    func testTheTableAroundBothTeams() {
++        let rows = (1...12).map { SportsStandings.Row(id: "\($0)", name: "T\($0)", shortName: "T\($0)", logo: nil, place: $0, values: [:]) }
++        let table = SportsStandings(
++            league: .premierLeague, season: nil, kind: .table, columns: [], groups: [.init(name: "", parent: nil, rows: rows)], readAt: now
++        )
++        XCTAssertEqual(table.excerpt(teams: ["T8", "T12"])?.rows.map(\.place), [1, 2, 3, 7, 8, 9, 11, 12])
++        XCTAssertNil(table.excerpt(teams: ["X"]))
++    }
++
++    // MARK: - Add-ons
++
++    func testAnAddonsGameNeedsBothTeamsAndTheTime() {
++        func fits(_ name: String, _ time: String?, _ event: IPTVSportsEvent, isReplay: Bool = false) -> Bool {
++            let game = SportsAddonSource.Game(type: "sport", id: "1", name: name, time: time.flatMap(SportsAddonSource.time))
++            return SportsAddonSource.fits(event, game, isReplay: isReplay, now: now)
++        }
++        let chiefs = event("Kansas City Chiefs", "Buffalo Bills")
++        XCTAssertTrue(fits("Bills vs Chiefs", "02 Jan 2027 · 13:00 EST", chiefs))
++        XCTAssertTrue(fits("Kansas City Chiefs @ Buffalo Bills", nil, chiefs))
++        XCTAssertFalse(fits("Bills vs Jets", "02 Jan 2027 · 13:00 EST", chiefs))
++        XCTAssertFalse(fits("Bills vs Chiefs", "04 Jan 2027 · 13:00 EST", chiefs))
++        XCTAssertTrue(fits("Bills vs Chiefs", "2027-01-03T20:00", chiefs, isReplay: true))
++        let united = event("Manchester United", "Leeds United", league: .premierLeague)
++        XCTAssertTrue(fits("Leeds vs Manchester United", nil, united))
++        XCTAssertFalse(fits("Newcastle United v West Ham United", nil, united))
++    }
++
++    func testTimesInOtherZones() {
++        let expected = ISO8601DateFormatter().date(from: "2026-11-06T01:15:00Z")
++        XCTAssertEqual(SportsAddonSource.time("06 Nov 2026 · 01:15 UTC"), expected)
++        XCTAssertEqual(SportsAddonSource.time("5 November 2026, 20:15 EST"), expected)
++        XCTAssertEqual(SportsAddonSource.time("06 Nov 2026 · 02:15 GMT+1"), expected)
++        XCTAssertEqual(SportsAddonSource.time("05 Nov 2026 20:15 America/New_York"), expected)
++        XCTAssertEqual(SportsAddonSource.time("2026-11-06T01:15:00Z"), expected)
++        XCTAssertNil(SportsAddonSource.time("06 Nov 2026 · 01:15 IST"), "IST means several zones")
++    }
++
++    func testWhichListsHaveGames() {
++        func catalog(_ id: String, _ type: String, required: Set<String> = []) -> IPTVAddonManifest.Catalog {
++            .init(id: id, type: type, name: id, genreOptions: [], requiredExtras: required, extraNames: required)
++        }
++        let all = [catalog("live_games", "sport"), catalog("live movies", "movie"), catalog("sport_replays", "sport"), catalog("tv channels live", "tv")]
++        XCTAssertEqual(SportsAddonSource.live(all).map(\.id), ["live_games"])
++        XCTAssertEqual(all.filter(SportsAddonSource.isReplays).map(\.id), ["sport_replays"])
++        XCTAssertEqual(SportsAddonSource.live([catalog("fixtures", "sport", required: ["search"])]).count, 0)
++        XCTAssertEqual(SportsAddonSource.genre(["All", "NFL"], for: .nfl), "NFL")
++        XCTAssertEqual(SportsAddonSource.genre(["All", "Golf"], for: .nfl), "All")
++    }
++
++    // MARK: - Recording
++
++    func testAGameIsRecordedForItsUsualLength() {
++        XCTAssertEqual(SportsRecording.usualLength(.nfl), 210)
++        XCTAssertEqual(SportsRecording.usualLength(.premierLeague), 120)
++        XCTAssertEqual(SportsRecording.label(210), "3:30")
++        XCTAssertEqual(SportsRecording.lengths.first, 60)
++        XCTAssertEqual(SportsRecording.lengths.last, 360)
++    }
++}
