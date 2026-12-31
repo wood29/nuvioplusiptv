@@ -1,0 +1,133 @@
+diff --git a/tvosApp/NuvioTV/Resources/SettingsGuides/live-tv.md b/tvosApp/NuvioTV/Resources/SettingsGuides/live-tv.md
+index b3774ab..ced81f4 100644
+--- a/tvosApp/NuvioTV/Resources/SettingsGuides/live-tv.md
++++ b/tvosApp/NuvioTV/Resources/SettingsGuides/live-tv.md
+@@ -52,7 +52,7 @@ Rename it, move it, hide it, lock it with the PIN, or pick favorites from it. Hi
+ 2. The closest names in your guides are at the top. Search for another name, or choose **Full Scan** to read the guides again.
+ 3. Select the right one. Its listings appear once the guide was read.
+ 
+-**Automatic** goes back to finding it by itself, **Unassign** leaves the channel without a guide. [Reset Guide Assignments](setting:=Reset%20EPG%20Assignments;group==Channels) undoes all of them.
++**Automatic** goes back to finding it by itself, **Unassign** leaves the channel without a guide. [Reset Guide Assignments](setting:=Reset%20Guide%20Assignments;group==Channels) undoes all of them.
+ 
+ ### Change Logo
+ **Change Logo…** looks in two free logo libraries, in your playlists and in your guides. For channels that play one show all day it also has the show's own logo. Search for another name, or type the web address of a picture. **Where to Look** turns places off, **Its Own Logo** goes back. [Reset Channel Logos](setting:=Reset%20Channel%20Logos;group==Channels) undoes all of them, and [Prefer Logos from the Guide](setting:=Prefer%20Logos%20from%20the%20Guide;group==Channels) takes the guide's logos first.
+diff --git a/tvosApp/NuvioTVTests/PlayerControlsSettingsTests.swift b/tvosApp/NuvioTVTests/PlayerControlsSettingsTests.swift
+index 822589d..4e7938f 100644
+--- a/tvosApp/NuvioTVTests/PlayerControlsSettingsTests.swift
++++ b/tvosApp/NuvioTVTests/PlayerControlsSettingsTests.swift
+@@ -5188,7 +5188,7 @@ final class LiveChannelSurfingTests: XCTestCase {
+     }
+ 
+     @MainActor
+-    func test3rdGenRemoteLeftRightSurfsLiveChannelsOnlyWhenControlsAreHidden() async throws {
++    func testUpAndDownChangeLiveChannelsOnlyWhenControlsAreHidden() async throws {
+         defer { IPTVLivePlaybackBridge.shared.clear() }
+         let ch1 = makeTestLiveChannel(id: "c1", name: "ESPN")
+         let ch2 = makeTestLiveChannel(id: "c2", name: "CNN")
+@@ -5200,87 +5200,54 @@ final class LiveChannelSurfingTests: XCTestCase {
+         defer { model.shutdown() }
+         XCTAssertTrue(model.isLiveStream)
+ 
+-        // Press Right on 3rd Gen D-pad while controls hidden -> channel 2
+-        model.handleMoveSeek(direction: .right)
++        // Up, as in the Android app -> channel 2
++        XCTAssertTrue(model.surfLiveChannelIfEligible(direction: .up))
+         XCTAssertEqual(model.liveZapBannerChannel?.id, "c2")
+         XCTAssertFalse(model.showControls, "Zapping must keep on-screen controls hidden")
+ 
+-        // Rapid second Right press while still buffering/resolving -> steps sequentially to channel 3
+-        model.handleMoveSeek(direction: .right)
++        // A second one while still buffering -> steps on to channel 3
++        model.surfLiveChannelIfEligible(direction: .up)
+         XCTAssertEqual(model.liveZapBannerChannel?.id, "c3")
+-
+         try await Task.sleep(nanoseconds: 80_000_000)
+         XCTAssertEqual(IPTVLivePlaybackBridge.shared.currentChannelID, "c3")
+         XCTAssertEqual(tunedIDs.last, "c3")
+ 
+-        // Press Left -> goes back to channel 2
+-        model.handleMoveSeek(direction: .left)
++        // Down three times: c2 -> c1 -> c3
++        model.surfLiveChannelIfEligible(direction: .down)
+         XCTAssertEqual(model.liveZapBannerChannel?.id, "c2")
+-
+-        // Wrap Left twice from c2 -> c1 -> c3
+-        model.handleMoveSeek(direction: .left)
+-        model.handleMoveSeek(direction: .left)
++        model.surfLiveChannelIfEligible(direction: .down)
++        model.surfLiveChannelIfEligible(direction: .down)
+         XCTAssertEqual(model.liveZapBannerChannel?.id, "c3")
+         try await Task.sleep(nanoseconds: 80_000_000)
+         XCTAssertEqual(IPTVLivePlaybackBridge.shared.currentChannelID, "c3")
+ 
+-        // While controls ARE shown, pressing Left/Right must NOT zap channels
++        // With the controls shown they belong to the controls
+         model.showControls = true
+-        model.handleMoveSeek(direction: .right)
++        XCTAssertFalse(model.surfLiveChannelIfEligible(direction: .up))
+         try await Task.sleep(nanoseconds: 80_000_000)
+         XCTAssertEqual(IPTVLivePlaybackBridge.shared.currentChannelID, "c3")
+-
+-        // Holding Left/Right briefly when controls hidden zaps once without entering hold-seek
+-        model.showControls = false
+-        model.beginRepeatingSkipBackward()
+-        model.stopRepeatingSkip()
+-        XCTAssertFalse(model.isHoldingSeek)
+-        XCTAssertEqual(model.liveZapBannerChannel?.id, "c2")
+-        XCTAssertFalse(model.showControls)
+     }
+ 
+     @MainActor
+-    func test1stGenRemoteEdgeClickAndTapSurfLiveChannelsWhenControlsHidden() async throws {
++    func testRightShowsTheInfoBarAndKeepsTheLiveChannel() async throws {
+         defer { IPTVLivePlaybackBridge.shared.clear() }
+         let ch1 = makeTestLiveChannel(id: "c1", name: "Channel One")
+         let ch2 = makeTestLiveChannel(id: "c2", name: "Channel Two")
+-        let ch3 = makeTestLiveChannel(id: "c3", name: "Channel Three")
+-        configureLiveBridgeForSurfTests(channels: [ch1, ch2, ch3], currentChannelID: "c1") { _ in }
++        configureLiveBridgeForSurfTests(channels: [ch1, ch2], currentChannelID: "c1") { _ in }
+ 
+         let model = makeLivePlayerModel(initialChannel: ch1)
+         defer { model.shutdown() }
+-        XCTAssertTrue(model.isLiveStream)
+ 
+-        // 1. Default mode (isGestureCaptureActive == false): right edge click zaps +1 without pausing
+-        model.handleGCButtonA(isPressed: true, touchX: 0.8)
+-        model.handleGCButtonA(isPressed: false, touchX: 0.8)
+-        model.handleSelectTap()
+-        XCTAssertEqual(model.liveZapBannerChannel?.id, "c2")
+-        XCTAssertEqual(model.status, .playing, "Edge click must surf channels, not toggle pause")
+-
+-        // 2. Gesture capture active mode (isGestureCaptureActive == true): dpad touch + select click zaps -1 (wrap to c1)
+-        model.isGestureCaptureActive = true
+-        model.dpadSample(x: -0.8, y: 0.0)
+-        model.handleGCButtonA(isPressed: true, touchX: -0.8)
+-        model.handleGCButtonA(isPressed: false, touchX: -0.8)
+-        model.handleSelectTap()
+-        model.dpadSample(x: 0.0, y: 0.0)
++        model.handleMoveSeek(direction: .right)
+         XCTAssertEqual(model.liveZapBannerChannel?.id, "c1")
+-        XCTAssertFalse(model.peekVisible)
+-
+-        // 3. Light edge tap without click (isGestureCaptureActive == false) zaps +1
+-        model.isGestureCaptureActive = false
+-        try await Task.sleep(nanoseconds: 380_000_000)
+-        model.dpadSample(x: 0.8, y: 0.0)
+-        model.dpadSample(x: 0.0, y: 0.0)
+-        XCTAssertEqual(model.liveZapBannerChannel?.id, "c2")
+ 
+-        // 4. Center click does NOT zap channels (leaves liveZapBannerChannel unchanged / toggles play/pause)
+-        model.dpadSample(x: 0.0, y: 0.0)
+-        model.handleGCButtonA(isPressed: true, touchX: 0.0)
+-        model.handleGCButtonA(isPressed: false, touchX: 0.0)
++        // A click on the right edge of the older remote is a Right as well: no other channel, no pause
++        model.handleGCButtonA(isPressed: true, touchX: 0.8)
++        model.handleGCButtonA(isPressed: false, touchX: 0.8)
+         model.handleSelectTap()
+-        XCTAssertEqual(model.liveZapBannerChannel?.id, "c2")
++        XCTAssertEqual(model.status, .playing)
++        try await Task.sleep(nanoseconds: 80_000_000)
++        XCTAssertEqual(IPTVLivePlaybackBridge.shared.currentChannelID, "c1")
+     }
+ }
+ 
