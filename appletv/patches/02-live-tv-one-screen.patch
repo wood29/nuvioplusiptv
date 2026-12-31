@@ -1,0 +1,1942 @@
+diff --git a/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVGroupCountry.swift b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVGroupCountry.swift
+new file mode 100644
+index 0000000..e6635a2
+--- /dev/null
++++ b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVGroupCountry.swift
+@@ -0,0 +1,117 @@
++import Foundation
++
++/// The country (or region) a provider group belongs to, read from the prefix most providers put
++/// in front of their group names: "UK | Sports", "|DE| News", "AT: ORF", "[FR] Cinéma".
++/// A region prefix ("EU | AUSTRIA") gives way to the country named after it.
++enum IPTVGroupCountry {
++    private static let prefix = try! NSRegularExpression(
++        pattern: #"^\s*[\[(|│┃▎]?\s*([A-Za-z]{2,4}|[A-Za-z]{5,11}(?=\s*[|│┃▎]))\s*[\])|│┃▎:\-–—•»]\s*(.*)$"#
++    )
++    private static let firstWord = try! NSRegularExpression(pattern: #"^[\[(|│┃▎\s]*([A-Za-z]+)"#)
++
++    /// Prefixes that describe quality or type, not a country.
++    private static let notCountry: Set<String> = [
++        "HD", "FHD", "UHD", "SD", "VIP", "PPV", "VOD", "TV", "LIVE", "NEW", "TOP", "THE", "ALL"
++    ]
++
++    /// Prefixes for a whole region: the country is the next word.
++    private static let regions: Set<String> = [
++        "EU", "EUR", "AF", "AFR", "AS", "ASIA", "AM", "LAT", "LATM", "ARB", "INT", "WW", "MENA"
++    ]
++
++    /// Country names written out, to their usual short form.
++    private static let names: [String: String] = [
++        "GERMANY": "DE", "DEUTSCHLAND": "DE", "AUSTRIA": "AT", "OSTERREICH": "AT", "SWITZERLAND": "CH",
++        "FRANCE": "FR", "ITALY": "IT", "ITALIA": "IT", "SPAIN": "ES", "ESPANA": "ES", "PORTUGAL": "PT",
++        "NETHERLANDS": "NL", "HOLLAND": "NL", "BELGIUM": "BE", "POLAND": "PL", "IRELAND": "IE",
++        "TURKEY": "TR", "GREECE": "GR", "SWEDEN": "SE", "NORWAY": "NO", "DENMARK": "DK", "FINLAND": "FI",
++        "USA": "US", "CANADA": "CA", "ENGLAND": "UK", "BRITAIN": "UK", "SCOTLAND": "UK",
++        "ALBANIA": "AL", "ROMANIA": "RO", "HUNGARY": "HU", "CZECH": "CZ", "CROATIA": "HR", "SERBIA": "RS"
++    ]
++
++    /// The group's country in capitals ("UK", "DE"), or nil if it has none.
++    static func of(_ groupTitle: String) -> String? {
++        guard let parts = captures(prefix, in: groupTitle), let head = parts.first else { return nil }
++        let code = head.uppercased()
++        if regions.contains(code) {
++            guard parts.count > 1, let word = captures(firstWord, in: parts[1])?.first?.uppercased() else { return code }
++            if let known = names[word] { return known }
++            if (2...3).contains(word.count), !notCountry.contains(word) { return word }
++            return code
++        }
++        if notCountry.contains(code) { return nil }
++        if let known = names[code] { return known }
++        // A longer word counts only when it is a country's name.
++        return code.count <= 4 ? code : nil
++    }
++
++    /// "DE" as people read it: "Germany".
++    static func title(_ code: String, locale: Locale = .current) -> String {
++        // Providers use AR for Arabic channels and UK for Great Britain.
++        switch code {
++        case "AR", "ARB": return "Arabic"
++        case "EXYU": return "Ex-Yugoslavia"
++        case "EU", "EUR": return "Europe"
++        case "AFR", "AF": return "Africa"
++        case "AS", "ASIA": return "Asia"
++        case "LAT", "LATM": return "Latin America"
++        case "INT", "WW": return "International"
++        case "EN": return "English"
++        default: break
++        }
++        guard code.count == 2 else { return code }
++        return locale.localizedString(forRegionCode: code == "UK" ? "GB" : code) ?? code
++    }
++
++    private static func captures(_ regex: NSRegularExpression, in text: String) -> [String]? {
++        guard let match = regex.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) else { return nil }
++        return (1..<match.numberOfRanges).map { index in
++            Range(match.range(at: index), in: text).map { String(text[$0]) } ?? ""
++        }
++    }
++}
++
++/// What the Live TV screen lists: everything, one of the viewer's own lists, a country or one group.
++enum IPTVHomeGroup: Hashable, Sendable {
++    case favorites
++    case recent
++    case all
++    case country(String)
++    case category(String)
++}
++
++/// The provider's groups, with the groups of one country put together in a folder.
++enum IPTVGroupFolder: Equatable, Identifiable, Sendable {
++    case country(code: String, groups: [String])
++    case group(String)
++
++    var id: String {
++        switch self {
++        case .country(let code, _): return "country|\(code)"
++        case .group(let name): return "group|\(name)"
++        }
++    }
++
++    /// Folders only when they tidy up: at least two countries with two groups or more.
++    static func build(_ groups: [String]) -> [IPTVGroupFolder] {
++        var codes: [String: String] = [:]
++        var members: [String: [String]] = [:]
++        for group in groups {
++            guard let code = IPTVGroupCountry.of(group) else { continue }
++            codes[group] = code
++            members[code, default: []].append(group)
++        }
++        let folders = members.filter { $0.value.count > 1 }
++        guard folders.count > 1 else { return groups.map { .group($0) } }
++        var placed: Set<String> = []
++        var result: [IPTVGroupFolder] = []
++        for group in groups {
++            guard let code = codes[group], let inFolder = folders[code] else {
++                result.append(.group(group))
++                continue
++            }
++            if placed.insert(code).inserted { result.append(.country(code: code, groups: inFolder)) }
++        }
++        return result
++    }
++}
+diff --git a/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVGuideWindow.swift b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVGuideWindow.swift
+new file mode 100644
+index 0000000..1feb739
+--- /dev/null
++++ b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVGuideWindow.swift
+@@ -0,0 +1,88 @@
++import Foundation
++
++/// One tile of a guide row: a programme, or a stretch the provider says nothing about.
++struct IPTVGuideSlot: Identifiable, Equatable {
++    let programme: IPTVProgramme?
++    /// The part of it inside the window.
++    let start: Date
++    let end: Date
++
++    var id: Date { programme?.start ?? start }
++}
++
++/// The two hours of programmes the Live TV screen shows, and how that window moves.
++enum IPTVGuideWindow {
++    static let span: TimeInterval = 2 * 3_600
++    static let tick: TimeInterval = 1_800
++
++    static func halfHour(_ date: Date) -> Date {
++        // Every time zone in use is a multiple of 15 minutes from UTC; the seconds count from UTC.
++        let offset = TimeInterval(TimeZone.current.secondsFromGMT(for: date))
++        let local = date.timeIntervalSince1970 + offset
++        return Date(timeIntervalSince1970: (local / tick).rounded(.down) * tick - offset)
++    }
++
++    static func clamped(_ start: Date, now: Date) -> Date {
++        let lower = halfHour(now.addingTimeInterval(-IPTVGuideRefreshPolicy.lookBehind))
++        let upper = halfHour(now.addingTimeInterval(IPTVGuideRefreshPolicy.lookAhead - span))
++        return min(max(start, lower), upper)
++    }
++
++    /// The tiles of one row, without holes: every minute of the window belongs to one tile.
++    static func slots(_ programmes: [IPTVProgramme], from: Date, to: Date) -> [IPTVGuideSlot] {
++        let shown = programmes.filter { $0.end > from && $0.start < to }.sorted { $0.start < $1.start }
++        var result: [IPTVGuideSlot] = []
++        var cursor = from
++        for (index, programme) in shown.enumerated() {
++            if index > 0, shown[index - 1].start == programme.start { continue }
++            var start = max(programme.start, cursor)
++            var end = min(programme.end, to)
++            if let next = shown[(index + 1)...].first(where: { $0.start > programme.start }) { end = min(end, next.start) }
++            guard end > start else { continue }
++            if start.timeIntervalSince(cursor) >= 60 {
++                result.append(IPTVGuideSlot(programme: nil, start: cursor, end: start))
++            } else {
++                start = cursor
++            }
++            result.append(IPTVGuideSlot(programme: programme, start: start, end: end))
++            cursor = end
++        }
++        if to.timeIntervalSince(cursor) >= 60 {
++            result.append(IPTVGuideSlot(programme: nil, start: cursor, end: to))
++        }
++        return result
++    }
++
++    static func slot(in slots: [IPTVGuideSlot], at time: Date) -> IPTVGuideSlot? {
++        slots.first { $0.start <= time && time < $0.end } ?? (slots.first.map { time < $0.start ? $0 : slots[slots.count - 1] })
++    }
++
++    /// Where the window goes when the viewer moves past its edge, and the time to land on.
++    static func moved(
++        _ direction: Int, window: Date, focused: IPTVGuideSlot?, programmes: [IPTVProgramme], now: Date
++    ) -> (window: Date, time: Date) {
++        let sorted = programmes.sorted { $0.start < $1.start }
++        if direction > 0 {
++            let edge = focused?.programme?.end ?? window.addingTimeInterval(span / 2)
++            let next = sorted.first { $0.start >= edge }?.start ?? edge
++            let time = min(next, window.addingTimeInterval(2 * span))
++            let start = clamped(max(halfHour(time), window.addingTimeInterval(tick)), now: now)
++            return (start, max(time, start))
++        }
++        let edge = focused?.programme?.start ?? window
++        let previous = sorted.last { $0.end <= edge }?.start ?? edge.addingTimeInterval(-tick)
++        let time = max(previous, window.addingTimeInterval(-span))
++        // Going back stops at now: earlier programmes are behind the Earlier button.
++        let live = halfHour(now)
++        let start = clamped(max(live, min(halfHour(time), window.addingTimeInterval(-tick))), now: now)
++        return (start, max(time, start))
++    }
++
++    /// Today or tomorrow at a set time; nil once that has passed.
++    static func evening(_ hour: Int, _ minute: Int, daysAhead: Int = 0, now: Date, calendar: Calendar = .current) -> Date? {
++        guard let day = calendar.date(byAdding: .day, value: daysAhead, to: now),
++              let time = calendar.date(bySettingHour: hour, minute: minute, second: 0, of: day),
++              time > now else { return nil }
++        return time
++    }
++}
+diff --git a/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVReminderStore.swift b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVReminderStore.swift
+new file mode 100644
+index 0000000..982aa00
+--- /dev/null
++++ b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVReminderStore.swift
+@@ -0,0 +1,191 @@
++import Combine
++import Foundation
++import SwiftUI
++import UIKit
++
++struct IPTVReminder: Codable, Equatable, Identifiable {
++    let channelID: String
++    let channelName: String
++    let title: String
++    let start: Date
++    let end: Date
++
++    var id: String { Self.id(channelID: channelID, start: start) }
++
++    static func id(channelID: String, start: Date) -> String {
++        "\(channelID)|\(Int(start.timeIntervalSince1970))"
++    }
++}
++
++/// What to do with the saved reminders at a moment. Kept apart from the store so it can be tested.
++enum IPTVReminderPlan {
++    /// Late reminders still show while the programme is young, such as after Apple TV slept.
++    static let grace: TimeInterval = 10 * 60
++
++    static func due(_ reminders: [IPTVReminder], now: Date) -> [IPTVReminder] {
++        reminders.filter { $0.start <= now && now < min($0.end, $0.start.addingTimeInterval(grace)) }
++            .sorted { $0.start < $1.start }
++    }
++
++    static func waiting(_ reminders: [IPTVReminder], now: Date) -> [IPTVReminder] {
++        reminders.filter { $0.start > now }.sorted { $0.start < $1.start }
++    }
++}
++
++/// "Remind me" for a programme that is still to come. tvOS shows no notifications of other apps,
++/// so the reminder appears inside avonioTV Home, on whichever screen is open.
++@MainActor
++final class IPTVReminderStore: ObservableObject {
++    static let shared = IPTVReminderStore()
++    private static let key = "iptv.reminders.v1"
++
++    @Published private(set) var reminders: [IPTVReminder] = []
++    /// Sent with a channel ID when the viewer picks Watch.
++    let watchRequests = PassthroughSubject<String, Never>()
++
++    /// The channels of the loaded line-up, so that the player can change to one of them.
++    var channels: [String: IPTVBaseChannel] = [:]
++    /// Set while another full-screen page lies over the tabs: Watch could not show anything then.
++    var tabsAreCovered = false
++    /// The full-screen player, while it shows a live channel.
++    var livePlayer: (() -> ((IPTVBaseChannel) -> Void)?)?
++    var livePlayerID: UUID?
++
++    private var profileID: String?
++    private var timer: Task<Void, Never>?
++    private var showing: IPTVReminder?
++
++    private init() {}
++
++    var ids: Set<String> { Set(reminders.map(\.id)) }
++
++    func activate(profileID: String) {
++        guard self.profileID != profileID else { return }
++        self.profileID = profileID
++        let saved = profileID.isEmpty ? nil : ProfileSettings.store(for: profileID).data(forKey: Self.key)
++        reminders = saved.flatMap { try? JSONDecoder().decode([IPTVReminder].self, from: $0) } ?? []
++        schedule()
++    }
++
++    /// Returns whether the reminder is on now.
++    @discardableResult
++    func toggle(_ programme: IPTVProgramme, on channel: IPTVBaseChannel) -> Bool {
++        let id = IPTVReminder.id(channelID: channel.id, start: programme.start)
++        let isOn = !reminders.contains { $0.id == id }
++        if isOn {
++            reminders.append(IPTVReminder(
++                channelID: channel.id, channelName: channel.name,
++                title: programme.title, start: programme.start, end: programme.end
++            ))
++        } else {
++            reminders.removeAll { $0.id == id }
++        }
++        save()
++        schedule()
++        return isOn
++    }
++
++    private func save() {
++        guard let profileID, !profileID.isEmpty else { return }
++        ProfileSettings.store(for: profileID).set(try? JSONEncoder().encode(reminders), forKey: Self.key)
++    }
++
++    private func schedule() {
++        timer?.cancel()
++        guard !reminders.isEmpty else { return }
++        timer = Task { @MainActor [weak self] in
++            while !Task.isCancelled {
++                guard let self, !self.reminders.isEmpty else { return }
++                self.showDue()
++                // Checked often rather than slept through: the clock stands still while Apple TV sleeps.
++                try? await Task.sleep(for: .seconds(5))
++            }
++        }
++    }
++
++    private func showDue() {
++        let now = Date()
++        guard UIApplication.shared.applicationState == .active else { return }
++        let due = IPTVReminderPlan.due(reminders, now: now)
++        guard showing == nil else { return }
++        if let first = due.first {
++            guard present(first) else { return }
++            reminders.removeAll { $0.id == first.id }
++            save()
++            return
++        }
++        let waiting = IPTVReminderPlan.waiting(reminders, now: now)
++        if waiting.count != reminders.count {
++            reminders = waiting
++            save()
++        }
++    }
++
++    private func present(_ reminder: IPTVReminder) -> Bool {
++        guard let top = Self.topController(), !(top is UIAlertController) else { return false }
++        let watch: (() -> Void)?
++        if let change = livePlayer?(), let channel = channels[reminder.channelID] {
++            watch = { change(channel) }
++        } else if livePlayer == nil, !tabsAreCovered {
++            watch = { [weak self] in self?.watchRequests.send(reminder.channelID) }
++        } else {
++            watch = nil
++        }
++        let alert = UIAlertController(
++            title: reminder.title,
++            message: L10n.format("avonio_reminder_starts", fallback: "Starts now on %@", reminder.channelName),
++            preferredStyle: .alert
++        )
++        if let watch {
++            alert.addAction(UIAlertAction(title: L10n.string("avonio_reminder_watch", fallback: "Watch"), style: .default) { [weak self] _ in
++                self?.showing = nil
++                watch()
++            })
++        }
++        alert.addAction(UIAlertAction(title: L10n.string("avonio_reminder_close", fallback: "Not now"), style: .cancel) { [weak self] _ in
++            self?.showing = nil
++        })
++        showing = reminder
++        top.present(alert, animated: true)
++        // Nobody in the room: it does not stay on the picture.
++        Task { @MainActor [weak self, weak alert] in
++            try? await Task.sleep(for: .seconds(60))
++            guard let self, self.showing == reminder else { return }
++            self.showing = nil
++            alert?.dismiss(animated: true)
++        }
++        return true
++    }
++
++    private static func topController() -> UIViewController? {
++        let window = UIApplication.shared.connectedScenes
++            .compactMap { $0 as? UIWindowScene }
++            .flatMap(\.windows)
++            .first { $0.isKeyWindow }
++        var top = window?.rootViewController
++        while let next = top?.presentedViewController, !next.isBeingDismissed { top = next }
++        return top
++    }
++}
++
++/// Lets a reminder change the channel in the full-screen player.
++struct IPTVReminderPlayerHook: View {
++    let viewModel: PlayerViewModel
++    @State private var id = UUID()
++
++    var body: some View {
++        Color.clear
++            .onAppear {
++                IPTVReminderStore.shared.livePlayerID = id
++                IPTVReminderStore.shared.livePlayer = { [weak viewModel] in
++                    guard let viewModel, viewModel.isLiveStream, IPTVLivePlaybackBridge.shared.isActive else { return nil }
++                    return { channel in viewModel.switchLiveChannel(to: channel) }
++                }
++            }
++            .onDisappear {
++                // A second player may have taken over before this one left.
++                guard IPTVReminderStore.shared.livePlayerID == id else { return }
++                IPTVReminderStore.shared.livePlayer = nil
++            }
++    }
++}
+diff --git a/tvosApp/NuvioTV/Sources/NuvioTVApp.swift b/tvosApp/NuvioTV/Sources/NuvioTVApp.swift
+index 1fcc3a5..db6078e 100644
+--- a/tvosApp/NuvioTV/Sources/NuvioTVApp.swift
++++ b/tvosApp/NuvioTV/Sources/NuvioTVApp.swift
+@@ -7027,6 +7027,14 @@ private struct TVMainTabView: View {
+         // with the top tab bar: there tvOS moves focus to the bar on Back,
+         // and the guard would take that press too.
+         .modifier(TVExitGuard(isEnabled: doubleBackToExit && !useTopNavigation && !isFullScreenOverlayPresented))
++        .task(id: activeProfile?.id) { IPTVReminderStore.shared.activate(profileID: activeProfile?.id ?? "") }
++        .onChange(of: isFullScreenOverlayPresented, initial: true) { _, covered in
++            IPTVReminderStore.shared.tabsAreCovered = covered
++        }
++        .onReceive(IPTVReminderStore.shared.watchRequests) { channelID in
++            IPTVHomeLiveSnapshotStore.shared.setPendingAutoTuneChannelID(channelID)
++            selectedTab = .liveTV
++        }
+     }
+ 
+     /// Search screen chosen in Settings → Layout & Discovery → Search Style.
+diff --git a/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVLiveView.swift b/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVLiveView.swift
+index 7673f59..5e74c0c 100644
+--- a/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVLiveView.swift
++++ b/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVLiveView.swift
+@@ -144,6 +144,11 @@ struct IPTVLiveView: View {
+     @State private var categoryFocusRequest: IPTVCategoryFocusRequest?
+     @State private var favoriteFocusMemory = IPTVFavoriteFocusMemory()
+     @State private var channelFocusRequest: IPTVChannelFocusRequest?
++    /// The list the Live TV screen shows, and a request to move focus into its guide.
++    @State private var homeGroup: IPTVHomeGroup = .all
++    @State private var homeFolders: [IPTVGroupFolder] = []
++    @State private var homeFolderSource: [String] = []
++    @State private var homeFocusRequest: UUID?
+ 
+     // Portal VOD (Movies & Series) State
+     @State private var vodMovies: [IPTVVODItem] = []
+@@ -476,10 +481,12 @@ struct IPTVLiveView: View {
+                     loadingText: sidebarLoadingText,
+                     isActive: isActive,
+                     focusSidebarRequestID: sidebarFocusRequestID,
++                    isCompact: activeSidebarItem == .liveTV,
+                     onSelect: { handleSidebarSelection($0, moveFocusToContent: true) }
+                 )
+-                .frame(width: 280)
++                .frame(width: activeSidebarItem == .liveTV ? 72 : 280, alignment: .leading)
+                 .frame(maxHeight: .infinity)
++                .zIndex(1)
+ 
+                 // MARK: 2. Main Content Area
+                 VStack(alignment: .leading, spacing: 14) {
+@@ -595,25 +602,13 @@ struct IPTVLiveView: View {
+                             },
+                             onExitToSidebar: returnToSidebarCurrentTab
+                         )
++                    } else if activeSidebarItem == .liveTV, !preparedLineup.baseChannels.isEmpty {
++                        if enabledSources.count > 1 { sourcePills }
++                        oneScreen(activeChannel: activeChannel, previewRequest: previewRequest)
+                     } else {
+                     // Top Source & Category Filter Pills (lazy & equatable)
+                     if enabledSources.count > 1 && activeSidebarItem != .favorites && activeSidebarItem != .recent {
+-                        IPTVSourcePillsRow(
+-                            sources: enabledSources,
+-                            selectedSourceID: selectedSourceFilterID,
+-                            onSelect: { sourceID in
+-                                guard selectedSourceFilterID != sourceID else { return }
+-                                selectedSourceFilterID = sourceID
+-                                cancelCategoryRename()
+-                                if selectedCategory != Self.allCategoriesID,
+-                                   !activeBaseCategoryGroups.contains(selectedCategory) {
+-                                    selectedCategory = Self.allCategoriesID
+-                                }
+-                                recomputeCategories()
+-                                recomputeVisibleChannels()
+-                            }
+-                        )
+-                        .equatable()
++                        sourcePills
+                     }
+ 
+                     IPTVCategoryPillsRow(
+@@ -778,7 +773,7 @@ struct IPTVLiveView: View {
+                 }
+                 .frame(maxHeight: .infinity, alignment: .top)
+                 .focusSection()
+-                .onExitCommand(perform: (activeSidebarItem == .guide || activeSidebarItem == .movies || activeSidebarItem == .series || activeSidebarItem == .sportsNow || activeSidebarItem == .account || activeSidebarItem == .sourceLoad) ? nil : returnToSidebarCurrentTab)
++                .onExitCommand(perform: (activeSidebarItem == .guide || activeSidebarItem == .movies || activeSidebarItem == .series || activeSidebarItem == .sportsNow || activeSidebarItem == .account || activeSidebarItem == .sourceLoad || (activeSidebarItem == .liveTV && !preparedLineup.baseChannels.isEmpty)) ? nil : returnToSidebarCurrentTab)
+             }
+             .frame(maxHeight: .infinity, alignment: .top)
+             .padding(.leading, 48)
+@@ -881,10 +876,21 @@ struct IPTVLiveView: View {
+         }
+         .onChange(of: activeCategoryPreferencesScopeID) { _, scopeID in
+             selectedCategory = Self.allCategoriesID
++            homeGroup = .all
+             showingHiddenCategories = false
+             cancelCategoryRename()
+             loadCategoryPreferences(for: scopeID)
+         }
++        .task(id: homePictureKey) { await startHomePictureIfIdle() }
++        .onChange(of: previewFocusRequestID) { _, _ in
++            if activeSidebarItem == .liveTV { homeFocusRequest = UUID() }
++        }
++        .onReceive(IPTVReminderStore.shared.watchRequests) { _ in
++            Task { @MainActor in
++                await Task.yield()
++                if !preparedLineup.baseChannels.isEmpty { consumePendingAutoTuneIfNeeded() }
++            }
++        }
+         .onChange(of: searchText) { _, _ in
+             if activeSidebarItem == .search {
+                 recomputeVisibleChannels()
+@@ -892,7 +898,7 @@ struct IPTVLiveView: View {
+         }
+         .onReceive(guideClock) { now in
+             guard isActive, scenePhase == .active else { return }
+-            if !guideByChannel.isEmpty || activeSidebarItem == .guide {
++            if !guideByChannel.isEmpty || activeSidebarItem == .guide || activeSidebarItem == .liveTV {
+                 guideNow = now
+                 if activeSidebarItem == .sportsNow || activeSidebarItem == .search {
+                     recomputeVisibleChannels()
+@@ -963,6 +969,87 @@ struct IPTVLiveView: View {
+         }
+     }
+ 
++    // MARK: - Live TV on one screen
++    private var sourcePills: some View {
++        IPTVSourcePillsRow(
++            sources: enabledSources,
++            selectedSourceID: selectedSourceFilterID,
++            onSelect: { sourceID in
++                guard selectedSourceFilterID != sourceID else { return }
++                selectedSourceFilterID = sourceID
++                cancelCategoryRename()
++                if selectedCategory != Self.allCategoriesID,
++                   !activeBaseCategoryGroups.contains(selectedCategory) {
++                    selectedCategory = Self.allCategoriesID
++                }
++                recomputeCategories()
++                recomputeVisibleChannels()
++            }
++        )
++        .equatable()
++    }
++
++    @ViewBuilder
++    private func oneScreen(activeChannel: IPTVBaseChannel?, previewRequest: IPTVInlinePreviewRequestKey?) -> some View {
++        let isPreviewing = previewRequest != nil && inlinePreviewChannelID == activeChannel?.id
++        let isReady = inlinePreviewIsReady || inlineAetherPreviewIsReady
++        IPTVOneScreenView(
++            channels: cachedVisibleChannels,
++            channelsByID: preparedLineup.baseChannelsByID,
++            folders: homeFolders,
++            groupNames: categoryPreferences.customNames,
++            selectedGroup: homeGroup,
++            playingChannel: activeChannel,
++            isPicturePlaying: isPreviewing && isReady,
++            isFavorite: { isFavorite(channelID: $0) },
++            favoritesRevision: favorites,
++            now: guideNow,
++            isActive: isActive,
++            isLoadingGuide: guideTask != nil,
++            guideFailed: guideFailures > 0 || guideUnavailable,
++            timeFormatter: guideTimeFormatter,
++            focusRequest: $homeFocusRequest,
++            programmes: { programmes(for: $0) },
++            onSelectGroup: { group in
++                homeGroup = group
++                recomputeVisibleChannels()
++            },
++            onPlay: playChannel,
++            onPlayCatchup: { channel, programme in playCatchup(channel: channel, programme: programme) },
++            onRecord: { channel, programme, toNAS in record(channel: channel, programme: programme, toNAS: toNAS) },
++            onToggleFavorite: { toggleFavorite(channelID: $0.id) },
++            onHide: { setChannelHidden(true, channel: $0) },
++            onAddToMultiview: addToMultiview,
++            onRetryGuide: retryGuide,
++            onExitToSidebar: returnToSidebarCurrentTab
++        ) {
++            IPTVOneScreenPicture(
++                channel: activeChannel,
++                player: isFullscreenPreviewTransitionActive ? nil : inlinePreviewPlayer,
++                aether: isFullscreenPreviewTransitionActive ? nil : inlineAetherPreviewController,
++                aetherIsReady: inlineAetherPreviewIsReady,
++                isLoading: isPreviewing && !isReady && inlinePreviewErrorMessage == nil && !isFullscreenPreviewTransitionActive,
++                message: errorMessage ?? (isPreviewing ? inlinePreviewErrorMessage : nil),
++                onReady: { player, channelID in markInlinePreviewReady(for: player, channelID: channelID) }
++            )
++        }
++    }
++
++    private var homePictureKey: String {
++        "\(isActive)|\(activeSidebarItem == .liveTV)|\(loading)|\(preparedLineup.baseChannels.isEmpty)|\(scenePhase == .active)"
++    }
++
++    /// Live TV opens with the channel watched last playing in the picture.
++    private func startHomePictureIfIdle() async {
++        guard isActive, scenePhase == .active, activeSidebarItem == .liveTV, !loading, !preparedLineup.baseChannels.isEmpty else { return }
++        try? await Task.sleep(for: .milliseconds(700))
++        guard !Task.isCancelled, isActive, activeSidebarItem == .liveTV, inlinePreviewChannelID == nil,
++              externalFullscreenReturnChannelID == nil, !showingCredentialsModal,
++              let key = recentChannelKeys.first,
++              let channel = preparedLineup.baseChannels.first(where: { $0.streamURL != nil && favoriteKeys[$0.id] == key }) else { return }
++        selectChannelForPreview(channel, openFullscreenIfAlreadyPreviewing: false)
++    }
++
+     // MARK: - Navigation Tabs
+     enum IPTVNavTab: String, CaseIterable {
+         case search
+@@ -1050,7 +1137,7 @@ struct IPTVLiveView: View {
+             recomputeCategories()
+             recomputeVisibleChannels()
+             if moveFocusToContent {
+-                focusChannelListAfterPanelSelection(for: .liveTV)
++                homeFocusRequest = UUID()
+             }
+         case .movies:
+             inlinePreviewChannelID = nil
+@@ -1976,6 +2063,10 @@ struct IPTVLiveView: View {
+             base,
+             preferences: categoryPreferences
+         )
++        if homeFolderSource != orderedVisible {
++            homeFolderSource = orderedVisible
++            homeFolders = IPTVGroupFolder.build(orderedVisible)
++        }
+         let newAll = [Self.allCategoriesID] + orderedVisible
+         if cachedAllCategories != newAll {
+             cachedAllCategories = newAll
+@@ -1997,7 +2088,19 @@ struct IPTVLiveView: View {
+         }
+     }
+ 
++    private var listTab: IPTVNavTab {
++        guard activeSidebarItem == .liveTV else { return activeSidebarItem }
++        switch homeGroup {
++        case .favorites: return .favorites
++        case .recent: return .recent
++        case .all, .country, .category: return .liveTV
++        }
++    }
++
+     private func recomputeVisibleChannels() {
++        // The Live TV screen shows favourites and recent channels as groups of its own.
++        let isHome = self.activeSidebarItem == .liveTV
++        let activeSidebarItem = listTab
+         if isChoosingCategory {
+             if !cachedVisibleChannels.isEmpty { cachedVisibleChannels = [] }
+             return
+@@ -2052,6 +2155,22 @@ struct IPTVLiveView: View {
+             }
+         }
+ 
++        if isHome {
++            result = result.filter { !IPTVNoticeChannel.isNotice(name: $0.name, group: $0.group) }
++            switch homeGroup {
++            case .category(let name):
++                result = result.filter { $0.group == name }
++            case .country(let code):
++                let groups = Set(homeFolders.flatMap { folder -> [String] in
++                    if case .country(code, let groups) = folder { return groups }
++                    return []
++                })
++                result = result.filter { groups.contains($0.group) }
++            case .all, .favorites, .recent:
++                break
++            }
++        }
++
+         // Use only the current EPG programme, never an upcoming listing or the static playlist group.
+         if activeSidebarItem == .sportsNow {
+             if guideByChannel.isEmpty {
+@@ -2688,6 +2807,7 @@ struct IPTVLiveView: View {
+     }
+ 
+     private func playChannel(_ channel: IPTVBaseChannel) {
++        if activeSidebarItem == .liveTV { errorMessage = nil }
+         let programmes = programmes(for: channel)
+         stalkerPlayTask?.cancel()
+         stalkerPlayTask = nil
+@@ -3773,7 +3893,7 @@ struct IPTVLiveView: View {
+         let store = IPTVFavoritesStore(defaults: ProfileSettings.store(for: profileID))
+         store.save(favorites)
+         store.saveOrder(favoriteOrder)
+-        if activeSidebarItem == .favorites {
++        if listTab == .favorites {
+             recomputeVisibleChannels()
+         }
+         publishHomeLiveSnapshot()
+@@ -3911,6 +4031,7 @@ struct IPTVLiveView: View {
+                 // holds the matching preparedLineup: zero async delay and zero empty flash.
+                 if preparedLineup.baseChannels.isEmpty, let cachedLineup = cached?.preparedLineup {
+                     preparedLineup = cachedLineup
++                    IPTVReminderStore.shared.channels = cachedLineup.baseChannelsByID
+                     favoriteKeys = cachedLineup.favoriteKeys
+                     if selectedChannelID.flatMap({ cachedLineup.baseChannelsByID[$0] }) == nil {
+                         selectedChannelID = cachedLineup.baseChannels.first?.id
+@@ -4357,6 +4478,7 @@ struct IPTVLiveView: View {
+         }.value
+ 
+         preparedLineup = lineup
++        IPTVReminderStore.shared.channels = lineup.baseChannelsByID
+         favoriteKeys = lineup.favoriteKeys
+         if let filterID = selectedSourceFilterID, !enabledSources.contains(where: { $0.id == filterID }) {
+             selectedSourceFilterID = nil
+@@ -5237,6 +5359,8 @@ enum IPTVLiveFocusPolicy {
+             case .movies: return hasVODMovies
+             case .series: return hasVODSeries
+             case .sourceLoad: return hasSourceLoadStatus
++            // Part of the Live TV screen.
++            case .guide, .favorites, .recent: return false
+             default: return true
+             }
+         }
+@@ -5318,16 +5442,21 @@ private struct IPTVSidebarView: View {
+     var loadingText: String? = nil
+     let isActive: Bool
+     let focusSidebarRequestID: UUID
++    /// Icons only, until the remote comes to it: the page needs the width.
++    var isCompact = false
+     let onSelect: (IPTVLiveView.IPTVNavTab) -> Void
+ 
+     @FocusState private var focusedTab: IPTVLiveView.IPTVNavTab?
+ 
++    private var showsIconsOnly: Bool { isCompact && focusedTab == nil }
++
+     var body: some View {
+         VStack(alignment: .leading, spacing: 8) {
+             Text(L10n.string("nav_live_tv", fallback: "Live TV"))
+                 .font(.system(size: 38, weight: .bold))
+                 .foregroundColor(.white)
+                 .lineLimit(1)
++                .opacity(showsIconsOnly ? 0 : 1)
+                 .minimumScaleFactor(0.75)
+                 .padding(.bottom, 14)
+                 .padding(.leading, 10)
+@@ -5349,15 +5478,17 @@ private struct IPTVSidebarView: View {
+                             .font(.system(size: 22, weight: .semibold))
+                             .foregroundColor(isFocused ? .black : (isSelected ? .white.opacity(0.92) : .white.opacity(0.78)))
+                             .frame(width: 24)
++                        if !showsIconsOnly {
+                         Text(tab.title)
+                             .font(.system(size: 21, weight: (isFocused || isSelected) ? .bold : .medium))
+                             .foregroundColor(isFocused ? .black : (isSelected ? .white.opacity(0.96) : .white.opacity(0.82)))
+                             .lineLimit(1)
+                             .minimumScaleFactor(0.72)
+                         Spacer(minLength: 0)
++                        }
+                     }
+-                    .padding(.horizontal, 16)
+-                    .frame(maxWidth: .infinity, minHeight: 58, alignment: .leading)
++                    .padding(.horizontal, showsIconsOnly ? 0 : 16)
++                    .frame(maxWidth: .infinity, minHeight: 58, alignment: showsIconsOnly ? .center : .leading)
+                     .background(
+                         Capsule()
+                             .fill(
+@@ -5391,14 +5522,25 @@ private struct IPTVSidebarView: View {
+             if loading {
+                 HStack(spacing: 10) {
+                     ProgressView()
+-                    Text(loadingText ?? L10n.string("iptv_loading_source", fallback: "Loading source…"))
+-                        .font(.caption)
+-                        .foregroundColor(.secondary)
+-                        .lineLimit(1)
++                    if !showsIconsOnly {
++                        Text(loadingText ?? L10n.string("iptv_loading_source", fallback: "Loading source…"))
++                            .font(.caption)
++                            .foregroundColor(.secondary)
++                            .lineLimit(1)
++                    }
+                 }
+                 .padding(.leading, 8)
+             }
+         }
++        .frame(width: showsIconsOnly ? 60 : 280, alignment: .leading)
++        .background {
++            if isCompact && !showsIconsOnly {
++                RoundedRectangle(cornerRadius: 24)
++                    .fill(Color(red: 0.07, green: 0.07, blue: 0.09))
++                    .padding(-16)
++                    .shadow(color: .black.opacity(0.6), radius: 30)
++            }
++        }
+         .focusSection()
+         .defaultFocusIfAvailable($focusedTab, activeSidebarItem)
+         .onChange(of: focusSidebarRequestID) { _, _ in
+@@ -6011,6 +6153,53 @@ private struct IPTVChannelRowView: View, Equatable {
+     }
+ }
+ 
++/// The live picture in the corner of the Live TV screen.
++private struct IPTVOneScreenPicture: View {
++    let channel: IPTVBaseChannel?
++    let player: AVPlayer?
++    let aether: IPTVInlineAetherPreviewController?
++    let aetherIsReady: Bool
++    let isLoading: Bool
++    let message: String?
++    let onReady: (AVPlayer, String) -> Void
++
++    var body: some View {
++        ZStack {
++            Color.black
++            if let channel {
++                channel.brandColor.opacity(0.22)
++                VStack(spacing: 10) {
++                    IPTVChannelBadgeView(channel: channel, size: CGSize(width: 96, height: 66))
++                    if let message, !message.isEmpty {
++                        Text(message)
++                            .font(.system(size: 17, weight: .medium))
++                            .foregroundColor(.white.opacity(0.85))
++                            .multilineTextAlignment(.center)
++                            .lineLimit(3)
++                            .padding(.horizontal, 16)
++                    } else if isLoading {
++                        ProgressView()
++                    } else {
++                        Image(systemName: "play.fill")
++                            .font(.system(size: 24))
++                            .foregroundColor(.white.opacity(0.7))
++                    }
++                }
++                if let player {
++                    IPTVVideoSurface(player: player) { onReady(player, channel.id) }
++                        .id(ObjectIdentifier(player))
++                        .allowsHitTesting(false)
++                } else if let aether, aether.activeChannelID == channel.id {
++                    IPTVAetherVideoSurface(controller: aether)
++                        .id(ObjectIdentifier(aether))
++                        .opacity(aetherIsReady ? 1 : 0)
++                        .allowsHitTesting(false)
++                }
++            }
++        }
++    }
++}
++
+ private struct IPTVLivePreviewCard: View {
+     let activeChannel: IPTVBaseChannel?
+     let activeEPG: IPTVChannelEPGSnapshot?
+diff --git a/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVOneScreenView.swift b/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVOneScreenView.swift
+new file mode 100644
+index 0000000..102c790
+--- /dev/null
++++ b/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVOneScreenView.swift
+@@ -0,0 +1,969 @@
++import SwiftUI
++
++/// Where the remote is on the Live TV screen.
++enum IPTVOneScreenTarget: Hashable {
++    enum Chip: Hashable { case earlier, now, evening, late, tomorrow, later, retry }
++
++    case picture
++    case chip(Chip)
++    case group(IPTVHomeGroup)
++    case slot(channelID: String, start: Date)
++    /// Thin strips beside the guide: reaching one moves the guide's time.
++    case earlierEdge
++    case laterEdge
++}
++
++private enum IPTVOneScreenColor {
++    static let live = Color(red: 0.90, green: 0.22, blue: 0.31)
++    static let tile = Color.white.opacity(0.07)
++    static let tileNow = Color.white.opacity(0.15)
++    static let edge = Color.white.opacity(0.12)
++    static let rowOn = Color(red: 0.90, green: 0.22, blue: 0.31).opacity(0.16)
++}
++
++/// Live TV on one screen: the live picture with what is on, the groups, the channels and
++/// their programmes. The other avonioTV apps have the same screen.
++struct IPTVOneScreenView<Picture: View>: View {
++    let channels: [IPTVIndexedChannel]
++    let channelsByID: [String: IPTVBaseChannel]
++    let folders: [IPTVGroupFolder]
++    let groupNames: [String: String]
++    let selectedGroup: IPTVHomeGroup
++    /// The channel in the picture.
++    let playingChannel: IPTVBaseChannel?
++    let isPicturePlaying: Bool
++    let isFavorite: (String) -> Bool
++    /// Only so that the rows follow a change of the favourites.
++    let favoritesRevision: Set<String>
++    let now: Date
++    let isActive: Bool
++    let isLoadingGuide: Bool
++    let guideFailed: Bool
++    let timeFormatter: DateFormatter
++    /// Set to move focus into the guide; cleared once that is done.
++    @Binding var focusRequest: UUID?
++    let programmes: (IPTVBaseChannel) -> [IPTVProgramme]
++    let onSelectGroup: (IPTVHomeGroup) -> Void
++    let onPlay: (IPTVBaseChannel) -> Void
++    let onPlayCatchup: (IPTVBaseChannel, IPTVProgramme) -> Void
++    let onRecord: (IPTVBaseChannel, IPTVProgramme, _ toNAS: Bool) -> Void
++    let onToggleFavorite: (IPTVBaseChannel) -> Void
++    let onHide: (IPTVBaseChannel) -> Void
++    let onAddToMultiview: (IPTVBaseChannel) -> Void
++    let onRetryGuide: () -> Void
++    let onExitToSidebar: () -> Void
++    @ViewBuilder let picture: () -> Picture
++
++    private struct RowRequest: Equatable {
++        let id = UUID()
++        let channelID: String
++        let time: Date
++        let isCentered: Bool
++    }
++
++    private static var firstBatch: Int { 60 }
++    private static var batchStep: Int { 80 }
++    private let channelWidth: CGFloat = 318
++    private let edgeWidth: CGFloat = 14
++    private let rowHeight: CGFloat = 74
++
++    @FocusState private var focus: IPTVOneScreenTarget?
++    @ObservedObject private var reminders = IPTVReminderStore.shared
++    @State private var recordingIDs = DownloadManager.shared.recordingIDs
++    /// nil while the guide shows the present.
++    @State private var windowOverride: Date?
++    @State private var renderLimit = 60
++    @State private var openFolders: Set<String> = []
++    @State private var lastSlot: (channelID: String, start: Date)?
++    @State private var rowRequest: RowRequest?
++    @State private var groupRequest: UUID?
++    @State private var groupTask: Task<Void, Never>?
++    /// The group was chosen and the guide should take focus once its channels are there.
++    @State private var entersGuide = false
++
++    private var windowStart: Date {
++        IPTVGuideWindow.clamped(windowOverride ?? IPTVGuideWindow.halfHour(now), now: now)
++    }
++
++    private var windowEnd: Date { windowStart.addingTimeInterval(IPTVGuideWindow.span) }
++    private var isAhead: Bool { windowStart > IPTVGuideWindow.halfHour(now) }
++    private var isAway: Bool { windowStart != IPTVGuideWindow.halfHour(now) }
++
++    private var canGoLater: Bool {
++        windowStart < IPTVGuideWindow.clamped(.distantFuture, now: now)
++    }
++
++    private var canGoEarlier: Bool {
++        windowStart > IPTVGuideWindow.clamped(.distantPast, now: now)
++    }
++
++    private var listKey: String {
++        "\(channels.count)|\(channels.first?.id ?? "")|\(channels.last?.id ?? "")|\(selectedGroup)"
++    }
++
++    private func slots(for channel: IPTVBaseChannel) -> [IPTVGuideSlot] {
++        IPTVGuideWindow.slots(programmes(channel), from: windowStart, to: windowEnd)
++    }
++
++    var body: some View {
++        VStack(alignment: .leading, spacing: 14) {
++            header
++                .frame(height: 226)
++            chips
++            HStack(alignment: .top, spacing: 16) {
++                groupColumn
++                    .frame(width: 270)
++                guide
++            }
++            .frame(maxHeight: .infinity, alignment: .top)
++        }
++        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
++        .onExitCommand(perform: goBack)
++        .onChange(of: focus) { old, new in focusMoved(from: old, to: new) }
++        .onChange(of: focusRequest, initial: true) { _, request in
++            guard request != nil else { return }
++            Task { @MainActor in
++                await Task.yield()
++                focusRequest = nil
++                guard isActive else { return }
++                enterGuide(at: playingChannel?.id)
++            }
++        }
++        .onChange(of: listKey) { _, _ in
++            renderLimit = Self.firstBatch
++            if entersGuide {
++                entersGuide = false
++                enterGuide(at: playingChannel?.id)
++            }
++        }
++        .onReceive(NotificationCenter.default.publisher(for: DownloadManager.changed)) { _ in
++            recordingIDs = DownloadManager.shared.recordingIDs
++        }
++        .onDisappear { groupTask?.cancel() }
++    }
++
++    // MARK: - Header
++
++    private var header: some View {
++        HStack(alignment: .top, spacing: 26) {
++            Button {
++                if let playingChannel { onPlay(playingChannel) }
++            } label: {
++                picture()
++                    .frame(width: 226 * 16 / 9, height: 226)
++                    .clipShape(RoundedRectangle(cornerRadius: 16))
++                    .overlay(IPTVFocusOutline(shape: RoundedRectangle(cornerRadius: 16)))
++            }
++            .buttonStyle(PosterCardButtonStyle())
++            .focusEffectDisabledIfAvailable()
++            .focused($focus, equals: .picture)
++            .disabled(playingChannel == nil)
++
++            details
++                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
++
++            Text(timeFormatter.string(from: now))
++                .font(.system(size: 34, weight: .semibold))
++                .monospacedDigit()
++                .foregroundColor(.white.opacity(0.9))
++        }
++    }
++
++    /// The programme under the remote; without one, the channel in the picture.
++    private var shown: (channel: IPTVBaseChannel, programme: IPTVProgramme?)? {
++        if case .slot? = focus, let lastSlot, let channel = channelsByID[lastSlot.channelID] {
++            return (channel, slots(for: channel).first { $0.id == lastSlot.start }?.programme)
++        }
++        guard let playingChannel else { return nil }
++        return (playingChannel, IPTVChannelGuideLookup.currentProgramme(in: programmes(playingChannel), at: now))
++    }
++
++    @ViewBuilder
++    private var details: some View {
++        if let shown {
++            let programme = shown.programme
++            let isOn = programme.map { $0.start <= now && now < $0.end } ?? !isAhead
++            VStack(alignment: .leading, spacing: 10) {
++                HStack(spacing: 12) {
++                    if isOn {
++                        Text(L10n.string("iptv_live_badge", fallback: "Live").uppercased())
++                            .font(.system(size: 16, weight: .heavy))
++                            .foregroundColor(.white)
++                            .padding(.horizontal, 10)
++                            .padding(.vertical, 4)
++                            .background(RoundedRectangle(cornerRadius: 6).fill(IPTVOneScreenColor.live))
++                    }
++                    IPTVChannelBadgeView(channel: shown.channel, size: CGSize(width: 58, height: 38))
++                    Text(shown.channel.name)
++                        .font(.system(size: 23, weight: .semibold))
++                        .foregroundColor(.white.opacity(0.78))
++                        .lineLimit(1)
++                }
++                Text(programme?.title ?? L10n.string("avonio_guide_no_info", fallback: "No programme information"))
++                    .font(.system(size: 36, weight: .bold))
++                    .foregroundColor(.white)
++                    .lineLimit(2)
++                    .minimumScaleFactor(0.8)
++                if let programme {
++                    HStack(spacing: 14) {
++                        Text(times(programme))
++                            .monospacedDigit()
++                        Text(relation(programme))
++                            .foregroundColor(.white.opacity(0.6))
++                    }
++                    .font(.system(size: 23, weight: .medium))
++                    .foregroundColor(.white.opacity(0.85))
++                    if isOn {
++                        progress(programme)
++                            .frame(width: 420, height: 6)
++                    }
++                }
++            }
++        } else {
++            Text(L10n.string("avonio_guide_pick", fallback: "Choose a channel and press the remote to watch it."))
++                .font(.system(size: 26, weight: .medium))
++                .foregroundColor(.white.opacity(0.7))
++        }
++    }
++
++    private func progress(_ programme: IPTVProgramme) -> some View {
++        let length = max(1, programme.end.timeIntervalSince(programme.start))
++        let part = min(max(now.timeIntervalSince(programme.start) / length, 0), 1)
++        return GeometryReader { geometry in
++            ZStack(alignment: .leading) {
++                Capsule().fill(Color.white.opacity(0.2))
++                Capsule().fill(IPTVOneScreenColor.live).frame(width: geometry.size.width * part)
++            }
++        }
++    }
++
++    private func times(_ programme: IPTVProgramme) -> String {
++        "\(timeFormatter.string(from: programme.start)) – \(timeFormatter.string(from: programme.end))"
++    }
++
++    private func relation(_ programme: IPTVProgramme) -> String {
++        if programme.end <= now { return L10n.string("avonio_guide_over", fallback: "Over") }
++        if programme.start <= now {
++            let left = max(1, Int((programme.end.timeIntervalSince(now) / 60).rounded(.up)))
++            return L10n.format("avonio_guide_minutes_left", fallback: "%d min left", left)
++        }
++        let minutes = max(1, Int((programme.start.timeIntervalSince(now) / 60).rounded(.up)))
++        if minutes < 60 { return L10n.format("avonio_guide_in_minutes", fallback: "Starts in %d min", minutes) }
++        return dayName(programme.start)
++    }
++
++    private func dayName(_ date: Date) -> String {
++        let calendar = Calendar.current
++        if calendar.isDate(date, inSameDayAs: now) { return L10n.string("avonio_today", fallback: "Today") }
++        if let tomorrow = calendar.date(byAdding: .day, value: 1, to: now), calendar.isDate(date, inSameDayAs: tomorrow) {
++            return L10n.string("avonio_tomorrow", fallback: "Tomorrow")
++        }
++        return date.formatted(Date.FormatStyle(locale: L10n.activeLocale).weekday(.wide))
++    }
++
++    // MARK: - Times
++
++    private var chips: some View {
++        HStack(spacing: 12) {
++            chip(.earlier, L10n.string("iptv_guide_earlier", fallback: "Earlier"), icon: "chevron.left", enabled: canGoEarlier) {
++                windowOverride = IPTVGuideWindow.clamped(windowStart.addingTimeInterval(-IPTVGuideWindow.span), now: now)
++            }
++            chip(.now, L10n.string("iptv_guide_now", fallback: "Now"), isOn: !isAway) { jump(to: nil) }
++            if let evening = IPTVGuideWindow.evening(20, 15, now: now) {
++                chip(.evening, timeFormatter.string(from: evening), isOn: isWindow(at: evening)) { jump(to: evening) }
++            }
++            if let late = IPTVGuideWindow.evening(22, 0, now: now) {
++                chip(.late, timeFormatter.string(from: late), isOn: isWindow(at: late)) { jump(to: late) }
++            }
++            if let tomorrow = IPTVGuideWindow.evening(20, 15, daysAhead: 1, now: now) {
++                chip(
++                    .tomorrow,
++                    "\(L10n.string("avonio_tomorrow", fallback: "Tomorrow")) \(timeFormatter.string(from: tomorrow))",
++                    isOn: isWindow(at: tomorrow)
++                ) { jump(to: tomorrow) }
++            }
++            chip(.later, L10n.string("iptv_guide_later", fallback: "Later"), icon: "chevron.right", enabled: canGoLater) {
++                windowOverride = IPTVGuideWindow.clamped(windowStart.addingTimeInterval(IPTVGuideWindow.span), now: now)
++            }
++            Spacer(minLength: 12)
++            if isLoadingGuide {
++                ProgressView()
++                Text(L10n.string("iptv_guide_loading", fallback: "Loading program guide…"))
++                    .font(.system(size: 19, weight: .medium))
++                    .foregroundColor(.white.opacity(0.7))
++                    .lineLimit(1)
++            } else if guideFailed {
++                Text(L10n.string("avonio_guide_failed", fallback: "Part of the TV guide did not load."))
++                    .font(.system(size: 19, weight: .medium))
++                    .foregroundColor(.white.opacity(0.7))
++                    .lineLimit(1)
++                chip(.retry, L10n.string("action_retry", fallback: "Retry"), icon: "arrow.clockwise") {
++                    onRetryGuide()
++                    enterGuide(at: lastSlot?.channelID)
++                }
++            }
++        }
++        .frame(height: 50)
++        .focusSection()
++    }
++
++    private func chip(
++        _ id: IPTVOneScreenTarget.Chip, _ title: String, icon: String? = nil,
++        isOn: Bool = false, enabled: Bool = true, action: @escaping () -> Void
++    ) -> some View {
++        Button(action: action) {
++            IPTVOneScreenChipLabel(title: title, icon: icon, isOn: isOn, isEnabled: enabled)
++        }
++        .buttonStyle(PosterCardButtonStyle())
++        .focusEffectDisabledIfAvailable()
++        .focused($focus, equals: .chip(id))
++        .disabled(!enabled)
++    }
++
++    private func isWindow(at time: Date) -> Bool {
++        isAway && windowStart == IPTVGuideWindow.halfHour(time)
++    }
++
++    private func jump(to time: Date?) {
++        windowOverride = time.map { IPTVGuideWindow.halfHour($0) }
++        enterGuide(at: lastSlot?.channelID ?? playingChannel?.id, time: time ?? now)
++    }
++
++    // MARK: - Groups
++
++    private var groupColumn: some View {
++        ScrollViewReader { proxy in
++            ScrollView(.vertical, showsIndicators: false) {
++                LazyVStack(alignment: .leading, spacing: 6) {
++                    groupRow(.favorites, L10n.string("iptv_nav_favorites", fallback: "Favorites"), icon: "heart.fill")
++                    groupRow(.recent, L10n.string("iptv_nav_recent", fallback: "Recently watched"), icon: "clock.fill")
++                    groupRow(.all, L10n.string("iptv_all_channels", fallback: "All channels"), icon: "tv")
++                    ForEach(folders) { folder in
++                        switch folder {
++                        case .group(let name):
++                            groupRow(.category(name), groupNames[name] ?? name)
++                        case .country(let code, let groups):
++                            let isOpen = openFolders.contains(code)
++                            groupRow(
++                                .country(code), IPTVGroupCountry.title(code, locale: L10n.activeLocale),
++                                trailing: isOpen ? "chevron.down" : "chevron.right"
++                            )
++                            if isOpen {
++                                ForEach(groups, id: \.self) { name in
++                                    groupRow(.category(name), groupNames[name] ?? name, isInside: true)
++                                }
++                            }
++                        }
++                    }
++                }
++                .padding(.vertical, 4)
++            }
++            .onChange(of: groupRequest) { _, request in
++                guard request != nil else { return }
++                openFolderOfSelection()
++                Task { @MainActor in
++                    await Task.yield()
++                    proxy.scrollTo(selectedGroup, anchor: .center)
++                    try? await Task.sleep(for: .milliseconds(40))
++                    guard isActive else { return }
++                    focus = .group(selectedGroup)
++                }
++            }
++        }
++        .focusSection()
++    }
++
++    private func groupRow(
++        _ group: IPTVHomeGroup, _ title: String, icon: String? = nil, trailing: String? = nil, isInside: Bool = false
++    ) -> some View {
++        Button {
++            press(group)
++        } label: {
++            IPTVOneScreenGroupLabel(
++                title: title, icon: icon, trailing: trailing,
++                isSelected: group == selectedGroup, isInside: isInside
++            )
++        }
++        .buttonStyle(PosterCardButtonStyle())
++        .focusEffectDisabledIfAvailable()
++        .focused($focus, equals: .group(group))
++        .id(group)
++    }
++
++    private func press(_ group: IPTVHomeGroup) {
++        groupTask?.cancel()
++        if case .country(let code) = group {
++            if openFolders.contains(code) { openFolders.remove(code) } else { openFolders.insert(code) }
++            if group != selectedGroup { onSelectGroup(group) }
++            return
++        }
++        choose(group)
++    }
++
++    /// Shows a group and goes to its channels.
++    private func choose(_ group: IPTVHomeGroup) {
++        guard group != selectedGroup else {
++            enterGuide(at: playingChannel?.id)
++            return
++        }
++        entersGuide = true
++        onSelectGroup(group)
++    }
++
++    private func openFolderOfSelection() {
++        guard case .category(let name) = selectedGroup else { return }
++        for case .country(let code, let groups) in folders where groups.contains(name) { openFolders.insert(code) }
++    }
++
++    // MARK: - Guide
++
++    private var guide: some View {
++        HStack(spacing: 0) {
++            edge(.earlierEdge, isOn: isAhead)
++            if channels.isEmpty {
++                Text(emptyMessage)
++                    .font(.system(size: 26, weight: .medium))
++                    .foregroundColor(.white.opacity(0.7))
++                    .frame(maxWidth: .infinity, maxHeight: .infinity)
++            } else {
++                GeometryReader { geometry in
++                    let timeline = max(1, geometry.size.width - channelWidth)
++                    VStack(spacing: 6) {
++                        axis(timeline)
++                        rows(timeline)
++                    }
++                }
++            }
++            edge(.laterEdge, isOn: canGoLater && !channels.isEmpty)
++        }
++        .focusSection()
++    }
++
++    private var emptyMessage: String {
++        switch selectedGroup {
++        case .favorites:
++            return L10n.string("avonio_guide_no_favorites", fallback: "No favourites yet. Hold the remote's button on a channel to add it.")
++        case .recent: return L10n.string("iptv_empty_recent", fallback: "No recently watched channels")
++        default: return L10n.string("iptv_empty_category", fallback: "No channels in this category")
++        }
++    }
++
++    @ViewBuilder
++    private func edge(_ target: IPTVOneScreenTarget, isOn: Bool) -> some View {
++        if isOn {
++            Button {} label: {
++                Color.white.opacity(0.001)
++                    .frame(width: edgeWidth)
++                    .frame(maxHeight: .infinity)
++            }
++            .buttonStyle(PosterCardButtonStyle())
++            .focusEffectDisabledIfAvailable()
++            .focused($focus, equals: target)
++            .accessibilityHidden(true)
++        } else {
++            Color.clear.frame(width: edgeWidth)
++        }
++    }
++
++    private func axis(_ timeline: CGFloat) -> some View {
++        HStack(spacing: 0) {
++            Text(dayName(windowStart))
++                .font(.system(size: 20, weight: .semibold))
++                .foregroundColor(.white.opacity(0.7))
++                .frame(width: channelWidth, alignment: .leading)
++            ForEach(0..<4, id: \.self) { index in
++                Text(timeFormatter.string(from: windowStart.addingTimeInterval(Double(index) * IPTVGuideWindow.tick)))
++                    .font(.system(size: 19, weight: .medium))
++                    .monospacedDigit()
++                    .foregroundColor(.white.opacity(0.6))
++                    .frame(width: timeline / 4, alignment: .leading)
++            }
++        }
++        .frame(height: 30)
++        .overlay(alignment: .topLeading) {
++            if let x = nowOffset(timeline) {
++                Text(timeFormatter.string(from: now))
++                    .font(.system(size: 17, weight: .bold))
++                    .monospacedDigit()
++                    .foregroundColor(.white)
++                    .padding(.horizontal, 8)
++                    .frame(height: 28)
++                    .background(Capsule().fill(IPTVOneScreenColor.live))
++                    .fixedSize()
++                    .offset(x: min(channelWidth + timeline - 72, max(channelWidth, channelWidth + x - 34)))
++            }
++        }
++    }
++
++    private func nowOffset(_ timeline: CGFloat) -> CGFloat? {
++        let passed = now.timeIntervalSince(windowStart)
++        guard passed >= 0, passed <= IPTVGuideWindow.span else { return nil }
++        return timeline * passed / IPTVGuideWindow.span
++    }
++
++    private func rows(_ timeline: CGFloat) -> some View {
++        ScrollViewReader { proxy in
++            ScrollView(.vertical, showsIndicators: false) {
++                LazyVStack(spacing: 6) {
++                    ForEach(channels.prefix(renderLimit)) { row in
++                        IPTVOneScreenRow(
++                            number: row.number,
++                            channel: row.channel,
++                            slots: slots(for: row.channel),
++                            now: now,
++                            timeline: timeline,
++                            channelWidth: channelWidth,
++                            height: rowHeight,
++                            isPlaying: isPicturePlaying && row.id == playingChannel?.id,
++                            isFavorite: isFavorite(row.id),
++                            isFocusedRow: isFocusedRow(row.id),
++                            marks: marks(for: row.channel),
++                            focus: $focus,
++                            timeFormatter: timeFormatter,
++                            onPress: { press($0, on: row.channel) },
++                            menu: { menu($0, on: row.channel) }
++                        )
++                        .equatable()
++                        .id(row.id)
++                        .onAppear {
++                            if row.number > renderLimit - 20, renderLimit < channels.count {
++                                renderLimit += Self.batchStep
++                            }
++                        }
++                    }
++                }
++                .padding(.bottom, 8)
++                .overlay(alignment: .topLeading) {
++                    if let x = nowOffset(timeline) {
++                        Rectangle()
++                            .fill(IPTVOneScreenColor.live)
++                            .frame(width: 2)
++                            .frame(maxHeight: .infinity)
++                            .offset(x: channelWidth + x)
++                            .allowsHitTesting(false)
++                            .accessibilityHidden(true)
++                    }
++                }
++            }
++            .clipped()
++            .onChange(of: rowRequest, initial: true) { _, request in
++                guard let request else { return }
++                Task { @MainActor in await goTo(request, proxy) }
++            }
++        }
++        .id(selectedGroup)
++    }
++
++    private func isFocusedRow(_ channelID: String) -> Bool {
++        if case .slot(channelID, _)? = focus { return true }
++        return false
++    }
++
++    private func marks(for channel: IPTVBaseChannel) -> IPTVOneScreenMarks {
++        guard !recordingIDs.isEmpty || !reminders.reminders.isEmpty else { return IPTVOneScreenMarks() }
++        var marks = IPTVOneScreenMarks()
++        for reminder in reminders.reminders where reminder.channelID == channel.id { marks.reminders.insert(reminder.start) }
++        if !recordingIDs.isEmpty {
++            for slot in slots(for: channel) {
++                guard let start = slot.programme?.start else { continue }
++                if recordingIDs.contains(Recording.metaID(channelID: channel.id, start: start)) { marks.recordings.insert(start) }
++            }
++        }
++        return marks
++    }
++
++    // MARK: - Moving about
++
++    /// Focuses a channel's tile: the one asked for, or the first in the list.
++    private func enterGuide(at channelID: String?, time: Date? = nil) {
++        let target = channelID.flatMap { id in channels.contains { $0.id == id } ? id : nil } ?? channels.first?.id
++        guard let target else {
++            groupRequest = UUID()
++            return
++        }
++        rowRequest = RowRequest(channelID: target, time: time ?? now, isCentered: true)
++    }
++
++    private func goTo(_ request: RowRequest, _ proxy: ScrollViewProxy) async {
++        // Done once: the rows are built anew with another group.
++        defer { if rowRequest == request { rowRequest = nil } }
++        guard let index = channels.firstIndex(where: { $0.id == request.channelID }) else { return }
++        if index >= renderLimit - 20 { renderLimit = min(channels.count, index + Self.batchStep) }
++        await Task.yield()
++        for attempt in 0..<3 {
++            guard isActive, rowRequest == request, let channel = channelsByID[request.channelID] else { return }
++            proxy.scrollTo(request.channelID, anchor: request.isCentered ? .center : nil)
++            try? await Task.sleep(for: .milliseconds(attempt == 0 ? 30 : 90))
++            let time = max(request.time, windowStart)
++            guard let slot = IPTVGuideWindow.slot(in: slots(for: channel), at: time) else { return }
++            let target = IPTVOneScreenTarget.slot(channelID: channel.id, start: slot.id)
++            focus = target
++            try? await Task.sleep(for: .milliseconds(60))
++            if focus == target { return }
++        }
++    }
++
++    private func focusMoved(from old: IPTVOneScreenTarget?, to new: IPTVOneScreenTarget?) {
++        let hadPendingGroup = groupTask != nil
++        groupTask?.cancel()
++        groupTask = nil
++        switch new {
++        case .slot(let channelID, let start)?:
++            lastSlot = (channelID, start)
++            // Went right before the group's channels were there.
++            if case .group(let group)? = old, hadPendingGroup, group != selectedGroup { choose(group) }
++        case .group(let group)?:
++            guard group != selectedGroup else { return }
++            if case .group? = old {
++                groupTask = Task { @MainActor in
++                    try? await Task.sleep(for: .milliseconds(400))
++                    guard !Task.isCancelled else { return }
++                    groupTask = nil
++                    onSelectGroup(group)
++                }
++            } else {
++                // Coming into the column always lands on the group that is showing.
++                groupRequest = UUID()
++            }
++        case .laterEdge?, .earlierEdge?:
++            if case .slot(let channelID, let start)? = old {
++                shift(new == .laterEdge ? 1 : -1, channelID: channelID, start: start)
++            } else {
++                enterGuide(at: lastSlot?.channelID, time: windowStart)
++            }
++        case .picture?, .chip?:
++            break
++        case nil:
++            if case .slot(let channelID, let start)? = old { recover(channelID, start) }
++        }
++    }
++
++    /// The tile under the remote went away, such as a programme that ended.
++    private func recover(_ channelID: String, _ start: Date) {
++        Task { @MainActor in
++            await Task.yield()
++            guard isActive, focus == nil, let channel = channelsByID[channelID],
++                  !slots(for: channel).contains(where: { $0.id == start }) else { return }
++            enterGuide(at: channelID, time: max(now, windowStart))
++        }
++    }
++
++    private func shift(_ direction: Int, channelID: String, start: Date) {
++        guard let channel = channelsByID[channelID] else { return }
++        let move = IPTVGuideWindow.moved(
++            direction, window: windowStart,
++            focused: slots(for: channel).first { $0.id == start },
++            programmes: programmes(channel), now: now
++        )
++        windowOverride = move.window == IPTVGuideWindow.halfHour(now) ? nil : move.window
++        rowRequest = RowRequest(channelID: channelID, time: move.time, isCentered: false)
++    }
++
++    private func goBack() {
++        guard case .slot(let channelID, _)? = focus else {
++            onExitToSidebar()
++            return
++        }
++        if isAway {
++            windowOverride = nil
++            rowRequest = RowRequest(channelID: channelID, time: now, isCentered: false)
++        } else {
++            groupRequest = UUID()
++        }
++    }
++
++    // MARK: - A programme
++
++    private func press(_ slot: IPTVGuideSlot, on channel: IPTVBaseChannel) {
++        let time = Date()
++        guard let programme = slot.programme, !(programme.start <= time && time < programme.end) else {
++            // On now, or nothing is known about it: the channel itself.
++            onPlay(channel)
++            return
++        }
++        if programme.start > time {
++            toggleReminder(programme, on: channel)
++        } else if IPTVCatchupURLBuilder.isProgrammeEligible(programme, catchup: channel.catchupInfo, now: time) {
++            onPlayCatchup(channel, programme)
++        } else {
++            DownloadManager.shared.show(L10n.string(
++                "avonio_no_catchup", fallback: "This programme is over, and the channel offers no catch-up for it."
++            ))
++        }
++    }
++
++    private func toggleReminder(_ programme: IPTVProgramme, on channel: IPTVBaseChannel) {
++        let isOn = reminders.toggle(programme, on: channel)
++        DownloadManager.shared.show(isOn
++            ? L10n.format("avonio_reminder_set", fallback: "Reminder set for %@, %@", timeFormatter.string(from: programme.start), programme.title)
++            : L10n.string("avonio_reminder_removed", fallback: "Reminder removed"))
++    }
++
++    private func menu(_ slot: IPTVGuideSlot, on channel: IPTVBaseChannel) -> AnyView {
++        let time = Date()
++        let programme = slot.programme
++        let recording = programme.map { Recording.metaID(channelID: channel.id, start: $0.start) }
++        let isLiked = isFavorite(channel.id)
++        return AnyView(Group {
++            Button { onPlay(channel) } label: {
++                Label(L10n.string("avonio_watch_channel", fallback: "Watch channel"), systemImage: "play.fill")
++            }
++            if let programme, IPTVCatchupURLBuilder.isProgrammeEligible(programme, catchup: channel.catchupInfo, now: time) {
++                Button { onPlayCatchup(channel, programme) } label: {
++                    Label(L10n.string("iptv_watch_catchup", fallback: "Watch Catch-Up"), systemImage: "clock.arrow.circlepath")
++                }
++            }
++            if let programme, programme.start > time {
++                let isSet = reminders.ids.contains(IPTVReminder.id(channelID: channel.id, start: programme.start))
++                Button { toggleReminder(programme, on: channel) } label: {
++                    Label(
++                        isSet
++                            ? L10n.string("avonio_reminder_remove", fallback: "Remove reminder")
++                            : L10n.string("avonio_reminder_add", fallback: "Remind me"),
++                        systemImage: isSet ? "bell.slash" : "bell"
++                    )
++                }
++            }
++            Button { onToggleFavorite(channel) } label: {
++                Label(
++                    isLiked
++                        ? L10n.string("avonio_favorite_remove", fallback: "Remove from favourites")
++                        : L10n.string("avonio_favorite_add", fallback: "Add to favourites"),
++                    systemImage: isLiked ? "heart.slash" : "heart"
++                )
++            }
++            if let programme, let recording, channel.streamURL != nil {
++                if recordingIDs.contains(recording) {
++                    Button(role: .destructive) { stopRecording(recording) } label: {
++                        Label(L10n.string("recording_stop", fallback: "Stop Recording"), systemImage: "stop.circle")
++                    }
++                } else {
++                    Button { onRecord(channel, programme, false) } label: {
++                        Label(L10n.string("recording_record", fallback: "Record"), systemImage: "record.circle")
++                    }
++                    if let nas = DownloadManager.shared.nas {
++                        Button { onRecord(channel, programme, true) } label: {
++                            Label(L10n.format("recording_record_to", fallback: "Record to %@", nas.title), systemImage: "externaldrive.badge.plus")
++                        }
++                    }
++                }
++            }
++            if channel.streamURL != nil {
++                Button { onAddToMultiview(channel) } label: {
++                    Label(L10n.string("iptv_add_multiview", fallback: "Add to Multiview"), systemImage: "rectangle.split.2x2")
++                }
++            }
++            Button { onHide(channel) } label: {
++                Label(L10n.string("iptv_hide_channel", fallback: "Hide channel"), systemImage: "eye.slash")
++            }
++        })
++    }
++
++    private func stopRecording(_ metaID: String) {
++        guard let item = DownloadManager.shared.recording(metaID) else { return }
++        if item.isLiveRecording { DownloadManager.shared.endRecording(item.id) } else { DownloadManager.shared.remove(item.id) }
++    }
++}
++
++// MARK: - Parts
++
++struct IPTVOneScreenMarks: Equatable {
++    var reminders: Set<Date> = []
++    var recordings: Set<Date> = []
++}
++
++private struct IPTVOneScreenChipLabel: View {
++    @Environment(\.isFocused) private var isFocused
++    let title: String
++    let icon: String?
++    let isOn: Bool
++    let isEnabled: Bool
++
++    var body: some View {
++        HStack(spacing: 8) {
++            if let icon { Image(systemName: icon).font(.system(size: 16, weight: .bold)) }
++            Text(title).font(.system(size: 20, weight: .semibold)).monospacedDigit().lineLimit(1)
++        }
++        .foregroundColor(isFocused ? .black : .white.opacity(isEnabled ? 0.92 : 0.35))
++        .padding(.horizontal, 20)
++        .frame(height: 46)
++        .background(Capsule().fill(isFocused ? Color.white : (isOn ? IPTVOneScreenColor.live : IPTVOneScreenColor.tile)))
++    }
++}
++
++private struct IPTVOneScreenGroupLabel: View {
++    @Environment(\.isFocused) private var isFocused
++    let title: String
++    let icon: String?
++    let trailing: String?
++    let isSelected: Bool
++    let isInside: Bool
++
++    var body: some View {
++        HStack(spacing: 10) {
++            if let icon { Image(systemName: icon).font(.system(size: 18, weight: .semibold)).frame(width: 26) }
++            Text(title)
++                .font(.system(size: 21, weight: isSelected ? .bold : .medium))
++                .lineLimit(1)
++                .minimumScaleFactor(0.8)
++            Spacer(minLength: 0)
++            if let trailing { Image(systemName: trailing).font(.system(size: 14, weight: .bold)).opacity(0.7) }
++        }
++        .foregroundColor(isFocused ? .black : .white.opacity(isSelected ? 1 : 0.8))
++        .padding(.leading, isInside ? 30 : 14)
++        .padding(.trailing, 12)
++        .frame(maxWidth: .infinity, minHeight: 54, maxHeight: 54, alignment: .leading)
++        .background(RoundedRectangle(cornerRadius: 12).fill(
++            isFocused ? Color.white : (isSelected ? IPTVOneScreenColor.rowOn : IPTVOneScreenColor.tile)
++        ))
++        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(
++            isSelected && !isFocused ? IPTVOneScreenColor.live : .clear, lineWidth: 2
++        ))
++    }
++}
++
++private struct IPTVOneScreenRow: View, Equatable {
++    let number: Int
++    let channel: IPTVBaseChannel
++    let slots: [IPTVGuideSlot]
++    let now: Date
++    let timeline: CGFloat
++    let channelWidth: CGFloat
++    let height: CGFloat
++    let isPlaying: Bool
++    let isFavorite: Bool
++    let isFocusedRow: Bool
++    let marks: IPTVOneScreenMarks
++    let focus: FocusState<IPTVOneScreenTarget?>.Binding
++    let timeFormatter: DateFormatter
++    let onPress: (IPTVGuideSlot) -> Void
++    let menu: (IPTVGuideSlot) -> AnyView
++
++    static func == (lhs: Self, rhs: Self) -> Bool {
++        lhs.number == rhs.number && lhs.channel == rhs.channel && lhs.slots == rhs.slots && lhs.now == rhs.now
++            && lhs.timeline == rhs.timeline && lhs.isPlaying == rhs.isPlaying && lhs.isFavorite == rhs.isFavorite
++            && lhs.isFocusedRow == rhs.isFocusedRow && lhs.marks == rhs.marks
++    }
++
++    var body: some View {
++        HStack(spacing: 0) {
++            channelCell
++                .frame(width: channelWidth - 6, height: height, alignment: .leading)
++                .padding(.trailing, 6)
++            ForEach(slots) { slot in
++                tile(slot)
++            }
++            Spacer(minLength: 0)
++        }
++        .frame(height: height)
++    }
++
++    private var channelCell: some View {
++        HStack(spacing: 12) {
++            Text("\(number)")
++                .font(.system(size: 18, weight: .semibold))
++                .monospacedDigit()
++                .foregroundColor(.white.opacity(0.55))
++                .lineLimit(1)
++                .minimumScaleFactor(0.7)
++                .frame(width: 44, alignment: .trailing)
++            IPTVChannelBadgeView(channel: channel, size: CGSize(width: 62, height: 44))
++            Text(channel.name)
++                .font(.system(size: 20, weight: .semibold))
++                .foregroundColor(.white)
++                .lineLimit(2)
++                .minimumScaleFactor(0.8)
++            Spacer(minLength: 0)
++            if isFavorite {
++                Image(systemName: "heart.fill").font(.system(size: 14)).foregroundColor(IPTVOneScreenColor.live)
++            }
++            if isPlaying {
++                Image(systemName: "play.fill").font(.system(size: 14)).foregroundColor(.white.opacity(0.85))
++            }
++        }
++        .padding(.horizontal, 10)
++        .frame(maxWidth: .infinity, maxHeight: .infinity)
++        .background(RoundedRectangle(cornerRadius: 12).fill(isFocusedRow ? IPTVOneScreenColor.rowOn : IPTVOneScreenColor.tile))
++        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(isFocusedRow ? IPTVOneScreenColor.live : .clear, lineWidth: 2))
++    }
++
++    @ViewBuilder
++    private func tile(_ slot: IPTVGuideSlot) -> some View {
++        let width = max(0, timeline * slot.end.timeIntervalSince(slot.start) / IPTVGuideWindow.span)
++        let label = IPTVOneScreenTileLabel(
++            slot: slot, now: now, width: width, height: height,
++            canReplay: slot.programme.map {
++                IPTVCatchupURLBuilder.isProgrammeEligible($0, catchup: channel.catchupInfo, now: now)
++            } ?? false,
++            isReminded: marks.reminders.contains(slot.id),
++            isRecording: marks.recordings.contains(slot.id),
++            timeFormatter: timeFormatter
++        )
++        if width >= 24 {
++            Button { onPress(slot) } label: { label }
++                .buttonStyle(PosterCardButtonStyle())
++                .focusEffectDisabledIfAvailable()
++                .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: 10))
++                .contextMenu { menu(slot) }
++                .focused(focus, equals: .slot(channelID: channel.id, start: slot.id))
++                .accessibilityLabel(slot.programme?.title ?? channel.name)
++        } else {
++            label.accessibilityHidden(true)
++        }
++    }
++}
++
++private struct IPTVOneScreenTileLabel: View {
++    @Environment(\.isFocused) private var isFocused
++    let slot: IPTVGuideSlot
++    let now: Date
++    let width: CGFloat
++    let height: CGFloat
++    let canReplay: Bool
++    let isReminded: Bool
++    let isRecording: Bool
++    let timeFormatter: DateFormatter
++
++    var body: some View {
++        let programme = slot.programme
++        let isOn = programme.map { $0.start <= now && now < $0.end } ?? false
++        let isOver = slot.end <= now
++        let shape = RoundedRectangle(cornerRadius: 10)
++        VStack(alignment: .leading, spacing: 3) {
++            if width >= 60 {
++                HStack(spacing: 7) {
++                    if isRecording { Circle().fill(Color.red).frame(width: 11, height: 11) }
++                    if isReminded { Image(systemName: "bell.fill").font(.system(size: 14)) }
++                    if canReplay && width >= 130 {
++                        Image(systemName: "clock.arrow.circlepath").font(.system(size: 14, weight: .bold))
++                    }
++                    Text(programme?.title ?? L10n.string("avonio_guide_no_info", fallback: "No programme information"))
++                        .font(.system(size: 20, weight: .semibold))
++                        .lineLimit(1)
++                }
++                if let programme, width >= 130 {
++                    Text("\(timeFormatter.string(from: programme.start)) – \(timeFormatter.string(from: programme.end))")
++                        .font(.system(size: 16, weight: .medium))
++                        .monospacedDigit()
++                        .opacity(0.7)
++                        .lineLimit(1)
++                }
++            }
++        }
++        .foregroundColor(isFocused ? .black : .white.opacity(programme == nil || isOver ? 0.55 : 0.95))
++        .padding(.horizontal, width >= 60 ? 12 : 0)
++        .frame(width: max(0, width - 4), height: height, alignment: .leading)
++        .background(shape.fill(isFocused ? Color.white : (isOn ? IPTVOneScreenColor.tileNow : IPTVOneScreenColor.tile)))
++        .overlay(alignment: .bottomLeading) {
++            if isOn, let programme {
++                let length = max(1, programme.end.timeIntervalSince(programme.start))
++                Rectangle()
++                    .fill(IPTVOneScreenColor.live)
++                    .frame(width: max(0, width - 4) * min(max(now.timeIntervalSince(programme.start) / length, 0), 1), height: 4)
++            }
++        }
++        .clipShape(shape)
++        .overlay(shape.strokeBorder(IPTVOneScreenColor.edge, lineWidth: 1))
++        .frame(width: width, height: height, alignment: .leading)
++    }
++}
+diff --git a/tvosApp/NuvioTV/Sources/UI/Player/PlayerView+Layers.swift b/tvosApp/NuvioTV/Sources/UI/Player/PlayerView+Layers.swift
+index 4d10386..baaafd7 100644
+--- a/tvosApp/NuvioTV/Sources/UI/Player/PlayerView+Layers.swift
++++ b/tvosApp/NuvioTV/Sources/UI/Player/PlayerView+Layers.swift
+@@ -103,6 +103,7 @@ extension PlayerView {
+ 
+             // Lets tvOS widen the app past 16:9 while the player is up.
+             FullscreenPlaybackSceneMarker()
++                .background(IPTVReminderPlayerHook(viewModel: viewModel))
+                 .frame(width: 0, height: 0)
+                 .allowsHitTesting(false)
+                 .accessibilityHidden(true)
+diff --git a/tvosApp/NuvioTVTests/IPTVOneScreenTests.swift b/tvosApp/NuvioTVTests/IPTVOneScreenTests.swift
+new file mode 100644
+index 0000000..b160157
+--- /dev/null
++++ b/tvosApp/NuvioTVTests/IPTVOneScreenTests.swift
+@@ -0,0 +1,97 @@
++import XCTest
++@testable import NuvioTV
++
++final class IPTVOneScreenTests: XCTestCase {
++    private func at(_ hours: Double) -> Date { Date(timeIntervalSince1970: 1_798_718_400 + hours * 3_600) }
++
++    private func show(_ title: String, _ from: Double, _ to: Double) -> IPTVProgramme {
++        IPTVProgramme(channelID: "a", title: title, start: at(from), end: at(to))
++    }
++
++    func testReadsTheCountryPrefix() {
++        XCTAssertEqual(IPTVGroupCountry.of("UK | Sports"), "UK")
++        XCTAssertEqual(IPTVGroupCountry.of("|DE| Nachrichten"), "DE")
++        XCTAssertEqual(IPTVGroupCountry.of("AT: ORF"), "AT")
++        XCTAssertEqual(IPTVGroupCountry.of("[FR] Cinéma"), "FR")
++        XCTAssertEqual(IPTVGroupCountry.of("us - Locals"), "US")
++        XCTAssertEqual(IPTVGroupCountry.of("EXYU ▎ Sport"), "EXYU")
++        XCTAssertEqual(IPTVGroupCountry.of("GERMANY | Kino"), "DE")
++    }
++
++    func testARegionGivesWayToTheCountry() {
++        XCTAssertEqual(IPTVGroupCountry.of("EU | AUSTRIA"), "AT")
++        XCTAssertEqual(IPTVGroupCountry.of("EU | UK CINEMA"), "UK")
++        XCTAssertEqual(IPTVGroupCountry.of("EU | GERMANY PPV"), "DE")
++        XCTAssertEqual(IPTVGroupCountry.of("EU | SWITZERLAND BLUE SPORT [FR]"), "CH")
++    }
++
++    func testNoCountryWithoutAPrefix() {
++        for name in ["Al Jazeera", "Sport", "HD | Sport", "VIP: Events", "Sports | Live", ""] {
++            XCTAssertNil(IPTVGroupCountry.of(name), name)
++        }
++    }
++
++    func testCountriesBecomeFolders() {
++        let folders = IPTVGroupFolder.build(["UK | News", "Kids", "DE | Kino", "UK | Sport", "DE | News", "AT | ORF"])
++        XCTAssertEqual(folders, [
++            .country(code: "UK", groups: ["UK | News", "UK | Sport"]),
++            .group("Kids"),
++            .country(code: "DE", groups: ["DE | Kino", "DE | News"]),
++            .group("AT | ORF")
++        ])
++        XCTAssertEqual(IPTVGroupFolder.build(["News", "Sport"]), [.group("News"), .group("Sport")])
++    }
++
++    func testARowHasNoHoles() {
++        let slots = IPTVGuideWindow.slots(
++            [show("early", -1, 0.5), show("later", 1, 1.5), show("later again", 1, 1.4), show("long", 1.25, 9)],
++            from: at(0), to: at(2)
++        )
++        XCTAssertEqual(slots.map { $0.programme?.title }, ["early", nil, "later", "long"])
++        XCTAssertEqual(slots.first?.start, at(0))
++        XCTAssertEqual(slots.last?.end, at(2))
++        for (left, right) in zip(slots, slots.dropFirst()) { XCTAssertEqual(left.end, right.start) }
++        XCTAssertEqual(Set(slots.map(\.id)).count, slots.count)
++        XCTAssertEqual(IPTVGuideWindow.slots([], from: at(0), to: at(2)).count, 1)
++    }
++
++    func testMovingPastTheEdgeShowsTheNextProgramme() {
++        let now = at(0.2)
++        let shows = [show("now", 0, 1.75), show("film", 1.75, 4), show("late", 4, 5)]
++        let window = IPTVGuideWindow.halfHour(now)
++        let film = IPTVGuideSlot(programme: shows[1], start: at(1.75), end: at(2))
++        let later = IPTVGuideWindow.moved(1, window: window, focused: film, programmes: shows, now: now)
++        XCTAssertGreaterThan(later.window, window)
++        XCTAssertEqual(later.time, at(4))
++        XCTAssertLessThanOrEqual(later.window, at(4))
++
++        let late = IPTVGuideSlot(programme: shows[2], start: at(4), end: at(5))
++        let back = IPTVGuideWindow.moved(-1, window: later.window, focused: late, programmes: shows, now: now)
++        XCTAssertLessThan(back.window, later.window)
++        XCTAssertGreaterThanOrEqual(back.window, window)
++        XCTAssertTrue(shows[1].start <= back.time && back.time < shows[1].end)
++    }
++
++    func testMovingAlwaysStaysInsideTheGuide() {
++        let now = at(0.2)
++        var window = IPTVGuideWindow.halfHour(now)
++        for _ in 0..<200 { window = IPTVGuideWindow.moved(1, window: window, focused: nil, programmes: [], now: now).window }
++        XCTAssertEqual(window, IPTVGuideWindow.clamped(.distantFuture, now: now))
++        for _ in 0..<200 { window = IPTVGuideWindow.moved(-1, window: window, focused: nil, programmes: [], now: now).window }
++        XCTAssertEqual(window, IPTVGuideWindow.halfHour(now))
++    }
++
++    func testRemindersShowOnceTheProgrammeStarts() {
++        func reminder(_ title: String, _ from: Double, _ to: Double) -> IPTVReminder {
++            IPTVReminder(channelID: "a", channelName: "A", title: title, start: at(from), end: at(to))
++        }
++        let all = [reminder("on", 0, 1), reminder("missed", -1, 1), reminder("to come", 2, 3)]
++        XCTAssertEqual(IPTVReminderPlan.due(all, now: at(0.05)).map(\.title), ["on"])
++        XCTAssertEqual(IPTVReminderPlan.waiting(all, now: at(0.05)).map(\.title), ["to come"])
++    }
++
++    func testTheGuideAndListsArePartOfLiveTV() {
++        let tabs = IPTVLiveFocusPolicy.visibleSidebarTabs(hasVODMovies: true, hasVODSeries: true)
++        XCTAssertEqual(tabs, [.search, .liveTV, .movies, .series, .sportsNow, .channels, .categories, .account, .settings])
++    }
++}
