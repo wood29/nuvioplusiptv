@@ -1,0 +1,3072 @@
+diff --git a/tvosApp/NuvioTV/Resources/SettingsGuides/downloads.md b/tvosApp/NuvioTV/Resources/SettingsGuides/downloads.md
+index 4e1bcfa..adedc61 100644
+--- a/tvosApp/NuvioTV/Resources/SettingsGuides/downloads.md
++++ b/tvosApp/NuvioTV/Resources/SettingsGuides/downloads.md
+@@ -97,16 +97,18 @@ A red dot marks the programs that are being recorded or will be. In Downloads th
+ 
+ **To cancel or stop:** hold Select on the program again. **Don't Record** cancels one that hasn't begun. **Stop Recording** ends one that has, and keeps what is recorded.
+ 
++**A whole series:** choose **Record Series**. **A channel from one time to another:** choose **Schedule a Recording…**. Where recordings go is set in [Save Recordings To](setting:=Save%20Recordings%20To;group==Recordings).
++
+ ### How it's recorded
+ - **Channel with catch-up** (a small clock beside its name): when the provider offers the program as one file, Nuvio downloads it from the archive about 5 minutes after it ends. That's the more reliable way: nothing is missing, even if you choose Record in the middle. A program that is already over can be saved this way too.
+-- **Channel without catch-up**: recorded live, from 1 minute before the start to 2 minutes after the end. A program that is on already is recorded from now on, without its beginning.
++- **Channel without catch-up**: recorded live, from 2 minutes before the start to 5 minutes after the end. Both can be changed with [Start Recording Early](setting:=Start%20Recording%20Early;group==Recordings) and [Keep Recording After](setting:=Keep%20Recording%20After;group==Recordings). A program that is on already is recorded from now on, without its beginning.
+ 
+ ### Limits
+ - **Channels sent as HLS** (.m3u8) can't be recorded. Xtream Codes channels usually can.
+ - **Stalker portals and add-on channels** can be recorded only while the program is on, because their links work only for a short time.
+ - **The provider's limit of connections**: a recording takes one. If your account allows only one, you can't watch another channel meanwhile, and watching may stop the recording.
+ - **A program that is moved** in the TV guide isn't followed: the recording keeps the original time.
+-- **Space**: an HD channel takes about 3.6 GB an hour. Nuvio refuses a recording that wouldn't fit.
++- **Space**: an HD channel takes about 3.6 GB an hour. A recording that wouldn't fit is refused, and a running one ends when the Apple TV is nearly full. With [When Storage Runs Low](setting:=When%20Storage%20Runs%20Low;group==Recordings) on Delete Oldest, the oldest recordings are deleted instead.
+ - **If the connection drops**, Nuvio joins the parts; what was sent meanwhile is missing.
+ 
+ ## By voice
+diff --git a/tvosApp/NuvioTV/Resources/SettingsGuides/live-tv.md b/tvosApp/NuvioTV/Resources/SettingsGuides/live-tv.md
+index bf68448..c022452 100644
+--- a/tvosApp/NuvioTV/Resources/SettingsGuides/live-tv.md
++++ b/tvosApp/NuvioTV/Resources/SettingsGuides/live-tv.md
+@@ -1,85 +1,99 @@
+ # Live TV (IPTV)
+ 
+-Where: Live TV in the navigation (Settings › Menu & Features › [Live TV](setting:=Live%20TV;group==Pages), on by default). Your playlists, the guide, channels, watching and recording are set in Settings › Live TV.
++Where: Live TV in the menu (Settings › Menu & Features › [Live TV](setting:=Live%20TV;group==Pages), on by default). How it looks and works is set in Settings › Live TV.
+ 
+-Live TV plays channels from your own IPTV provider or from a Live TV add-on, with a TV guide (EPG), catch-up, favourites, Multiview and a Sports Hub. Nuvio doesn't provide channels: you need a source.
++Live TV plays channels from your own TV provider or from a Live TV add-on, with a TV guide, catch-up, favorites, recordings and several channels at once. The app doesn't provide channels: you need a playlist.
+ 
+-## Sources you can add
+-Settings › Live TV › Playlists › add a playlist. Choose the **Source type**:
+-- **M3U Playlist**: the playlist's URL (e.g. https://…/playlist.m3u). The playlist's own guide link (url-tvg / x-tvg-url) is used when it has one.
+-- **Xtream Codes**: **Server URL** (e.g. http://server.com:8080), **Username** and **Password** from your provider. Adds the provider's Movies and Series too.
+-- **Stalker Portal**: **Portal URL** and the **MAC address** your provider registered (e.g. 00:1A:79:…). Adds the portal's Movies and Series too.
+-- **Installed Add-on**: channels from a Stremio add-on that has Live TV (for example Pengu Play). Choose **Add channels from add-on**: each channel list of your installed add-ons becomes its own source. Install the add-on first in Settings › Integrations › Add-ons; **Refresh add-ons** looks again.
++## Add your TV provider
++Open **Live TV** and choose the source settings there. Choose the **Source type**:
++- **Xtream Codes**: **Server URL** (such as http://server.com:8080), **Username** and **Password** from your provider. Its movies and series come along, under On Demand in the menu.
++- **M3U Playlist**: the playlist's address. The playlist's own guide is used when it names one.
++- **Stalker Portal**: **Portal URL** and the **MAC address** your provider registered (such as 00:1A:79:…). Movies and series come along too.
++- **Installed Add-on**: channels from an add-on that has Live TV. Choose **Add channels from add-on**; **Refresh add-ons** looks again.
+ 
+-Give the source a **Source name** (e.g. My IPTV), then **Save & load source**. Logins are stored only on this Apple TV.
++Give it a **Source name**, then **Save & load source**. Logins are stored only on this Apple TV.
+ 
+ ### Add a source from your phone
+-Typing a long URL with the remote is slow. Choose **Add from phone (QR)**: scan the QR code with your iPhone (or open the address shown in any browser on the same Wi-Fi network). Fill in the form on the phone (type, name, URL, login or MAC, transport, EPG URL, time offset, User-Agent) and send it; the Apple TV saves the source. The phone and the Apple TV must be on the same network.
++Choose **Add from phone (QR)**, scan the code with your phone in the same Wi-Fi network, fill in the form and send it. The Apple TV saves the source.
+ 
+ ### EPG & Playback Options (per source)
+-- **Custom EPG URL**: an XMLTV guide (also .xml.gz) to use instead of the source's own guide. Use it when the source has no guide or a poor one.
+-- **EPG time offset**: hours to move the guide by when programmes start too early or too late.
+-- **Match EPG by name**: links channels to the guide by their names when the playlist has no EPG IDs (tvg-id).
+-- **Stream transport** (Automatic, HLS, MPEG-TS): how Xtream-style streams are requested. Automatic uses MPEG-TS. Try HLS when channels buffer or won't start, MPEG-TS when HLS doesn't work.
+-- **Custom User-Agent**: some providers only answer to a particular player's User-Agent; enter the one they ask for.
++- **Custom EPG URL**: an XMLTV guide (also .xml.gz) to use instead of the source's own.
++- **EPG time offset**: hours to move the guide by when shows start too early or too late. [Guide Time Shift](setting:=Guide%20Time%20Shift;group==Guide%20Listings) moves all guides, also by minutes.
++- **Match EPG by name**: finds channels in the guide by their names when the playlist has no guide IDs.
++- **Stream transport** (Automatic, HLS, MPEG-TS): try HLS when channels buffer or won't start, MPEG-TS when HLS doesn't work.
++- **Custom User-Agent**: for providers that only answer to a particular player.
+ 
+-### Several sources at once
+-**Configured sources** lists every source; each can be turned on or off, edited or deleted. Several sources (and add-on channel lists) can be on at the same time: their channels are shown together. **Refresh channels** loads the lists again.
++### Several playlists
++**Configured sources** lists them; each can be turned on or off, edited or deleted. Their channels are shown together, with a heading for each playlist when [Group by Playlist](setting:=Group%20by%20Playlist;group==Groups) is on. **Group duplicate channels** makes one channel with backups of the same channel in several qualities.
+ 
+-## Lineup Preferences
+-For all sources together:
+-- **Group duplicate channels**: the same channel from several sources or in several qualities (HD, FHD, 4K, "backup"…) becomes one channel with backups. If the main link fails, Nuvio switches to a backup by itself; you can also pick one in the player (see below).
+-- **Channel sort order** (Default, A–Z, Z–A).
++### When playlists and guides are read again
++[Check Playlists for Updates Every](setting:=Check%20Playlists%20for%20Updates%20Every;group==Playlists%20%26%20Guides) and [Check Guides for Updates Every](setting:=Check%20Guides%20for%20Updates%20Every;group==Playlists%20%26%20Guides) set how often. [Update Everything Now](setting:=Update%20Everything%20Now;group==Playlists%20%26%20Guides) does it the next time you open Live TV.
+ 
+-![Settings › Layout › Live TV › Show Live TV on Home](images/layout-discovery-live-tv-show-live-tv-on-home.jpg)
++## The guide
++On the left are the groups, on the right the channels with their shows, at the top what the marked show is about and the picture of the channel that plays. Select a channel to play it in the picture; select it again for full screen. [OK Opens Full Screen](setting:=OK%20Opens%20Full%20Screen;group==Opening%20%26%20Channel%20Surfing) skips the picture.
+ 
+-- [Show Live TV on Home](setting:iptv_show_home_row;group=nav_live_tv): favourite and recent channels (and portal Movies and Series) as rows on Home. The same switch is in Settings › Layout & Discovery.
+-- **Hidden channels**: what you hid; **Unhide all** brings them back.
++- Right goes to later shows, Left to earlier ones, then to the groups.
++- Select a later show to be reminded, an earlier one to watch it again on channels with catch-up.
++- Size, names, numbers, logos, the clock, the colors and the info panel are in Settings › Live TV › Guide Layout, such as [Guide Size](setting:=Guide%20Size;group==Guide%20Layout) and [Highlight Style](setting:=Highlight%20Style;group==Guide%20Layout).
++
++### Hold the remote's button on a channel
++The menu has everything for that channel and show:
++- **Show Info**: all the guide says about the show. **Channel Schedule**: every show of the channel, day by day. **Find in Movies & Series** searches for its title.
++- **Watch from the Beginning** and **Watch Catch-Up**, where the provider keeps an archive.
++- **Remind me**, **Record**, **Record Series**, **Schedule a Recording…**, **Add to My Calendar**.
++- **Add to favourites**, **Add to Group…**, moving up and down, **Rename Channel**, **Change Channel Number**, **Hide channel**.
++- **Change Logo…** and **Assign EPG…** (below), **Add to Multiview**.
++
++### Hold it on a group
++Rename it, move it, hide it, lock it with the PIN, or pick favorites from it. Hidden ones come back in [Hidden Groups](setting:=Hidden%20Groups;group==Channels) and [Hidden Channels](setting:=Hidden%20Channels;group==Channels).
++
++### Assign EPG: a channel shows no listings, or the wrong ones
++1. Hold the remote's button on the channel and choose **Assign EPG…**.
++2. The closest names in your guides are at the top. Search for another name, or choose **Full Scan** to read the guides again.
++3. Select the right one. Its listings appear once the guide was read.
++
++**Automatic** goes back to finding it by itself, **Unassign** leaves the channel without a guide. [Reset EPG Assignments](setting:=Reset%20EPG%20Assignments;group==Channels) undoes all of them.
++
++### Change Logo
++**Change Logo…** looks in two free logo libraries, in your playlists and in your guides. For channels that play one show all day it also has the show's own logo. Search for another name, or type the web address of a picture. **Where to Look** turns places off, **Its Own Logo** goes back. [Reset Channel Logos](setting:=Reset%20Channel%20Logos;group==Channels) undoes all of them, and [Prefer Logos from the Guide](setting:=Prefer%20Logos%20from%20the%20Guide;group==Channels) takes the guide's logos first.
++
++### Names and numbers
++[Channel Name Cleanup](setting:=Channel%20Name%20Cleanup;group==Channels) takes words such as USA or FHD off all names. [Number Channels 1, 2, 3… in Each Group](setting:=Number%20Channels%201%2C%202%2C%203%E2%80%A6%20in%20Each%20Group;group==Channels) counts within each group.
+ 
+ ## Watching
+-The Live TV screen has tabs along the top:
+-- **Search**: a channel or a programme by name.
+-- Live TV: channels with what's on now.
+-- **Movies**, **Series**: the portal's films and shows (Xtream Codes and Stalker only), with categories and search. Choose a title and it plays from the portal. **Customize Movie Categories** / **Customize Series Categories**: show, hide, reorder or rename the portal's categories.
+-- **Sports Hub** (see below).
+-- **TV guide**: the programme grid (Earlier, Now, Later). Choose a past programme on a channel with catch-up and **Watch Catch-Up**.
+-- **Channel list**, **Favorites**, **Categories**, **Recently watched**.
++Up and Down change the channel in full screen. [Channel Up / Down Moves Within](setting:=Channel%20Up%20/%20Down%20Moves%20Within;group==Opening%20%26%20Channel%20Surfing) sets through which channels, [Overlay Mode](setting:=Overlay%20Mode;group==Opening%20%26%20Channel%20Surfing) shows what's on before leaving.
++
++- [Pause and Rewind Live TV](setting:=Pause%20and%20Rewind%20Live%20TV;group==Picture%2C%20Sound%20%26%20Clock) keeps the last minutes, up to an hour.
++- [Switch to a Backup Channel](setting:=Switch%20to%20a%20Backup%20Channel;group==Picture%2C%20Sound%20%26%20Clock) changes to the same channel in another group or playlist when one won't play.
++- [Buffer Size](setting:=Buffer%20Size;group==Picture%2C%20Sound%20%26%20Clock): Larger for a slow connection.
+ 
+-Hold Select on a channel for **Add favorite** / **Remove favorite**, **Move up** / **Move down**, **Rename channel**, **Add to Multiview**, **Hide channel** / **Show channel**. Hold Select on a category to **Rename** it, move it, or hide it (**Show hidden** lists hidden ones).
++### Multiview
++Watch up to 4 channels at once. Hold the remote's button on a channel and choose **Add to Multiview**, or use the **Multiview** button in the player, then **Add More**. On a tile: **Full Screen**, **Make Main**, **Switch Source**, **Remove**. Each tile counts as a connection with your provider.
+ 
+-### In the player
+-A live channel has its own buttons: **Previous Channel** and **Next Channel** (zap through the list; a banner shows the channel and what's on), **Live Channels** (the channel list, with each channel's **Primary** link and its **Backups**) and **Multiview**.
++## Record
++Hold the remote's button on a show and choose **Record**. **Record Series** records every showing with that title on that channel as it comes up in the guide; the list is in [Series You Record](setting:=Series%20You%20Record;group==Recordings). **Schedule a Recording…** records a channel from one time to another. Recordings are in the menu under Recordings.
+ 
+-### Catch-up
+-Programmes that already aired can be watched again when the provider keeps an archive: Xtream Codes channels with tv_archive, and M3U channels with catchup attributes (catchup, catchup-days, catchup-source, tvg-rec). How many days back depends on the provider (7 when the playlist doesn't say). Open the **TV guide**, choose a past programme and **Watch Catch-Up**. "Catch-up replay is unavailable for this program" means the provider doesn't keep that one.
++- [Save Recordings To](setting:=Save%20Recordings%20To;group==Recordings): this Apple TV or a NAS. The Apple TV 4K has no socket for a USB drive, so a NAS is the way to more room.
++- [When Storage Runs Low](setting:=When%20Storage%20Runs%20Low;group==Recordings): stop recording, or delete the oldest recordings on the Apple TV.
++- [Start Recording Early](setting:=Start%20Recording%20Early;group==Recordings) and [Keep Recording After](setting:=Keep%20Recording%20After;group==Recordings) add minutes before and after.
++- A series is looked for whenever the guide is read, so open the app about once a day.
+ 
+-### Record
+-In the **TV guide**, hold Select on a program that is on or comes later and choose **Record**. It's saved in Downloads, also with Nuvio closed. What can be recorded and what can't is in the guide Downloads and recordings.
++What can be recorded and what can't is in the guide Downloads and recordings.
+ 
+-### The TV guide (EPG)
+-The guide is loaded for 6 hours back and 48 hours ahead and refreshed by itself before it runs out (at most every 30 minutes; after a failed load it waits 2, 5, 15, 30, then 60 minutes). Channels are matched to the guide by EPG ID, by name with **Match EPG by name**, and backups' IDs count too.
++## Reminders
++**Remind me** on a later show puts a message on the screen when it starts, in any part of the app. tvOS shows no messages of closed apps. The list is in [Upcoming Reminders](setting:=Upcoming%20Reminders;group==Reminders).
+ 
+-## Multiview
+-Watch up to 4 channels at once. Hold Select on a channel and **Add to Multiview**, or use the **Multiview** button in the player, then **Add More**.
+-- **Focus Layout** (one big, the rest small) or **Grid Layout**.
+-- On a tile: **Full Screen**, **Make Main** (it becomes the big tile, in Focus Layout), **Switch Source** (another link of the channel, when it has backups), **Remove**.
+-- Back asks whether to exit Multiview.
++## Sports
++The Sports page shows live and coming games with the channels they are on. Follow your teams in [Teams and Leagues I Follow](setting:=Teams%20and%20Leagues%20I%20Follow;group==Your%20Teams). If a game has no channel, choose **Find channel**.
+ 
+-## Sports Hub
+-Live and upcoming games with scores, matched to your channels, so you can find where a game is on. Leagues: NFL, NBA, NHL, MLB, MLS, Premier League, Champions League (UCL), LaLiga, Serie A, Bundesliga, Süper Lig, Saudi Pro League, UFC, Boxing, F1, and PDC Darts.
+-- **Live Games**, **Upcoming Games**, **On Your Sports Channels Now**; **Live Only** narrows it down.
+-- A game shows the channel it's on in your sources; **Play** opens it, **Find channel** searches your channels. Team stats and play-by-play appear once the game is underway.
+-- **Customize** (inside Sports Hub): turn off the sports you don't watch and rank your favourites (**Reset sports order** puts them back). You can also add your own **TheSportsDB v2 API key** here to enable live scores for PDC Darts.
+-- "No matched channel in your Live TV sources": the broadcaster is known, but none of your channels has that name.
++## Parental controls
++[Set a PIN](setting:=Set%20a%20PIN;group==Parental%20Controls) locks groups you choose, and groups with adult names by themselves. Locked groups stay out of every list until the PIN is entered.
+ 
+ ## Problems
+-- **"No IPTV source configured" / nothing in Live TV**: add a source in Settings › Live TV, or turn on a disabled one ("All IPTV sources are disabled").
+-- **"This channel has no stream available right now" / "Could not open this channel"**: the provider's link is down. Try a backup (Live Channels in the player), **Refresh channels**, or change **Stream transport** to HLS or MPEG-TS.
+-- **Channels buffer or stop**: try the other **Stream transport**; many providers allow only one or two streams at a time per account, so stop playback on other devices. In Multiview each tile is a stream of its own.
++- **Nothing in Live TV**: add a playlist, or turn on a disabled one.
++- **"This channel has no stream available right now"**: the provider's link is down. Try a backup, or change **Stream transport**.
++- **Channels buffer or stop**: try the other **Stream transport** or a larger [Buffer Size](setting:=Buffer%20Size;group==Picture%2C%20Sound%20%26%20Clock). Many providers allow only one or two connections at a time: stop playback on other devices.
+ - **The provider only works in one particular app**: set its **Custom User-Agent**.
+-- **No guide**: "No TV guide is configured for this source": add a **Custom EPG URL**. "This source has no channels with an EPG ID": turn on **Match EPG by name**. "Some program guide feeds could not be loaded": **Retry**, or check the EPG URL.
+-- **Guide times are off by whole hours**: set **EPG time offset**.
++- **No guide**: add a **Custom EPG URL**, turn on **Match EPG by name**, or use **Assign EPG…** on the channel.
+ - **Stalker portal won't log in**: the MAC address must be exactly the one your provider registered.
+-- **No Movies or Series tab content**: "Portal VOD not available for this source": only Xtream Codes and Stalker portals have them.
+-- **No Live TV add-on channels**: "None of your installed add-ons offer Live TV channels": install a Live TV add-on first, then **Refresh add-ons**.
+-- **Sports Hub finds no channels**: the hub matches by channel name; channels named differently by your provider may not match. Use **Find channel**.
++- **Something failed while loading**: [Start-Up Report](setting:=Start-Up%20Report;group==Help) shows what Live TV did, how long it took and what failed. [Crash Report](setting:=Crash%20Report;group==Help) shows why the app ended the last time. Both have a code to read them on your phone; nothing is sent by itself.
+diff --git a/tvosApp/NuvioTV/Resources/SettingsSearchIndex.json b/tvosApp/NuvioTV/Resources/SettingsSearchIndex.json
+index 47d61c9..8ff03f6 100644
+--- a/tvosApp/NuvioTV/Resources/SettingsSearchIndex.json
++++ b/tvosApp/NuvioTV/Resources/SettingsSearchIndex.json
+@@ -11685,6 +11685,38 @@
+    "subtitleText": "Puts back the group names and order from your playlist",
+    "titleText": "Reset Group Names & Order"
+   },
++  {
++   "category": "Live TV",
++   "groupText": "Channels",
++   "kind": "action",
++   "leaf": "livetv",
++   "pages": [],
++   "section": "Channels",
++   "subtitleText": "Channels you assigned a guide to go back to automatic matching",
++   "titleText": "Reset EPG Assignments"
++  },
++  {
++   "category": "Live TV",
++   "groupText": "Channels",
++   "kind": "action",
++   "leaf": "livetv",
++   "pages": [],
++   "section": "Channels",
++   "subtitleText": "Channels you gave another logo get their own back",
++   "titleText": "Reset Channel Logos"
++  },
++  {
++   "category": "Live TV",
++   "groupText": "Channels",
++   "kind": "toggle",
++   "leaf": "livetv",
++   "pages": [],
++   "section": "Channels",
++   "subtitleText": "Off: the playlist's logo comes first. Each fills in where the other has none.",
++   "titleText": "Prefer Logos from the Guide",
++   "valueDefault": false,
++   "valueKey": "nuvio.tv.settings.liveTV.logosFromGuide"
++  },
+   {
+    "category": "Live TV",
+    "groupText": "Channels",
+@@ -12441,6 +12473,66 @@
+    "subtitleText": "Keeps going this long after the show, in case it runs over",
+    "titleText": "Keep Recording After"
+   },
++  {
++   "category": "Live TV",
++   "groupText": "Recordings",
++   "kind": "choice",
++   "leaf": "livetv",
++   "pages": [],
++   "section": "Recordings",
++   "subtitleText": "Where new recordings go. Ones already recorded stay where they are.",
++   "titleText": "Save Recordings To"
++  },
++  {
++   "category": "Live TV",
++   "groupText": "Recordings",
++   "kind": "choice",
++   "leaf": "livetv",
++   "pages": [],
++   "section": "Recordings",
++   "subtitleText": "Recording stops, or the oldest recordings are deleted to make room",
++   "titleText": "When Storage Runs Low"
++  },
++  {
++   "category": "Live TV",
++   "groupText": "Recordings",
++   "kind": "action",
++   "leaf": "livetv",
++   "pages": [],
++   "section": "Recordings",
++   "subtitleText": "Every showing on that channel is recorded. Select one to stop.",
++   "titleText": "Series You Record"
++  },
++  {
++   "category": "Live TV",
++   "groupText": "Reminders",
++   "kind": "action",
++   "leaf": "livetv",
++   "pages": [],
++   "section": "Reminders",
++   "subtitleText": "Set from a show's menu in the guide. Select one to remove it.",
++   "titleText": "Upcoming Reminders"
++  },
++  {
++   "category": "Live TV",
++   "groupText": "Help",
++   "kind": "action",
++   "leaf": "livetv",
++   "pages": [],
++   "section": "Help",
++   "subtitleText": "The last time the app crashed, froze or was ended. Scan the code with your phone to send it.",
++   "titleText": "Crash Report"
++  },
++  {
++   "category": "Live TV",
++   "groupText": "Help",
++   "kind": "action",
++   "leaf": "livetv",
++   "pages": [],
++   "section": "Help",
++   "subtitleText": "What Live TV did while loading this time, how long it took, and anything that failed",
++   "titleText": "Start-Up Report"
++  },
+   {
+    "category": "Live TV",
+    "groupText": "Home Screen",
+diff --git a/tvosApp/NuvioTV/Sources/Core/Downloads/DownloadManager.swift b/tvosApp/NuvioTV/Sources/Core/Downloads/DownloadManager.swift
+index e34a3e0..d478c93 100644
+--- a/tvosApp/NuvioTV/Sources/Core/Downloads/DownloadManager.swift
++++ b/tvosApp/NuvioTV/Sources/Core/Downloads/DownloadManager.swift
+@@ -39,6 +39,8 @@ final class DownloadManager: ObservableObject {
+     private var started: Set<String> = []
+     /// The sessions tvOS has told everything about, since Nuvio was woken for them.
+     private var delivered: Set<String> = []
++    /// When the free space was last looked at for a running recording.
++    private var checkedSpace = Date.distantPast
+     /// Of the recordings, by identifier (`RecordingSession`).
+     private var recordingSessions: [String: URLSession] = [:]
+     /// Asking the NAS whether it has all of a file, which a wake has to wait for.
+@@ -366,7 +368,7 @@ final class DownloadManager: ObservableObject {
+                 : L10n.string("recording_already_here", fallback: "Already recorded."))
+             return
+         }
+-        guard DownloadFiles.hasRoom(for: recording.expectedSize, free: freeForNew) else {
++        guard makeRoom(for: recording.expectedSize) else {
+             show(Self.noRoom)
+             return
+         }
+@@ -377,7 +379,7 @@ final class DownloadManager: ObservableObject {
+             added: Date(), link: url.absoluteString, headers: headers
+         )
+         item.state = .planned
+-        item.toNAS = toNAS
++        item.toNAS = toNAS || (RecordingStorage.goesToNAS() && nas != nil)
+         item.recording = recording
+         items.insert(item, at: 0)
+         save()
+@@ -388,6 +390,38 @@ final class DownloadManager: ObservableObject {
+             : L10n.format("recording_started", fallback: "Recording %@", title))
+     }
+ 
++    /// Whether a recording of that size fits, after deleting old ones where the viewer chose so.
++    private func makeRoom(for size: Int64) -> Bool {
++        if DownloadFiles.hasRoom(for: size, free: freeForNew) { return true }
++        guard RecordingStorage.deletesOldest(),
++              let old = RecordingStorage.toDelete(needed: size, free: freeForNew, recordings: finishedRecordings) else { return false }
++        for id in old { remove(id) }
++        return true
++    }
++
++    /// Recordings whose file is here. The ones on the NAS are never touched.
++    private var finishedRecordings: [(id: String, size: Int64, date: Date)] {
++        items.compactMap { item in
++            guard item.state == .done, let recording = item.recording, DownloadFiles.exists(item.file) else { return nil }
++            return (item.id, item.received, recording.start)
++        }
++    }
++
++    /// A running recording goes on until the Apple TV is nearly full.
++    private func watchSpace(_ id: String) {
++        guard Date().timeIntervalSince(checkedSpace) > 30 else { return }
++        checkedSpace = Date()
++        let free = DownloadFiles.free()
++        guard free > 0, free < RecordingStorage.least else { return }
++        if RecordingStorage.deletesOldest(), let oldest = finishedRecordings.min(by: { $0.date < $1.date }) {
++            remove(oldest.id)
++            show("Deleted an old recording to make room")
++        } else {
++            endRecording(id)
++            show("Recording stopped: the Apple TV is nearly full")
++        }
++    }
++
+     /// Ends a live recording and keeps what there is.
+     func endRecording(_ id: String) {
+         guard let item = items.first(where: { $0.id == id }), item.isRecordingAhead, item.recording?.isLive == true, checks[id] == nil else { return }
+@@ -437,6 +471,8 @@ final class DownloadManager: ObservableObject {
+             tasks.forEach { keep(id, received: $0.countOfBytesReceived) }
+             checks[id] = nil
+             if recording.isOver { return endRecording(id) }
++            watchSpace(id)
++            guard checks[id] == nil else { return }
+             // Its line dropped just now, or tvOS gave up.
+             if tasks.isEmpty { ask(id, at: recording.begin) }
+         }
+@@ -569,6 +605,7 @@ final class DownloadManager: ObservableObject {
+             if before == nil || received < before! || recording.parts.isEmpty { keep(id, received: received) }
+             items[index].received = max(received, RecordingFiles.measured(items[index].recording?.parts ?? []).reduce(0) { $0 + $1.size })
+             items[index].problem = nil
++            watchSpace(id)
+             return
+         }
+         if samples[id] == nil, total > 0, !DownloadFiles.hasRoom(for: total - received, free: DownloadFiles.free()) {
+diff --git a/tvosApp/NuvioTV/Sources/Core/Downloads/RecordingRoom.swift b/tvosApp/NuvioTV/Sources/Core/Downloads/RecordingRoom.swift
+new file mode 100644
+index 0000000..4adfb13
+--- /dev/null
++++ b/tvosApp/NuvioTV/Sources/Core/Downloads/RecordingRoom.swift
+@@ -0,0 +1,28 @@
++import Foundation
++
++/// Settings → Live TV → Recordings: where they go, and what happens when the Apple TV runs full.
++/// The storage belongs to this Apple TV, so it isn't synced.
++enum RecordingStorage {
++    static let placeKey = "nuvio.tv.settings.liveTV.recordingStorage"
++    static let ruleKey = "nuvio.tv.settings.liveTV.recordingSpaceRule"
++    static let here = "here", nas = "nas"
++    static let stop = "Stop Recording", deleteOldest = "Delete Oldest"
++    /// A recording that is running ends when less than this is free.
++    static let least: Int64 = 1_500_000_000
++
++    static func goesToNAS(_ defaults: UserDefaults = ProfileSettings.current) -> Bool { defaults.string(forKey: placeKey) == nas }
++    static func deletesOldest(_ defaults: UserDefaults = ProfileSettings.current) -> Bool { defaults.string(forKey: ruleKey) == deleteOldest }
++
++    /// The oldest recordings that have to go for `needed` bytes more, or nil when even all of them aren't enough.
++    static func toDelete(needed: Int64, free: Int64, recordings: [(id: String, size: Int64, date: Date)]) -> [String]? {
++        guard !DownloadFiles.hasRoom(for: needed, free: free) else { return [] }
++        var free = free
++        var result: [String] = []
++        for recording in recordings.sorted(by: { $0.date < $1.date }) where recording.size > 0 {
++            result.append(recording.id)
++            free += recording.size
++            if DownloadFiles.hasRoom(for: needed, free: free) { return result }
++        }
++        return nil
++    }
++}
+diff --git a/tvosApp/NuvioTV/Sources/Core/IPTV/ChannelNameCleanup.swift b/tvosApp/NuvioTV/Sources/Core/IPTV/ChannelNameCleanup.swift
+index 0565415..0624391 100644
+--- a/tvosApp/NuvioTV/Sources/Core/IPTV/ChannelNameCleanup.swift
++++ b/tvosApp/NuvioTV/Sources/Core/IPTV/ChannelNameCleanup.swift
+@@ -107,3 +107,15 @@ struct ChannelNameCleanup {
+         return Pattern(prefix: first, suffix: last, suffixCheck: check)
+     }
+ }
++
++extension ChannelNameCleanup {
++    /// "24/7: Friends FHD" → "Friends", to look up a show by the channel that plays it all day.
++    static func title(of name: String) -> String {
++        var text = name.replacingOccurrences(of: #"[\[\(][^\]\)]*[\]\)]"#, with: " ", options: .regularExpression)
++        for pattern in [#"(?i)\b24\s*[/x-]\s*7\b"#, #"(?i)\b(uhd|fhd|hd|sd|4k|hevc|h265|1080p|720p|raw|vip|channel)\b"#, "[ᴴᴰᵁᶠˢ]+", #"^\s*[A-Za-z]{2,3}\s*[|:]\s*"#, #"^[\s:|–-]+|[\s:|–-]+$"#] {
++            text = text.replacingOccurrences(of: pattern, with: " ", options: .regularExpression)
++        }
++        text = text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
++        return text.isEmpty ? name : text
++    }
++}
+diff --git a/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVChannelGrouping.swift b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVChannelGrouping.swift
+index 92bbdce..dc377ba 100644
+--- a/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVChannelGrouping.swift
++++ b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVChannelGrouping.swift
+@@ -101,7 +101,7 @@ struct IPTVBaseChannel: Identifiable, Equatable, Sendable {
+     let sourceName: String
+     let rawChannelID: String
+     let name: String
+-    let logoURL: URL?
++    var logoURL: URL?
+     let group: String
+     let category: String
+     let guideID: String?
+@@ -113,6 +113,8 @@ struct IPTVBaseChannel: Identifiable, Equatable, Sendable {
+     var memberSourceIDs: Set<UUID>
+     /// The viewer's number for it, the playlist's, or else its place in the playlist.
+     var number: Int?
++    /// The guide channel the viewer assigned (scoped ID). Empty text: no guide at all.
++    var assignedGuide: String?
+ 
+     init(
+         id: String,
+@@ -161,6 +163,7 @@ struct IPTVBaseChannel: Identifiable, Equatable, Sendable {
+     /// Guide lookup keys in priority order: explicit primary guide ID, synthetic
+     /// name-matched guide ID, then any backup guide keys.
+     func guideLookupKeys() -> [String] {
++        if let assignedGuide { return assignedGuide.isEmpty ? [] : [assignedGuide] }
+         var result: [String] = []
+         var seen = Set<String>()
+         func append(_ value: String?) {
+@@ -278,7 +281,7 @@ enum IPTVChannelGrouping {
+                 ))
+             }
+ 
+-            let merged = IPTVBaseChannel(
++            var merged = IPTVBaseChannel(
+                 id: chosen.id,
+                 sourceID: chosen.sourceID,
+                 sourceName: chosen.sourceName,
+@@ -296,6 +299,7 @@ enum IPTVChannelGrouping {
+                 memberSourceIDs: memberSources,
+                 number: chosen.number
+             )
++            merged.assignedGuide = chosen.assignedGuide ?? ranked.lazy.compactMap { channels[$0].assignedGuide }.first
+             outputItems.append((firstIdx, merged))
+         }
+ 
+@@ -374,7 +378,9 @@ struct IPTVPreparedLineup: Sendable {
+         miscCategory: String,
+         groupDuplicates: Bool = false,
+         channelPreferences: IPTVChannelPreferences = .empty,
+-        nameRemovals: String = ""
++        nameRemovals: String = "",
++        guideLogos: [String: String] = [:],
++        prefersGuideLogos: Bool = false
+     ) -> IPTVPreparedLineup {
+         let clean = nameRemovals.isEmpty ? ChannelNameCleanup.none : ChannelNameCleanup(
+             nameRemovals,
+@@ -503,6 +509,19 @@ struct IPTVPreparedLineup: Sendable {
+             }
+         }
+ 
++        let guides = channelPreferences.customGuides, logos = channelPreferences.customLogos
++        if !guides.isEmpty || !logos.isEmpty || !guideLogos.isEmpty {
++            for index in rawChannels.indices {
++                let id = rawChannels[index].id
++                rawChannels[index].assignedGuide = guides[id]
++                if prefersGuideLogos || rawChannels[index].logoURL == nil,
++                   let logo = (rawChannels[index].assignedGuide ?? rawChannels[index].guideID).flatMap({ guideLogos[$0] }).flatMap(URL.init(string:)) {
++                    rawChannels[index].logoURL = logo
++                }
++                if let logo = logos[id].flatMap(URL.init(string:)) { rawChannels[index].logoURL = logo }
++            }
++        }
++
+         let finalChannels = IPTVChannelGrouping.group(rawChannels, enabled: groupDuplicates)
+         var baseChannelsByID: [String: IPTVBaseChannel] = [:]
+         baseChannelsByID.reserveCapacity(finalChannels.count)
+diff --git a/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVChannelPreferencesStore.swift b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVChannelPreferencesStore.swift
+index d6b62da..7aaf5d6 100644
+--- a/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVChannelPreferencesStore.swift
++++ b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVChannelPreferencesStore.swift
+@@ -33,6 +33,9 @@ struct IPTVChannelPreferences: Codable, Equatable, Sendable {
+     var customNumbers: [String: Int] = [:]
+     /// Channel keys by group, in the order the viewer gave them.
+     var groupOrders: [String: [String]] = [:]
++    /// Guide channels assigned by hand, by channel key. Empty text: no guide at all.
++    var customGuides: [String: String] = [:]
++    var customLogos: [String: String] = [:]
+ 
+     static let empty = IPTVChannelPreferences()
+ 
+@@ -43,6 +46,8 @@ struct IPTVChannelPreferences: Codable, Equatable, Sendable {
+         case hiddenNames
+         case customNumbers
+         case groupOrders
++        case customGuides
++        case customLogos
+     }
+ 
+     init(
+@@ -51,7 +56,9 @@ struct IPTVChannelPreferences: Codable, Equatable, Sendable {
+         sortOrder: IPTVChannelSortOrder = .default,
+         hiddenNames: [String: String] = [:],
+         customNumbers: [String: Int] = [:],
+-        groupOrders: [String: [String]] = [:]
++        groupOrders: [String: [String]] = [:],
++        customGuides: [String: String] = [:],
++        customLogos: [String: String] = [:]
+     ) {
+         self.hiddenChannelKeys = hiddenChannelKeys
+         self.customNames = customNames
+@@ -59,6 +66,8 @@ struct IPTVChannelPreferences: Codable, Equatable, Sendable {
+         self.hiddenNames = hiddenNames
+         self.customNumbers = customNumbers
+         self.groupOrders = groupOrders
++        self.customGuides = customGuides
++        self.customLogos = customLogos
+     }
+ 
+     init(from decoder: Decoder) throws {
+@@ -69,6 +78,8 @@ struct IPTVChannelPreferences: Codable, Equatable, Sendable {
+         self.hiddenNames = try container.decodeIfPresent([String: String].self, forKey: .hiddenNames) ?? [:]
+         self.customNumbers = try container.decodeIfPresent([String: Int].self, forKey: .customNumbers) ?? [:]
+         self.groupOrders = try container.decodeIfPresent([String: [String]].self, forKey: .groupOrders) ?? [:]
++        self.customGuides = try container.decodeIfPresent([String: String].self, forKey: .customGuides) ?? [:]
++        self.customLogos = try container.decodeIfPresent([String: String].self, forKey: .customLogos) ?? [:]
+     }
+ }
+ 
+diff --git a/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVGuideLoader.swift b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVGuideLoader.swift
+index 127ac4d..5621217 100644
+--- a/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVGuideLoader.swift
++++ b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVGuideLoader.swift
+@@ -49,7 +49,8 @@ struct IPTVGuideLoader {
+         window: Range<Date>,
+         userAgent: String? = nil,
+         channelNamesByID: [String: [String]] = [:],
+-        timeOffsetSeconds: TimeInterval = 0
++        timeOffsetSeconds: TimeInterval = 0,
++        extras: IPTVGuideExtras = .none
+     ) async throws -> [IPTVProgramme] {
+         try Task.checkCancellation()
+         guard let scheme = url.scheme?.lowercased(), ["http", "https"].contains(scheme),
+@@ -79,7 +80,8 @@ struct IPTVGuideLoader {
+                         window: window,
+                         allowEPGShareAliases: allowEPGShareAliases,
+                         channelNamesByID: channelNamesByID,
+-                        timeOffsetSeconds: timeOffsetSeconds
++                        timeOffsetSeconds: timeOffsetSeconds,
++                        extras: extras
+                     )
+                 }
+             } else {
+@@ -92,7 +94,8 @@ struct IPTVGuideLoader {
+                         window: window,
+                         allowEPGShareAliases: allowEPGShareAliases,
+                         channelNamesByID: channelNamesByID,
+-                        timeOffsetSeconds: timeOffsetSeconds
++                        timeOffsetSeconds: timeOffsetSeconds,
++                        extras: extras
+                     )
+                 case .file(let file):
+                     parsed = try withExtendedLifetime(file) {
+@@ -103,7 +106,8 @@ struct IPTVGuideLoader {
+                             window: window,
+                             allowEPGShareAliases: allowEPGShareAliases,
+                             channelNamesByID: channelNamesByID,
+-                            timeOffsetSeconds: timeOffsetSeconds
++                            timeOffsetSeconds: timeOffsetSeconds,
++                            extras: extras
+                         )
+                     }
+                 }
+@@ -127,6 +131,7 @@ struct IPTVGuideLoader {
+         userAgent: String? = nil,
+         channelNamesByID: [String: [String]] = [:],
+         timeOffsetSeconds: TimeInterval = 0,
++        extras: IPTVGuideExtras = .none,
+         onUpdate: @escaping @MainActor @Sendable ([IPTVProgramme]) async -> Void
+     ) async throws -> IPTVGuideBatch {
+         guard !urls.isEmpty else { return IPTVGuideBatch(programmes: [], failedFeedCount: 0) }
+@@ -149,7 +154,8 @@ struct IPTVGuideLoader {
+                             window: window,
+                             userAgent: userAgent,
+                             channelNamesByID: channelNamesByID,
+-                            timeOffsetSeconds: timeOffsetSeconds
++                            timeOffsetSeconds: timeOffsetSeconds,
++                            extras: extras
+                         ))
+                     } catch is CancellationError {
+                         throw CancellationError()
+diff --git a/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVHomeLiveSnapshotStore.swift b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVHomeLiveSnapshotStore.swift
+index 80ae5a1..27e959b 100644
+--- a/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVHomeLiveSnapshotStore.swift
++++ b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVHomeLiveSnapshotStore.swift
+@@ -313,7 +313,9 @@ final class IPTVHomeLiveSnapshotStore: @unchecked Sendable {
+             miscCategory: "Other",
+             groupDuplicates: true,
+             channelPreferences: channelPrefs,
+-            nameRemovals: options.nameRemovals
++            nameRemovals: options.nameRemovals,
++            guideLogos: LiveTVGuideChannelStore.shared.logos(inputs.map(\.source.id)),
++            prefersGuideLogos: options.logosFromGuide
+         )
+         return (lineup, guideByChannel)
+     }
+diff --git a/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVRecentChannelStore.swift b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVRecentChannelStore.swift
+index 57456cf..d812c5f 100644
+--- a/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVRecentChannelStore.swift
++++ b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVRecentChannelStore.swift
+@@ -39,6 +39,12 @@ struct IPTVRecentChannelStore {
+         defaults.set(Self.deduplicated([value] + loadAll()), forKey: Self.key)
+     }
+ 
++    /// Takes one channel out of Recently Watched.
++    func remove(_ key: String) {
++        let remaining = loadAll().filter { $0 != key }
++        if remaining.isEmpty { defaults.removeObject(forKey: Self.key) } else { defaults.set(remaining, forKey: Self.key) }
++    }
++
+     func removeIfOwned(by sourceID: UUID) {
+         let prefix = "\(sourceID.uuidString):"
+         let remaining = loadAll().filter { !$0.hasPrefix(prefix) }
+diff --git a/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVReminderStore.swift b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVReminderStore.swift
+index a9a8dea..f8be4da 100644
+--- a/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVReminderStore.swift
++++ b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVReminderStore.swift
+@@ -85,6 +85,12 @@ final class IPTVReminderStore: ObservableObject {
+         return isOn
+     }
+ 
++    func remove(_ id: String) {
++        reminders.removeAll { $0.id == id }
++        save()
++        schedule()
++    }
++
+     private func save() {
+         guard let profileID, !profileID.isEmpty else { return }
+         ProfileSettings.store(for: profileID).set(try? JSONEncoder().encode(reminders), forKey: Self.key)
+diff --git a/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVXMLTV.swift b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVXMLTV.swift
+index 277125a..96c6141 100644
+--- a/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVXMLTV.swift
++++ b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVXMLTV.swift
+@@ -79,7 +79,8 @@ enum IPTVXMLTV {
+         window: Range<Date>,
+         allowEPGShareAliases: Bool = false,
+         channelNamesByID: [String: [String]] = [:],
+-        timeOffsetSeconds: TimeInterval = 0
++        timeOffsetSeconds: TimeInterval = 0,
++        extras: IPTVGuideExtras = .none
+     ) throws -> [IPTVProgramme] {
+         guard data.count <= maximumXMLBytes else { throw IPTVXMLTVError.tooLarge }
+         let parser = XMLParser(data: data)
+@@ -89,7 +90,8 @@ enum IPTVXMLTV {
+             window: window,
+             allowEPGShareAliases: allowEPGShareAliases,
+             channelNamesByID: channelNamesByID,
+-            timeOffsetSeconds: timeOffsetSeconds
++            timeOffsetSeconds: timeOffsetSeconds,
++            extras: extras
+         )
+     }
+ 
+@@ -100,7 +102,8 @@ enum IPTVXMLTV {
+         window: Range<Date>,
+         allowEPGShareAliases: Bool = false,
+         channelNamesByID: [String: [String]] = [:],
+-        timeOffsetSeconds: TimeInterval = 0
++        timeOffsetSeconds: TimeInterval = 0,
++        extras: IPTVGuideExtras = .none
+     ) throws -> [IPTVProgramme] {
+         guard byteCount <= maximumXMLBytes else { throw IPTVXMLTVError.tooLarge }
+         guard let stream = InputStream(url: fileURL) else { throw IPTVXMLTVError.invalidDocument }
+@@ -111,7 +114,8 @@ enum IPTVXMLTV {
+             window: window,
+             allowEPGShareAliases: allowEPGShareAliases,
+             channelNamesByID: channelNamesByID,
+-            timeOffsetSeconds: timeOffsetSeconds
++            timeOffsetSeconds: timeOffsetSeconds,
++            extras: extras
+         )
+     }
+ 
+@@ -121,7 +125,8 @@ enum IPTVXMLTV {
+         window: Range<Date>,
+         allowEPGShareAliases: Bool,
+         channelNamesByID: [String: [String]],
+-        timeOffsetSeconds: TimeInterval
++        timeOffsetSeconds: TimeInterval,
++        extras: IPTVGuideExtras
+     ) throws -> [IPTVProgramme] {
+         let aliases = allowEPGShareAliases ? channelAliases(for: channelIDs) : [:]
+         let reader = Reader(
+@@ -129,7 +134,8 @@ enum IPTVXMLTV {
+             aliases: aliases,
+             channelNamesByID: channelNamesByID,
+             timeOffsetSeconds: timeOffsetSeconds,
+-            window: window
++            window: window,
++            extras: extras
+         )
+         parser.delegate = reader
+         parser.shouldResolveExternalEntities = false
+@@ -137,6 +143,7 @@ enum IPTVXMLTV {
+             if reader.exceededLimit { throw IPTVXMLTVError.tooLarge }
+             throw IPTVXMLTVError.invalidDocument
+         }
++        if !reader.listed.isEmpty { extras.onChannels?(reader.listed) }
+         return reader.programmes.sorted { $0.start < $1.start }
+     }
+ 
+@@ -168,6 +175,12 @@ enum IPTVXMLTV {
+         let channelNamesByID: [String: [String]]
+         let timeOffsetSeconds: TimeInterval
+         let window: Range<Date>
++        let assignedIDs: Set<String>
++        let listsChannels: Bool
++        /// Every channel of the file, by its first name.
++        var listed: [LiveTVGuideChannel] = []
++        var firstName: String?
++        var icon: String?
+         var programmes: [IPTVProgramme] = []
+         var nameMatchedTargets: [String: [String]] = [:]
+         var sawRoot = false
+@@ -199,13 +212,16 @@ enum IPTVXMLTV {
+             aliases: [String: String],
+             channelNamesByID: [String: [String]],
+             timeOffsetSeconds: TimeInterval,
+-            window: Range<Date>
++            window: Range<Date>,
++            extras: IPTVGuideExtras
+         ) {
+             self.channelIDs = channelIDs
+             self.aliases = aliases
+             self.channelNamesByID = channelNamesByID
+             self.timeOffsetSeconds = timeOffsetSeconds
+             self.window = window
++            assignedIDs = extras.assignedIDs
++            listsChannels = extras.onChannels != nil
+         }
+ 
+         func parser(_ parser: XMLParser, didStartElement elementName: String, namespaceURI: String?, qualifiedName qName: String?, attributes: [String: String] = [:]) {
+@@ -213,13 +229,17 @@ enum IPTVXMLTV {
+             depth += 1
+             if depth == 1 { sawRoot = elementName == "tv" }
+             guard sawRoot else { return }
+-            if elementName == "channel", depth == 2, !channelNamesByID.isEmpty {
++            if elementName == "channel", depth == 2, listsChannels || !channelNamesByID.isEmpty {
+                 currentChannelTagID = attributes["id"]
++                firstName = nil
++                icon = nil
+                 displayName = ""
+                 readingDisplayName = false
+             } else if elementName == "display-name", depth == 3, currentChannelTagID != nil {
+                 displayName = ""
+                 readingDisplayName = true
++            } else if elementName == "icon", depth == 3, currentChannelTagID != nil {
++                if icon == nil { icon = attributes["src"] }
+             } else if elementName == "programme", depth == 2 {
+                 current = nil
+                 title = ""
+@@ -290,7 +310,11 @@ enum IPTVXMLTV {
+             if elementName == "display-name", depth == 3, readingDisplayName {
+                 readingDisplayName = false
+                 if let channelTagID = currentChannelTagID {
+-                    let normalized = IPTVChannelNameNormalizer.normalizeForEPG(displayName)
++                    if firstName == nil {
++                        let name = displayName.trimmingCharacters(in: .whitespacesAndNewlines)
++                        if !name.isEmpty { firstName = name }
++                    }
++                    let normalized = channelNamesByID.isEmpty ? "" : IPTVChannelNameNormalizer.normalizeForEPG(displayName)
+                     if !normalized.isEmpty, let targets = channelNamesByID[normalized], !targets.isEmpty {
+                         var existing = nameMatchedTargets[channelTagID] ?? []
+                         for target in targets where !existing.contains(target) {
+@@ -300,6 +324,9 @@ enum IPTVXMLTV {
+                     }
+                 }
+             } else if elementName == "channel", depth == 2 {
++                if listsChannels, let id = currentChannelTagID, !id.isEmpty, listed.count < LiveTVGuideChannelStore.limit {
++                    listed.append(LiveTVGuideChannel(id: id, name: firstName ?? id, icon: icon.flatMap { $0.hasPrefix("http") ? $0 : nil }))
++                }
+                 currentChannelTagID = nil
+                 displayName = ""
+                 readingDisplayName = false
+@@ -399,6 +426,8 @@ enum IPTVXMLTV {
+             if matched.isEmpty, let byName = nameMatchedTargets[rawID] {
+                 matched.append(contentsOf: byName)
+             }
++            // Assigned by hand, besides whatever it was found for by itself.
++            if assignedIDs.contains(rawID), !matched.contains(rawID) { matched.append(rawID) }
+             return matched
+         }
+     }
+diff --git a/tvosApp/NuvioTV/Sources/Core/IPTV/LiveTVGuideChannels.swift b/tvosApp/NuvioTV/Sources/Core/IPTV/LiveTVGuideChannels.swift
+new file mode 100644
+index 0000000..3ac5e02
+--- /dev/null
++++ b/tvosApp/NuvioTV/Sources/Core/IPTV/LiveTVGuideChannels.swift
+@@ -0,0 +1,137 @@
++import Foundation
++
++/// A channel as a guide file lists it.
++struct LiveTVGuideChannel: Codable, Equatable, Hashable, Sendable {
++    let id: String
++    let name: String
++    var icon: String?
++}
++
++/// What a guide is read for besides the playlist's own channels.
++struct IPTVGuideExtras: Sendable {
++    /// Channels of the guide the viewer assigned to a channel by hand.
++    var assignedIDs: Set<String> = []
++    /// Told every channel the file lists.
++    var onChannels: (@Sendable ([LiveTVGuideChannel]) -> Void)?
++
++    static let none = IPTVGuideExtras()
++}
++
++/// The channels the guides list, for "Assign EPG" and "Change Logo". Collected whenever a guide is read.
++final class LiveTVGuideChannelStore: @unchecked Sendable {
++    static let shared = LiveTVGuideChannelStore()
++    static let changed = Notification.Name("avonio.liveTV.guideChannels")
++    static let limit = 60_000
++
++    private let lock = NSLock()
++    private let folder: URL
++    private var lists: [UUID: [LiveTVGuideChannel]] = [:]
++    private var reads: [UUID: UUID] = [:]
++
++    init(folder: URL = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
++        .appendingPathComponent("LiveTVGuideChannels", isDirectory: true)) {
++        self.folder = folder
++    }
++
++    private func file(_ sourceID: UUID) -> URL { folder.appendingPathComponent("\(sourceID.uuidString).json") }
++
++    /// A playlist can have several guides: those of one reading are put together, the ones before replaced.
++    func add(_ channels: [LiveTVGuideChannel], sourceID: UUID, read: UUID) {
++        guard !channels.isEmpty else { return }
++        lock.lock()
++        var list = reads[sourceID] == read ? lists[sourceID] ?? [] : []
++        reads[sourceID] = read
++        var known = Set(list.map(\.id))
++        list += channels.filter { known.insert($0.id).inserted }.prefix(max(0, Self.limit - list.count))
++        lists[sourceID] = list
++        lock.unlock()
++        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
++        if let data = try? JSONEncoder().encode(list) { try? data.write(to: file(sourceID), options: .atomic) }
++        NotificationCenter.default.post(name: Self.changed, object: nil)
++    }
++
++    /// Reads the disk the first time: not for the main thread.
++    func channels(_ sourceID: UUID) -> [LiveTVGuideChannel] {
++        lock.lock()
++        if let list = lists[sourceID] {
++            lock.unlock()
++            return list
++        }
++        lock.unlock()
++        let list = (try? Data(contentsOf: file(sourceID))).flatMap { try? JSONDecoder().decode([LiveTVGuideChannel].self, from: $0) } ?? []
++        lock.lock()
++        defer { lock.unlock() }
++        if let newer = lists[sourceID] { return newer }
++        lists[sourceID] = list
++        return list
++    }
++
++    /// The guides' pictures by scoped guide ID.
++    func logos(_ sourceIDs: [UUID]) -> [String: String] {
++        var result: [String: String] = [:]
++        for source in sourceIDs {
++            for channel in channels(source) {
++                if let icon = channel.icon { result[IPTVPreparedLineup.scopedGuideID(sourceID: source, rawGuideID: channel.id)] = icon }
++            }
++        }
++        return result
++    }
++}
++
++/// How close two channel names are, as the Android TV app counts it.
++struct LiveTVNameMatch: Sendable {
++    /// The channel's names, reduced to letters and digits.
++    let targets: [String]
++    /// What was typed. Then only names with all of the words count.
++    let words: [String]
++
++    init(names: [String], search: String = "") {
++        var seen = Set<String>()
++        targets = names.flatMap { [Self.key($0), Self.plain($0)] }.filter { $0.count >= 2 && seen.insert($0).inserted }
++        words = search.split(whereSeparator: \.isWhitespace).map { Self.plain(String($0)) }.filter { !$0.isEmpty }
++    }
++
++    static func plain(_ text: String) -> String {
++        String(text.lowercased().unicodeScalars.filter(CharacterSet.alphanumerics.contains))
++    }
++
++    /// Without the country in front and HD, FHD and the like behind.
++    static func key(_ name: String) -> String {
++        let key = plain(IPTVChannelNameNormalizer.canonicalKey(for: name))
++        return key.isEmpty ? plain(name) : key
++    }
++
++    /// "SkySports1.uk" → "skysports1".
++    static func idKey(_ id: String) -> String {
++        guard let dot = id.lastIndex(of: "."), id.distance(from: dot, to: id.endIndex) <= 4, dot != id.startIndex else { return plain(id) }
++        return plain(String(id[..<dot]))
++    }
++
++    /// 0: nothing to do with it. 100: the same name.
++    func score(_ key: String) -> Int {
++        guard !key.isEmpty else { return 0 }
++        if !words.isEmpty {
++            guard words.allSatisfy(key.contains) else { return 0 }
++            return max(1, 50 + (targets.contains(key) ? 50 : 0) - key.count / 8)
++        }
++        var best = 0
++        for target in targets {
++            let score: Int
++            if key == target {
++                score = 100
++            } else if min(key.count, target.count) >= 3, key.hasPrefix(target) || target.hasPrefix(key) {
++                score = 70 - min(30, abs(key.count - target.count))
++            } else if target.count >= 4, key.contains(target) {
++                score = 35
++            } else {
++                score = 0
++            }
++            best = max(best, score)
++        }
++        return best
++    }
++
++    func score(_ channel: LiveTVGuideChannel) -> Int {
++        max(score(Self.key(channel.name)), score(Self.idKey(channel.id)))
++    }
++}
+diff --git a/tvosApp/NuvioTV/Sources/Core/IPTV/LiveTVLoadReport.swift b/tvosApp/NuvioTV/Sources/Core/IPTV/LiveTVLoadReport.swift
+new file mode 100644
+index 0000000..a71f2ee
+--- /dev/null
++++ b/tvosApp/NuvioTV/Sources/Core/IPTV/LiveTVLoadReport.swift
+@@ -0,0 +1,39 @@
++import Foundation
++
++/// What Live TV did while loading, for Settings → Live TV → Help. Names, numbers and times only:
++/// never an address, a user name or a password.
++final class LiveTVLoadReport: @unchecked Sendable {
++    static let shared = LiveTVLoadReport()
++    private static let limit = 300
++
++    private let lock = NSLock()
++    private var lines: [(date: Date, text: String)] = []
++
++    func add(_ text: String, at date: Date = Date()) {
++        lock.lock()
++        defer { lock.unlock() }
++        lines.append((date, text))
++        if lines.count > Self.limit { lines.removeFirst(lines.count - Self.limit) }
++    }
++
++    var text: String {
++        lock.lock()
++        let lines = lines
++        lock.unlock()
++        let format = DateFormatter()
++        format.locale = Locale(identifier: "en_US_POSIX")
++        format.dateFormat = "HH:mm:ss"
++        return lines.map { "\(format.string(from: $0.date))  \($0.text)" }.joined(separator: "\n")
++    }
++
++    static func seconds(since start: Date, to end: Date = Date()) -> String {
++        String(format: "%.1f s", locale: Locale(identifier: "en_US_POSIX"), max(0, end.timeIntervalSince(start)))
++    }
++
++    /// Why something failed, without the address some errors have in them.
++    static func reason(_ error: Error) -> String {
++        if let error = error as? URLError { return "network error \(error.code.rawValue)" }
++        let text = String(describing: error)
++        return text.contains("://") || text.count > 120 ? String(describing: type(of: error)) : text
++    }
++}
+diff --git a/tvosApp/NuvioTV/Sources/Core/IPTV/LiveTVLogoLibrary.swift b/tvosApp/NuvioTV/Sources/Core/IPTV/LiveTVLogoLibrary.swift
+new file mode 100644
+index 0000000..158630f
+--- /dev/null
++++ b/tvosApp/NuvioTV/Sources/Core/IPTV/LiveTVLogoLibrary.swift
+@@ -0,0 +1,268 @@
++import Foundation
++
++/// A logo "Change Logo" can offer.
++struct LiveTVLogoChoice: Identifiable, Equatable, Sendable {
++    enum Origin: String, CaseIterable, Sendable {
++        case library, titles, playlists, guides
++
++        var heading: String {
++            switch self {
++            case .library: return "Logo Libraries"
++            case .titles: return "Show & Movie Logos (TMDB)"
++            case .playlists: return "From Your Playlists"
++            case .guides: return "From Your Guides"
++            }
++        }
++    }
++
++    let url: URL
++    let name: String
++    let from: String
++    let origin: Origin
++    let score: Int
++
++    var id: String { url.absoluteString }
++}
++
++/// Where "Change Logo" looks. The names are the ones of the Android TV app.
++enum LiveTVLogoSource: String, CaseIterable, Identifiable, Sendable {
++    case tvLogos = "tv-logos"
++    case iptvOrg = "iptv-org"
++    case tmdb
++    case playlists
++    case guides
++
++    var id: String { rawValue }
++
++    var title: String {
++        switch self {
++        case .tvLogos: return "tv-logos library"
++        case .iptvOrg: return "iptv-org library"
++        case .tmdb: return "Show & movie logos (TMDB)"
++        case .playlists: return "Your playlists"
++        case .guides: return "Your guides"
++        }
++    }
++
++    static func off(_ stored: String) -> Set<LiveTVLogoSource> {
++        Set(stored.split(separator: ",").compactMap { LiveTVLogoSource(rawValue: String($0)) })
++    }
++
++    static func toggling(_ source: LiveTVLogoSource, in stored: String) -> String {
++        var off = off(stored)
++        if off.remove(source) == nil { off.insert(source) }
++        return off.map(\.rawValue).sorted().joined(separator: ",")
++    }
++}
++
++/// The two free logo libraries on GitHub. Only their lists (names and addresses) are fetched, when
++/// "Change Logo" is opened, and kept for a week. The logos themselves load as the list is scrolled.
++actor LiveTVLogoLibrary {
++    static let shared = LiveTVLogoLibrary()
++
++    struct Entry: Equatable, Sendable {
++        let key: String
++        let label: String
++        let url: URL
++        let from: String
++    }
++
++    private static let treeURL = URL(string: "https://api.github.com/repos/tv-logo/tv-logos/git/trees/main?recursive=1")!
++    private static let logosURL = URL(string: "https://iptv-org.github.io/api/logos.json")!
++    private static let maxAge: TimeInterval = 7 * 24 * 3_600
++
++    private var tvLogos: [Entry]?
++    private var iptvOrg: [Entry]?
++
++    /// A library that can't be reached is left out.
++    func entries(skipping off: Set<LiveTVLogoSource>) async -> [Entry] {
++        var result: [Entry] = []
++        if !off.contains(.tvLogos) {
++            if tvLogos == nil { tvLogos = await list("tv-logos", Self.treeURL).flatMap(Self.tvLogos) }
++            result += tvLogos ?? []
++        }
++        if !off.contains(.iptvOrg) {
++            if iptvOrg == nil { iptvOrg = await list("iptv-org", Self.logosURL).flatMap(Self.iptvOrg) }
++            result += iptvOrg ?? []
++        }
++        return result
++    }
++
++    private func list(_ name: String, _ url: URL) async -> Data? {
++        let folder = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("LogoLists", isDirectory: true)
++        let file = folder.appendingPathComponent("\(name).json")
++        let saved = (try? file.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
++        if let saved, Date().timeIntervalSince(saved) < Self.maxAge, let data = try? Data(contentsOf: file) { return data }
++        var request = URLRequest(url: url, timeoutInterval: 30)
++        request.setValue("avonioTV", forHTTPHeaderField: "User-Agent")
++        let start = Date()
++        if let (data, response) = try? await URLSession.shared.data(for: request), (response as? HTTPURLResponse)?.statusCode == 200 {
++            try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
++            try? data.write(to: file, options: .atomic)
++            LiveTVLoadReport.shared.add("Change Logo: \(name) list read in \(LiveTVLoadReport.seconds(since: start))")
++            return data
++        }
++        LiveTVLoadReport.shared.add("Change Logo: the \(name) list couldn't be read")
++        // An old one is better than none.
++        return try? Data(contentsOf: file)
++    }
++
++    /// "countries/united-states/espn-us.png" → "ESPN · United States".
++    static func tvLogos(_ data: Data) -> [Entry]? {
++        struct Tree: Decodable {
++            struct Item: Decodable { let path: String }
++            let tree: [Item]
++        }
++        guard let tree = try? JSONDecoder().decode(Tree.self, from: data).tree else { return nil }
++        let root = URL(string: "https://raw.githubusercontent.com/tv-logo/tv-logos/main/")!
++        return tree.compactMap { item in
++            let parts = item.path.split(separator: "/")
++            guard parts.count > 2, parts[0] == "countries", let file = parts.last, file.lowercased().hasSuffix(".png") else { return nil }
++            var words = file.dropLast(4).split(separator: "-").map(String.init)
++            // The last part is the country's code.
++            if words.count > 1, let last = words.last, (2...3).contains(last.count) { words.removeLast() }
++            let key = LiveTVNameMatch.plain(words.joined())
++            guard !key.isEmpty else { return nil }
++            let country = parts[1].split(separator: "-").map { $0.prefix(1).uppercased() + $0.dropFirst() }.joined(separator: " ")
++            let label = words.map { $0.count <= 4 ? $0.uppercased() : $0.prefix(1).uppercased() + $0.dropFirst() }.joined(separator: " ")
++            return Entry(key: key, label: "\(label) · \(country)", url: root.appendingPathComponent(item.path), from: "tv-logos")
++        }
++    }
++
++    /// "SkySportsMainEvent.uk" → "Sky Sports Main Event (UK)".
++    static func iptvOrg(_ data: Data) -> [Entry]? {
++        struct Logo: Decodable {
++            let channel: String?
++            let url: String?
++            let feed: String?
++        }
++        guard let logos = try? JSONDecoder().decode([Logo].self, from: data) else { return nil }
++        var seen = Set<String>()
++        return logos.compactMap { logo in
++            // tvOS can't draw SVG pictures.
++            guard let channel = logo.channel, let address = logo.url, let url = URL(string: address), url.scheme == "https",
++                  url.pathExtension.lowercased() != "svg", seen.insert(address).inserted else { return nil }
++            let parts = channel.split(separator: ".", omittingEmptySubsequences: false)
++            let name = parts.count > 1 ? parts.dropLast().joined(separator: ".") : channel
++            let key = LiveTVNameMatch.plain(name)
++            guard !key.isEmpty else { return nil }
++            var label = spaced(name)
++            if let feed = logo.feed, !feed.isEmpty { label += " · \(feed)" }
++            if parts.count > 1, let country = parts.last, !country.isEmpty { label += " (\(country.uppercased()))" }
++            return Entry(key: key, label: label, url: url, from: "iptv-org")
++        }
++    }
++
++    static func spaced(_ name: String) -> String {
++        var result = ""
++        var last: Character?
++        for character in name {
++            if let last, (last.isLowercase && (character.isUppercase || character.isNumber)) || (last.isNumber && character.isLetter) {
++                result.append(" ")
++            }
++            result.append(character)
++            last = character
++        }
++        return result
++    }
++}
++
++/// Finds the logos for one channel, closest first.
++enum LiveTVLogoFinder {
++    struct Playlist: Sendable {
++        let name: String
++        let source: String
++        let logo: URL
++    }
++
++    /// A channel that plays one show or one star's films all day.
++    static func playsOneShow(_ channel: IPTVBaseChannel) -> Bool {
++        [channel.name, channel.group].contains { $0.contains("24/7") || $0.contains("24-7") || $0.localizedCaseInsensitiveContains("24x7") }
++    }
++
++    static func own(
++        _ match: LiveTVNameMatch, off: Set<LiveTVLogoSource>, playlists: [Playlist], guides: [(name: String, channels: [LiveTVGuideChannel])]
++    ) -> [LiveTVLogoChoice] {
++        var result: [LiveTVLogoChoice] = []
++        if !off.contains(.playlists) {
++            result += best(playlists.map { ($0, match.score(LiveTVNameMatch.key($0.name))) }, 40)
++                .map { LiveTVLogoChoice(url: $0.0.logo, name: $0.0.name, from: $0.0.source, origin: .playlists, score: $0.1) }
++        }
++        if !off.contains(.guides) {
++            for guide in guides {
++                result += best(guide.channels.filter { $0.icon != nil }.map { ($0, match.score($0)) }, 25).compactMap { channel, score in
++                    channel.icon.flatMap(URL.init(string:)).map {
++                        LiveTVLogoChoice(url: $0, name: channel.name, from: guide.name, origin: .guides, score: score)
++                    }
++                }
++            }
++        }
++        return result
++    }
++
++    static func library(_ match: LiveTVNameMatch, _ entries: [LiveTVLogoLibrary.Entry]) -> [LiveTVLogoChoice] {
++        best(entries.map { ($0, match.score($0.key)) }, 80)
++            .map { LiveTVLogoChoice(url: $0.0.url, name: $0.0.label, from: $0.0.from, origin: .library, score: $0.1) }
++    }
++
++    private static func best<Item>(_ items: [(Item, Int)], _ limit: Int) -> [(Item, Int)] {
++        Array(items.enumerated().filter { $0.element.1 > 0 }
++            .sorted { $0.element.1 == $1.element.1 ? $0.offset < $1.offset : $0.element.1 > $1.element.1 }
++            .prefix(limit).map(\.element))
++    }
++
++    /// The libraries first, their logos are clean and alike; for a 24/7 channel the show's own.
++    static func ordered(_ choices: [LiveTVLogoChoice], titlesFirst: Bool) -> [LiveTVLogoChoice] {
++        let order: [LiveTVLogoChoice.Origin] = titlesFirst ? [.titles, .library, .playlists, .guides] : [.library, .titles, .playlists, .guides]
++        var seen = Set<String>()
++        return order.flatMap { origin in choices.filter { $0.origin == origin }.sorted { $0.score > $1.score } }
++            .filter { seen.insert($0.id).inserted }
++    }
++
++    /// The artwork with a show's or film's name.
++    static func titles(_ name: String) async -> [LiveTVLogoChoice] {
++        struct Search: Decodable {
++            struct Item: Decodable {
++                let id: Int
++                let media_type: String?
++                let name: String?
++                let title: String?
++                let first_air_date: String?
++                let release_date: String?
++            }
++            let results: [Item]
++        }
++        struct Images: Decodable {
++            struct Logo: Decodable {
++                let file_path: String
++                let vote_average: Double?
++            }
++            let logos: [Logo]?
++        }
++        guard !name.isEmpty, let key = TmdbDetailsService.currentApiKey else { return [] }
++        func read<Value: Decodable>(_ path: String, _ items: [URLQueryItem]) async -> Value? {
++            var parts = URLComponents(string: "https://api.themoviedb.org/3/\(path)")
++            parts?.queryItems = [URLQueryItem(name: "api_key", value: key)] + items
++            guard let url = parts?.url, let (data, _) = try? await URLSession.shared.data(from: url) else { return nil }
++            return try? JSONDecoder().decode(Value.self, from: data)
++        }
++        guard let search: Search = await read("search/multi", [
++            URLQueryItem(name: "query", value: name), URLQueryItem(name: "include_adult", value: "false")
++        ]) else { return [] }
++        var result: [LiveTVLogoChoice] = []
++        for (rank, item) in search.results.filter({ $0.media_type == "tv" || $0.media_type == "movie" }).prefix(4).enumerated() {
++            let isShow = item.media_type == "tv"
++            guard let images: Images = await read("\(isShow ? "tv" : "movie")/\(item.id)/images", [
++                URLQueryItem(name: "include_image_language", value: "en,null")
++            ]) else { continue }
++            let year = (isShow ? item.first_air_date : item.release_date)?.prefix(4) ?? ""
++            let title = (item.name ?? item.title ?? name) + (year.isEmpty ? "" : " (\(year))")
++            for logo in (images.logos ?? []).sorted(by: { ($0.vote_average ?? 0) > ($1.vote_average ?? 0) }).prefix(8) {
++                let path = logo.file_path.replacingOccurrences(of: ".svg", with: ".png")
++                guard let url = URL(string: "https://image.tmdb.org/t/p/w500\(path)") else { continue }
++                result.append(LiveTVLogoChoice(url: url, name: title, from: isShow ? "TMDB · Show" : "TMDB · Movie", origin: .titles, score: 100 - rank * 10))
++            }
++        }
++        return result
++    }
++}
+diff --git a/tvosApp/NuvioTV/Sources/Core/IPTV/LiveTVOptions.swift b/tvosApp/NuvioTV/Sources/Core/IPTV/LiveTVOptions.swift
+index e72fcf5..abfb7b6 100644
+--- a/tvosApp/NuvioTV/Sources/Core/IPTV/LiveTVOptions.swift
++++ b/tvosApp/NuvioTV/Sources/Core/IPTV/LiveTVOptions.swift
+@@ -145,6 +145,9 @@ struct LiveTVOptions: Equatable, Sendable {
+     static let homeRowOpensGuideKey = prefix + "homeRow.opensGuide"
+     static let homeRowShowsNextKey = prefix + "homeRow.showsNext"
+     static let homeRowCompactKey = prefix + "homeRow.compact"
++    static let guideLogosKey = prefix + "logosFromGuide"
++    /// Where "Change Logo" doesn't look.
++    static let logoSourcesOffKey = prefix + "logoSourcesOff"
+     static let infoSummaryKey = prefix + "info.summary"
+     static let postersKey = prefix + "showPosters"
+     static let episodesKey = prefix + "showEpisodeNumbers"
+@@ -216,7 +219,8 @@ struct LiveTVOptions: Equatable, Sendable {
+         pausesLiveKey, rewindMinutesKey, hlsCatchupKey, bufferSizeKey, autoReconnectKey, backupChannelKey, captionsKey, matchFrameRateKey,
+         panelRowKey, playBarDarknessKey, channelSurfKey, overlayModeKey, qualityBadgesKey, frameRateKey,
+         guideDarknessKey, backdropKey, highlightKey, infoCategoryKey, infoPlaylistKey, playlistHeadingsKey, sequentialNumbersKey,
+-        landsOnNamesKey, homeRowOpensGuideKey, homeRowShowsNextKey, homeRowCompactKey
++        landsOnNamesKey, homeRowOpensGuideKey, homeRowShowsNextKey, homeRowCompactKey,
++        guideLogosKey, logoSourcesOffKey, RecordingStorage.ruleKey
+     ]
+ 
+     var guideSize = GuideSize.standard
+@@ -299,6 +303,8 @@ struct LiveTVOptions: Equatable, Sendable {
+     var overlayMode = true
+     var qualityBadges = true
+     var showFrameRate = true
++    /// The guide's logo before the playlist's. Each stands in for the other.
++    var logosFromGuide = false
+ 
+     var playlistLifetime: TimeInterval { playlistHours == 0 ? .infinity : TimeInterval(playlistHours) * 3_600 }
+     var guideLifetime: TimeInterval { guideHours == 0 ? .infinity : TimeInterval(guideHours) * 3_600 }
+@@ -406,6 +412,7 @@ struct LiveTVOptions: Equatable, Sendable {
+         options.overlayMode = bool(overlayModeKey, true)
+         options.qualityBadges = bool(qualityBadgesKey, true)
+         options.showFrameRate = bool(frameRateKey, true)
++        options.logosFromGuide = bool(guideLogosKey, false)
+         options.updateRequestedAt = defaults.object(forKey: updateRequestedKey) as? Date ?? .distantPast
+         return options
+     }
+diff --git a/tvosApp/NuvioTV/Sources/Core/IPTV/LiveTVSeriesRecorder.swift b/tvosApp/NuvioTV/Sources/Core/IPTV/LiveTVSeriesRecorder.swift
+new file mode 100644
+index 0000000..7fb2eb0
+--- /dev/null
++++ b/tvosApp/NuvioTV/Sources/Core/IPTV/LiveTVSeriesRecorder.swift
+@@ -0,0 +1,109 @@
++import Foundation
++
++/// "Record Series" in the guide: every showing with this title on this channel.
++struct LiveTVSeriesRule: Codable, Equatable, Identifiable, Sendable {
++    let channelID: String
++    let channelName: String
++    let title: String
++
++    var id: String { "\(channelID)|\(Self.key(title))" }
++
++    /// Without what guides put behind a title: "News (R)", "Friends S2 E5".
++    static func key(_ title: String) -> String {
++        var text = title.lowercased()
++        for pattern in [#"[\(\[][^\)\]]*[\)\]]"#, #"\bs\d+\s*,?\s*e(p)?\d+\b.*$"#, #"\s+[-–:]\s+(season|episode|ep\.?)\s*\d+.*$"#, #"\b(new|live)\s*$"#, "[ᴺᴸᵂⁿˡᶦⱽᵛᴱᵉʷ]+"] {
++            text = text.replacingOccurrences(of: pattern, with: " ", options: .regularExpression)
++        }
++        let key = LiveTVNameMatch.plain(text)
++        return key.isEmpty ? LiveTVNameMatch.plain(title) : key
++    }
++
++    func means(_ programme: IPTVProgramme, on channel: IPTVBaseChannel) -> Bool {
++        channel.id == channelID && Self.key(programme.title) == Self.key(title)
++    }
++}
++
++/// Sets the recordings of the series rules as their showings come up in the guide.
++@MainActor
++final class LiveTVSeriesRecorder: ObservableObject {
++    static let shared = LiveTVSeriesRecorder()
++    nonisolated static let key = "nuvio.tv.liveTV.seriesRules"
++    /// Showings that were set already: one that is cancelled by hand stays so.
++    nonisolated private static let doneKey = "nuvio.tv.liveTV.seriesRules.done"
++    /// Not further ahead: tvOS keeps several requests for each recording.
++    nonisolated static let ahead: TimeInterval = 36 * 3_600
++
++    @Published private(set) var rules: [LiveTVSeriesRule] = []
++    private var profileID = ""
++
++    private var defaults: UserDefaults { ProfileSettings.store(for: profileID) }
++
++    func activate(profileID: String) {
++        self.profileID = profileID
++        rules = profileID.isEmpty ? [] : defaults.data(forKey: Self.key).flatMap { try? JSONDecoder().decode([LiveTVSeriesRule].self, from: $0) } ?? []
++    }
++
++    func rule(for programme: IPTVProgramme, on channel: IPTVBaseChannel) -> LiveTVSeriesRule? {
++        rules.first { $0.means(programme, on: channel) }
++    }
++
++    func add(_ programme: IPTVProgramme, on channel: IPTVBaseChannel, programmes: [IPTVProgramme]) {
++        guard rule(for: programme, on: channel) == nil, !profileID.isEmpty else { return }
++        rules.append(LiveTVSeriesRule(channelID: channel.id, channelName: channel.name, title: programme.title))
++        save()
++        carryOut(channels: [channel.id: channel]) { _ in programmes }
++        DownloadManager.shared.show("Recording every \(programme.title) on \(channel.name) as it comes up")
++    }
++
++    /// What it set and hasn't happened yet goes too.
++    func remove(_ id: String) {
++        guard let rule = rules.first(where: { $0.id == id }) else { return }
++        rules.removeAll { $0.id == id }
++        save()
++        let set = done.filter { $0.value.rule == id }.keys
++        for recording in DownloadManager.shared.recordingIDs.intersection(set) { LiveTVActions.stopRecording(recording) }
++        done = done.filter { $0.value.rule != id }
++        DownloadManager.shared.show("Stopped recording \(rule.title)")
++    }
++
++    private func save() {
++        guard !profileID.isEmpty else { return }
++        defaults.set(try? JSONEncoder().encode(rules), forKey: Self.key)
++    }
++
++    private struct Done: Codable {
++        let rule: String
++        let end: Date
++    }
++
++    private var done: [String: Done] {
++        get { defaults.data(forKey: Self.doneKey).flatMap { try? JSONDecoder().decode([String: Done].self, from: $0) } ?? [:] }
++        set { defaults.set(try? JSONEncoder().encode(newValue), forKey: Self.doneKey) }
++    }
++
++    /// The showings of a rule that should be set now.
++    nonisolated static func due(
++        _ rule: LiveTVSeriesRule, on channel: IPTVBaseChannel, _ programmes: [IPTVProgramme], known: Set<String>, now: Date
++    ) -> [IPTVProgramme] {
++        programmes.filter {
++            $0.end > now && $0.start < now.addingTimeInterval(ahead) && rule.means($0, on: channel)
++                && !known.contains(Recording.metaID(channelID: channel.id, start: $0.start))
++        }
++    }
++
++    func carryOut(channels: [String: IPTVBaseChannel], now: Date = Date(), programmes: (IPTVBaseChannel) -> [IPTVProgramme]) {
++        guard !rules.isEmpty, !profileID.isEmpty else { return }
++        var done = done.filter { $0.value.end > now.addingTimeInterval(-86_400) }
++        for rule in rules {
++            guard let channel = channels[rule.channelID] else { continue }
++            let known = Set(done.keys).union(DownloadManager.shared.recordingIDs)
++            for programme in Self.due(rule, on: channel, programmes(channel), known: known, now: now) {
++                let id = Recording.metaID(channelID: channel.id, start: programme.start)
++                LiveTVActions.record(programme, on: channel)
++                // Without room it is tried again the next time.
++                if DownloadManager.shared.recordingIDs.contains(id) { done[id] = Done(rule: rule.id, end: programme.end) }
++            }
++        }
++        self.done = done
++    }
++}
+diff --git a/tvosApp/NuvioTV/Sources/Core/IPTV/SportsGameWatcher.swift b/tvosApp/NuvioTV/Sources/Core/IPTV/SportsGameWatcher.swift
+index 1366486..b40ec5f 100644
+--- a/tvosApp/NuvioTV/Sources/Core/IPTV/SportsGameWatcher.swift
++++ b/tvosApp/NuvioTV/Sources/Core/IPTV/SportsGameWatcher.swift
+@@ -312,7 +312,8 @@ final class SportsGameWatcher: ObservableObject {
+             sources: inputs, liveBadge: "Live", miscCategory: "Other",
+             groupDuplicates: defaults.object(forKey: "iptv.groupDuplicateChannels") as? Bool ?? true,
+             channelPreferences: IPTVChannelPreferencesStore.load(defaults: defaults, profileID: profileID),
+-            nameRemovals: live.nameRemovals
++            nameRemovals: live.nameRemovals,
++            guideLogos: LiveTVGuideChannelStore.shared.logos(inputs.map(\.source.id)), prefersGuideLogos: live.logosFromGuide
+         )
+         let programmes = sources.flatMap {
+             IPTVLineupDiskCache.shared.loadGuide(profileID: profileID, source: $0, lifetime: live.storedGuideLifetime) ?? []
+diff --git a/tvosApp/NuvioTV/Sources/Core/Player/CrashReport.swift b/tvosApp/NuvioTV/Sources/Core/Player/CrashReport.swift
+new file mode 100644
+index 0000000..b50c711
+--- /dev/null
++++ b/tvosApp/NuvioTV/Sources/Core/Player/CrashReport.swift
+@@ -0,0 +1,98 @@
++import Darwin
++import Foundation
++import MachO
++import UIKit
++
++// What the signal handler uses is made before: nothing may be allocated while the app is crashing.
++private var crashFile: Int32 = -1
++private let crashFrames = UnsafeMutablePointer<UnsafeMutableRawPointer?>.allocate(capacity: 96)
++private let crashSignals: [Int32] = [SIGABRT, SIGSEGV, SIGBUS, SIGILL, SIGTRAP, SIGFPE]
++private let crashTitles = UnsafeMutablePointer<UnsafeMutablePointer<CChar>?>.allocate(capacity: 32)
++
++private func crashed(_ number: Int32) {
++    if crashFile >= 0 {
++        if number >= 0, number < 32, let title = crashTitles[Int(number)] { _ = write(crashFile, title, strlen(title)) }
++        backtrace_symbols_fd(crashFrames, backtrace(crashFrames, 96), crashFile)
++        fsync(crashFile)
++    }
++    // On return the same thing happens again, and tvOS ends the app and keeps its own report.
++    for number in crashSignals { signal(number, SIG_DFL) }
++}
++
++/// Settings → Live TV → Help → Crash Report: why the app ended the last time, when it didn't end by itself.
++/// Stays on this Apple TV until the viewer scans its code.
++enum CrashReport {
++    private static let folder = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
++        .appendingPathComponent("CrashReport", isDirectory: true)
++    private static var crash: URL { folder.appendingPathComponent("crash.txt") }
++    private static var session: URL { folder.appendingPathComponent("session.txt") }
++    private static var last: URL { folder.appendingPathComponent("last.txt") }
++    private static var warnings = 0
++    private static var about = ""
++    private static var watchers: [NSObjectProtocol] = []
++
++    /// The last report, or nothing.
++    static var text: String { (try? String(contentsOf: last, encoding: .utf8)) ?? "" }
++
++    /// The first thing the app does.
++    static func install() {
++        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
++        let before = report(
++            crash: (try? String(contentsOf: crash, encoding: .utf8)) ?? "", session: (try? String(contentsOf: session, encoding: .utf8)) ?? ""
++        )
++        if let before { try? before.write(to: last, atomically: true, encoding: .utf8) }
++
++        let info = Bundle.main.infoDictionary ?? [:]
++        let base = _dyld_get_image_header(0).map { String(UInt(bitPattern: $0), radix: 16) } ?? "?"
++        about = """
++        avonioTV Home \(info["CFBundleShortVersionString"] as? String ?? "?") (\(info["CFBundleVersion"] as? String ?? "?"))
++        tvOS \(ProcessInfo.processInfo.operatingSystemVersionString), base 0x\(base)
++        Started \(Date().formatted(.iso8601))
++        """
++        mark(.background)
++        crashFile = open(crash.path, O_WRONLY | O_CREAT | O_TRUNC, 0o600)
++        crashTitles.initialize(repeating: nil, count: 32)
++        for (number, name) in zip(crashSignals, ["SIGABRT", "SIGSEGV", "SIGBUS", "SIGILL", "SIGTRAP", "SIGFPE"]) {
++            crashTitles[Int(number)] = strdup("Crashed: \(name)\n")
++        }
++        // The first call loads a library, which must not happen in the handler.
++        _ = backtrace(crashFrames, 96)
++        NSSetUncaughtExceptionHandler { exception in
++            let text = "Exception: \(exception.name.rawValue)\n\(CrashReport.withoutAddresses(exception.reason ?? ""))\n"
++                + exception.callStackSymbols.joined(separator: "\n") + "\n"
++            text.withCString { _ = write(crashFile, $0, strlen($0)) }
++        }
++        for number in crashSignals { signal(number, crashed) }
++
++        let center = NotificationCenter.default
++        watchers = [
++            center.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in mark(.active) },
++            center.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { _ in mark(.background) },
++            center.addObserver(forName: UIApplication.willTerminateNotification, object: nil, queue: .main) { _ in mark(.background) },
++            center.addObserver(forName: UIApplication.didReceiveMemoryWarningNotification, object: nil, queue: .main) { _ in
++                warnings += 1
++                mark(UIApplication.shared.applicationState == .background ? .background : .active)
++            }
++        ]
++    }
++
++    enum State: String { case active, background }
++
++    private static func mark(_ state: State) {
++        try? "\(state.rawValue)\n\(about)\nMemory warnings: \(warnings)\n".write(to: session, atomically: true, encoding: .utf8)
++    }
++
++    /// What to keep of the time before this start, or nil when it ended as it should.
++    static func report(crash: String, session: String) -> String? {
++        let parts = session.split(separator: "\n", maxSplits: 1, omittingEmptySubsequences: false).map(String.init)
++        let about = parts.count > 1 ? parts[1] : ""
++        if !crash.isEmpty { return "\(about)\n\(crash)" }
++        guard parts.first == State.active.rawValue else { return nil }
++        return about + "\nThe app was ended while it was on the screen, without crashing by itself. Either it was frozen, "
++            + "the Apple TV ran out of memory or lost power, or a new version was installed.\n"
++    }
++
++    static func withoutAddresses(_ text: String) -> String {
++        text.replacingOccurrences(of: #"[A-Za-z][A-Za-z0-9+.-]*://\S+"#, with: "[address]", options: .regularExpression)
++    }
++}
+diff --git a/tvosApp/NuvioTV/Sources/Core/Player/PlaybackDiagnosticExportServer.swift b/tvosApp/NuvioTV/Sources/Core/Player/PlaybackDiagnosticExportServer.swift
+index afc9092..bdf3e97 100644
+--- a/tvosApp/NuvioTV/Sources/Core/Player/PlaybackDiagnosticExportServer.swift
++++ b/tvosApp/NuvioTV/Sources/Core/Player/PlaybackDiagnosticExportServer.swift
+@@ -12,7 +12,7 @@ final class PlaybackDiagnosticExportServer: @unchecked Sendable {
+     private var expiry: DispatchWorkItem?
+     private var callback: (@Sendable (State) -> Void)?
+ 
+-    func start(report: Data, changed: @escaping @Sendable (State) -> Void) {
++    func start(report: Data, file: String = "report.json", changed: @escaping @Sendable (State) -> Void) {
+         queue.async {
+             self.stopOnQueue()
+             self.callback = changed
+@@ -24,7 +24,7 @@ final class PlaybackDiagnosticExportServer: @unchecked Sendable {
+             }
+             let current = UUID()
+             self.generation = current
+-            let path = "/\(UUID().uuidString)/report.json"
++            let path = "/\(UUID().uuidString)/\(file)"
+             do {
+                 let parameters = NWParameters.tcp
+                 parameters.requiredLocalEndpoint = .hostPort(host: NWEndpoint.Host(host), port: .any)
+@@ -111,7 +111,11 @@ final class PlaybackDiagnosticExportServer: @unchecked Sendable {
+             let allowed = Self.accepts(request, path: path)
+             let body = allowed ? report : Data()
+             let status = allowed ? "200 OK" : "404 Not Found"
+-            let headers = "HTTP/1.1 \(status)\r\nContent-Type: application/json\r\nContent-Length: \(body.count)\r\nContent-Disposition: attachment; filename=\"nuvio-diagnostics.json\"\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nConnection: close\r\n\r\n"
++            // Text is read on the phone right away, JSON is saved.
++            let isText = path.hasSuffix(".txt")
++            let kind = isText ? "text/plain; charset=utf-8" : "application/json"
++            let disposition = isText ? "inline" : "attachment; filename=\"nuvio-diagnostics.json\""
++            let headers = "HTTP/1.1 \(status)\r\nContent-Type: \(kind)\r\nContent-Length: \(body.count)\r\nContent-Disposition: \(disposition)\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nConnection: close\r\n\r\n"
+             var response = Data(headers.utf8)
+             response.append(body)
+             connection.send(content: response, completion: .contentProcessed { [weak self] _ in self?.finish(id) })
+diff --git a/tvosApp/NuvioTV/Sources/NuvioTVApp.swift b/tvosApp/NuvioTV/Sources/NuvioTVApp.swift
+index 3c05444..82941de 100644
+--- a/tvosApp/NuvioTV/Sources/NuvioTVApp.swift
++++ b/tvosApp/NuvioTV/Sources/NuvioTVApp.swift
+@@ -20,6 +20,8 @@ import AetherEngine
+ @main
+ struct NuvioTVApp: App {
+     init() {
++        // Before anything else, so that it sees everything.
++        if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil { CrashReport.install() }
+         #if AVONIO_UI_TEST
+         AvonioTestProvider.installIfAsked()
+         #endif
+@@ -7087,6 +7089,7 @@ private struct TVMainTabView: View {
+         .modifier(TVExitGuard(isEnabled: doubleBackToExit && !useTopNavigation && !isFullScreenOverlayPresented))
+         .task(id: activeProfile?.id) {
+             IPTVReminderStore.shared.activate(profileID: activeProfile?.id ?? "")
++            LiveTVSeriesRecorder.shared.activate(profileID: activeProfile?.id ?? "")
+             SportsGameWatcher.shared.activate(profileID: activeProfile?.id ?? "")
+             CalendarLive.shared.activate(profileID: activeProfile?.id ?? "")
+         }
+@@ -7332,7 +7335,10 @@ private struct TVMainTabView: View {
+             onPlay: onPlayLiveChannel,
+             onPlayVOD: onPlayVODItem,
+             onOpenMultiview: onOpenLiveMultiview,
+-            onSearch: { openSearch(from: .guide) }
++            onSearch: { openSearch(from: .guide) },
++            onFind: { title in
++                search(for: title)
++            }
+         )
+             .id(activeProfile?.id ?? "none")
+     }
+@@ -7384,6 +7390,18 @@ private struct TVMainTabView: View {
+         playLiveTVChannel(item)
+     }
+ 
++    /// Films, series and channels with a show's title.
++    private func search(for title: String) {
++        if (ProfileSettings.current.string(forKey: SettingsKey.searchStyle) ?? "Netflix") == "Netflix" {
++            netflixSearchViewModel.setType(.all)
++            netflixSearchViewModel.searchText = title
++        } else {
++            searchViewModel.setType(.all)
++            searchViewModel.searchText = title
++        }
++        openSearch(from: .anywhere)
++    }
++
+     /// The main search, showing what is chosen in Settings for the page it is opened from.
+     private func openSearch(from origin: SearchOptions.Origin) {
+         ProviderSearch.shared.open(from: origin)
+diff --git a/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVLiveView.swift b/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVLiveView.swift
+index f6d4048..cd74d39 100644
+--- a/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVLiveView.swift
++++ b/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVLiveView.swift
+@@ -123,6 +123,7 @@ struct IPTVLiveView: View {
+     /// Only the games page, as its own page of the main menu.
+     var isSportsPage = false
+     var onSearch: (() -> Void)?
++    var onFind: ((String) -> Void)?
+     @Environment(\.scenePhase) private var scenePhase
+     @AppStorage(SettingsKey.amoled) private var amoled = false
+     @AppStorage(SettingsKey.amoledSurfaces) private var amoledSurfaces = false
+@@ -179,13 +180,17 @@ struct IPTVLiveView: View {
+         var removals = ""
+         var customNames: [String: String] = [:]
+         var customNumbers: [String: Int] = [:]
++        var customGuides: [String: String] = [:]
++        var customLogos: [String: String] = [:]
++        var logosFromGuide = false
+     }
+ 
+     private static var lineupNaming = Naming()
+     private var naming: Naming {
+         Naming(
+             removals: liveOptions.nameRemovals, customNames: channelPreferences.customNames,
+-            customNumbers: channelPreferences.customNumbers
++            customNumbers: channelPreferences.customNumbers, customGuides: channelPreferences.customGuides,
++            customLogos: channelPreferences.customLogos, logosFromGuide: liveOptions.logosFromGuide
+         )
+     }
+     private static var hasStartedFullScreen = false
+@@ -213,6 +218,9 @@ struct IPTVLiveView: View {
+     @State private var homeEdit: HomeEdit?
+     @State private var homeEditDraft = ""
+     @State private var homeList: HomeList?
++    @State private var channelSheet: LiveTVChannelSheet?
++    /// "Full Scan" is on: every channel of the guides is wanted, even without any to match.
++    @State private var isGuideScan = false
+     @AppStorage(SettingsKey.theme) private var accentName = SettingsAccent.white.rawValue
+     @State private var homeFocusRequest: UUID?
+     /// The icon menu is open. The page then moves aside: with the picture under the menu,
+@@ -1127,6 +1135,9 @@ struct IPTVLiveView: View {
+                 homeEditDraft = channel.number.map(String.init) ?? ""
+                 homeEdit = .number(channel)
+             },
++            onOpen: { channelSheet = $0 },
++            onFind: onFind,
++            onForget: forgetRecent,
+             onMoveGroup: moveHomeGroup,
+             onRenameGroup: { group in
+                 homeEditDraft = homeGroupName(group)
+@@ -1162,6 +1173,7 @@ struct IPTVLiveView: View {
+             Text("Leave it empty to go back to your playlist's own.")
+         }
+         .fullScreenCover(item: $homeList) { list in homeListSheet(list) }
++        .fullScreenCover(item: $channelSheet) { sheet in channelPage(sheet) }
+         .fullScreenCover(item: $groupingChannel) { channel in
+             LiveTVGroupPicker(
+                 channelName: channel.name, groups: ownGroups, channelKey: favoriteKeys[channel.id] ?? channel.id
+@@ -1316,6 +1328,127 @@ struct IPTVLiveView: View {
+         }
+     }
+ 
++    // MARK: - A channel's own pages
++
++    @ViewBuilder
++    private func channelPage(_ sheet: LiveTVChannelSheet) -> some View {
++        switch sheet {
++        case .guide(let channel):
++            LiveTVGuidePicker(
++                channel: preparedLineup.baseChannelsByID[channel.id] ?? channel, guides: guidesToPick,
++                isMatched: !programmes(for: channel).isEmpty,
++                assigned: Set(channelPreferences.customGuides.filter { $0.key != channel.id }.values),
++                onPick: { assignGuide($0, to: channel) },
++                onScan: scanGuides, onClose: { channelSheet = nil }
++            )
++        case .logo(let channel):
++            LiveTVLogoPicker(
++                channel: channel, hasOwnChoice: channelPreferences.customLogos[channel.id] != nil,
++                playlists: preparedLineup.baseChannels.compactMap { item in
++                    item.logoURL.map { LiveTVLogoFinder.Playlist(name: item.name, source: item.sourceName, logo: $0) }
++                },
++                guides: guidesToPick,
++                onPick: { url in
++                    changeChannelPreferences { $0.customLogos[channel.id] = url?.absoluteString }
++                },
++                onClose: { channelSheet = nil }
++            )
++        case .schedule(let channel):
++            LiveTVScheduleSheet(
++                channel: channel, programmes: programmes(for: channel), clock24: liveOptions.clock24,
++                onPick: { channelSheet = .info(channel, $0) }, onClose: { channelSheet = nil }
++            )
++        case .recordTime(let channel):
++            LiveTVRecordTimeSheet(
++                channel: channel, clock24: liveOptions.clock24,
++                onSave: { record(channel: channel, programme: $0, toNAS: false) }, onClose: { channelSheet = nil }
++            )
++        case .info(let channel, let programme):
++            LiveTVProgrammeSheet(
++                channel: channel, programme: programme, clock24: liveOptions.clock24,
++                actions: programmeActions(programme, on: channel), onClose: { channelSheet = nil }
++            )
++        }
++    }
++
++    private var guidesToPick: [LiveTVGuidePicker.Guide] {
++        enabledSources.filter { loadedSourcesByID[$0.id]?.guideURLs.isEmpty == false }
++            .map { LiveTVGuidePicker.Guide(id: $0.id, name: displayName(for: $0, url: URL(string: $0.playlistURL))) }
++    }
++
++    /// What can be done with a show from its own page.
++    private func programmeActions(_ programme: IPTVProgramme, on channel: IPTVBaseChannel) -> [LiveTVProgrammeSheet.Action] {
++        let now = Date()
++        var actions: [LiveTVProgrammeSheet.Action] = []
++        func add(_ title: String, _ icon: String, _ run: @escaping () -> Void) {
++            actions.append(LiveTVProgrammeSheet.Action(title: title, icon: icon) {
++                channelSheet = nil
++                // Once the page is gone: it would lie over the player.
++                Task { @MainActor in
++                    try? await Task.sleep(for: .milliseconds(450))
++                    run()
++                }
++            })
++        }
++        if programme.start <= now, now < programme.end { add("Watch Channel", "play.fill") { playChannel(channel) } }
++        if LiveTVActions.canReplay(programme, on: channel, now: now) {
++            add(programme.end > now ? "Watch from the Beginning" : "Watch Catch-Up", "clock.arrow.circlepath") {
++                playCatchup(channel: channel, programme: programme)
++            }
++        }
++        if programme.start > now {
++            let isSet = IPTVReminderStore.shared.ids.contains(IPTVReminder.id(channelID: channel.id, start: programme.start))
++            add(isSet ? "Remove Reminder" : "Remind Me", isSet ? "bell.slash" : "bell") {
++                IPTVReminderStore.shared.toggle(programme, on: channel)
++            }
++        }
++        if programme.end > now, channel.streamURL != nil {
++            if LiveTVActions.isRecording(programme, on: channel) {
++                add("Stop Recording", "stop.circle") {
++                    LiveTVActions.stopRecording(Recording.metaID(channelID: channel.id, start: programme.start))
++                }
++            } else {
++                add("Record", "record.circle") { record(channel: channel, programme: programme, toNAS: false) }
++            }
++        }
++        if let onFind { add("Find in Movies & Series", "magnifyingglass") { onFind(programme.title) } }
++        return actions
++    }
++
++    private func changeChannelPreferences(_ change: (inout IPTVChannelPreferences) -> Void) {
++        change(&channelPreferences)
++        IPTVChannelPreferencesStore.save(channelPreferences, defaults: ProfileSettings.store(for: profileID), profileID: profileID)
++        Task { @MainActor in await rebuildLineupFromLoadedSources(preserveSelection: true) }
++    }
++
++    /// nil goes back to finding it by itself, an empty text leaves the channel without a guide.
++    private func assignGuide(_ id: String?, to channel: IPTVBaseChannel) {
++        guard channelPreferences.customGuides[channel.id] != id else { return }
++        changeChannelPreferences { $0.customGuides[channel.id] = id }
++        // Its listings were left out until now, unless another channel has the same guide.
++        if let id, !id.isEmpty, guideByChannel[id] == nil { retryGuide() }
++    }
++
++    private func scanGuides() {
++        isGuideScan = true
++        guideTask?.cancel()
++        guideTask = nil
++        retryGuide()
++    }
++
++    private func forgetRecent(_ channel: IPTVBaseChannel?) {
++        let recent = IPTVRecentChannelStore(defaults: ProfileSettings.store(for: profileID))
++        if let channel {
++            guard let key = favoriteKeys[channel.id] else { return }
++            recent.remove(key)
++        } else {
++            recent.save(nil)
++        }
++        recentChannelKeys = recent.loadAll()
++        recomputeVisibleChannels()
++        publishHomeLiveSnapshot()
++    }
++
+     private func changeOwnGroups(_ groups: [LiveTVOwnGroup]) {
+         ownGroups = groups
+         LiveTVOwnGroups.save(groups, ProfileSettings.store(for: profileID))
+@@ -4597,6 +4730,7 @@ struct IPTVLiveView: View {
+ 
+             guard !Task.isCancelled, requestID == token else { return }
+             let (restoredPayloads, staleSources, uncachedSources, restoredProgrammes, restoredGuideSourceCount) = diskResult
++            LiveTVLoadReport.shared.add("Saved on this Apple TV: \(restoredPayloads.count) playlists (\(staleSources.count) to be updated), \(restoredProgrammes.count) shows, \(LiveTVLoadReport.seconds(since: now))")
+ 
+             if !restoredPayloads.isEmpty {
+                 for payload in restoredPayloads {
+@@ -4938,8 +5072,9 @@ struct IPTVLiveView: View {
+         let miscCategory = L10n.string("iptv_category_misc", fallback: "Other")
+         let shouldGroupDuplicates = groupDuplicateChannels
+         let preferencesSnapshot = channelPreferences
+-        let nameRemovals = liveOptions.nameRemovals
++        let nameRemovals = liveOptions.nameRemovals, logosFromGuide = liveOptions.logosFromGuide
+         let naming = naming
++        let started = Date()
+         let orderedInputs: [IPTVPreparedSourceInput] = enabledSources.compactMap { source in
+             guard let payload = loadedSourcesByID[source.id] else { return nil }
+             return IPTVPreparedSourceInput(
+@@ -4956,12 +5091,15 @@ struct IPTVLiveView: View {
+                 miscCategory: miscCategory,
+                 groupDuplicates: shouldGroupDuplicates,
+                 channelPreferences: preferencesSnapshot,
+-                nameRemovals: nameRemovals
++                nameRemovals: nameRemovals,
++                guideLogos: LiveTVGuideChannelStore.shared.logos(orderedInputs.map(\.source.id)),
++                prefersGuideLogos: logosFromGuide
+             )
+         }.value
+ 
+         preparedLineup = lineup
+         Self.lineupNaming = naming
++        LiveTVLoadReport.shared.add("Channel list ready: \(lineup.baseChannels.count) channels from \(orderedInputs.count) playlists, \(LiveTVLoadReport.seconds(since: started))")
+         IPTVReminderStore.shared.channels = lineup.baseChannelsByID
+         favoriteKeys = lineup.favoriteKeys
+         if let filterID = selectedSourceFilterID, !enabledSources.contains(where: { $0.id == filterID }) {
+@@ -5178,6 +5316,7 @@ struct IPTVLiveView: View {
+ 
+         loadTask = Task { @MainActor in
+             var loadedPayloads: [IPTVLoadedSourcePayload] = []
++            let loadStarted = Date()
+             var firstError: Error?
+             var xtreamDiagnosticsBySourceID: [UUID: (IPTVXtreamLoadDiagnostic, Bool)] = [:]
+ 
+@@ -5213,6 +5352,15 @@ struct IPTVLiveView: View {
+                         xtreamDiagnosticsBySourceID[completedSource.id] = (diagnostic, failed)
+                     }
+                     loadingSourceIDs.remove(completedSource.id)
++                    let place = "Playlist \((targets.firstIndex { $0.id == completedSource.id } ?? 0) + 1) (\(completedSource.kind.rawValue))"
++                    let took = LiveTVLoadReport.seconds(since: loadStarted)
++                    switch result {
++                    case .success(let payload):
++                        let count = payload.channels.count + payload.stalkerChannels.count + payload.addonChannels.count
++                        LiveTVLoadReport.shared.add("\(place): \(count) channels, \(took)")
++                    case .failure(let error):
++                        LiveTVLoadReport.shared.add("\(place) failed after \(took): \(LiveTVLoadReport.reason(error))")
++                    }
+                     switch result {
+                     case .success(let payload):
+                         loadedPayloads.append(payload)
+@@ -5468,7 +5616,8 @@ struct IPTVLiveView: View {
+     /// Fetches guides across all enabled sources when IPTVGuideRefreshPolicy.shouldLoad says so.
+     private func refreshGuideIfDue(now: Date) {
+         let payloads = activeGuidePayloads
+-        let hasMatchableChannels = preparedLineup.hasGuideIDs || payloads.contains { $0.source.epgNameMatchingEnabled }
++        let hasMatchableChannels = isGuideScan || preparedLineup.hasGuideIDs || !channelPreferences.customGuides.isEmpty
++            || payloads.contains { $0.source.epgNameMatchingEnabled }
+         guard isActive, scenePhase == .active, !loading,
+               !payloads.isEmpty,
+               hasMatchableChannels,
+@@ -5507,6 +5656,10 @@ struct IPTVLiveView: View {
+         isGuideOverdue = false
+         guideTask?.cancel()
+         let targetSourceIDs = Set(validPayloads.map(\.source.id))
++        let assignedGuides = Set(channelPreferences.customGuides.values)
++        let isScan = isGuideScan
++        isGuideScan = false
++        LiveTVLoadReport.shared.add("Guide: reading \(validPayloads.count) sources")
+ 
+         guideTask = Task { @MainActor in
+ #if NUVIO_SIDEBAR_WATCHDOG
+@@ -5534,6 +5687,8 @@ struct IPTVLiveView: View {
+                             let batch: IPTVGuideBatch
+                             let timeOffsetSeconds = (payload.source.epgTimeOffsetHours ?? 0) * 3600
+                             let nameMatchingEnabled = payload.source.epgNameMatchingEnabled
++                            let prefix = IPTVPreparedLineup.guidePrefix(for: sourceID)
++                            let assignedIDs = Set(assignedGuides.filter { $0.hasPrefix(prefix) }.map { String($0.dropFirst(prefix.count)) })
+                             if !payload.guideURLs.isEmpty {
+                                 let explicitIDs = Set(
+                                     payload.channels.compactMap(\.guideID) + payload.addonChannels.compactMap(\.guideID)
+@@ -5565,7 +5720,7 @@ struct IPTVLiveView: View {
+                                         channelNamesByID[key] = list
+                                     }
+                                 }
+-                                guard !explicitIDs.isEmpty || !channelNamesByID.isEmpty else {
++                                guard isScan || !explicitIDs.isEmpty || !channelNamesByID.isEmpty || !assignedIDs.isEmpty else {
+                                     return (sourceID, .success(IPTVGuideBatch(programmes: [], failedFeedCount: 0)))
+                                 }
+                                 let reader = payload.guideNeedsSameOrigin
+@@ -5577,7 +5732,10 @@ struct IPTVLiveView: View {
+                                     window: window,
+                                     userAgent: payload.source.customUserAgent,
+                                     channelNamesByID: channelNamesByID,
+-                                    timeOffsetSeconds: timeOffsetSeconds
++                                    timeOffsetSeconds: timeOffsetSeconds,
++                                    extras: IPTVGuideExtras(assignedIDs: assignedIDs) { channels in
++                                        LiveTVGuideChannelStore.shared.add(channels, sourceID: sourceID, read: token)
++                                    }
+                                 ) { programmes in
+                                     guard stillCurrent() else { return }
+                                     let scoped = programmes.map {
+@@ -5638,6 +5796,7 @@ struct IPTVLiveView: View {
+                     switch result {
+                     case .success(let batch):
+                         succeededSources += 1
++                        LiveTVLoadReport.shared.add("Guide: \(batch.programmes.count) shows from source \((validPayloads.firstIndex { $0.source.id == sourceID } ?? 0) + 1), \(batch.failedFeedCount) files failed, \(LiveTVLoadReport.seconds(since: now))")
+                         totalFailedFeeds += batch.failedFeedCount
+                         accumulatedScopedProgrammes.append(contentsOf: batch.programmes)
+                         if let payload = validPayloads.first(where: { $0.source.id == sourceID }),
+@@ -5655,6 +5814,7 @@ struct IPTVLiveView: View {
+                         }
+                     case .failure(let error):
+                         if !(error is CancellationError) {
++                            LiveTVLoadReport.shared.add("Guide: a source failed, \(LiveTVLoadReport.reason(error))")
+                             totalFailedFeeds += 1
+                         }
+                     }
+@@ -5699,6 +5859,8 @@ struct IPTVLiveView: View {
+             guard stillCurrent() else { return }
+             guideByChannel = updatedGuide
+             guideRevision &+= 1
++            LiveTVSeriesRecorder.shared.carryOut(channels: preparedLineup.baseChannelsByID) { programmes(for: $0) }
++            LiveTVLoadReport.shared.add("Guide ready: listings for \(updatedGuide.count) guide channels, \(LiveTVLoadReport.seconds(since: now))")
+ #if NUVIO_SIDEBAR_WATCHDOG
+             guideWatchdog.recordFirstListingsIfNeeded(programmeCount: accumulatedScopedProgrammes.count)
+ #endif
+diff --git a/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVOneScreenView.swift b/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVOneScreenView.swift
+index 18c7be3..216ce71 100644
+--- a/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVOneScreenView.swift
++++ b/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVOneScreenView.swift
+@@ -72,6 +72,12 @@ struct IPTVOneScreenView<Picture: View>: View {
+     let onMoveChannel: (IPTVBaseChannel, _ step: Int) -> Void
+     let onRenameChannel: (IPTVBaseChannel) -> Void
+     let onNumberChannel: (IPTVBaseChannel) -> Void
++    /// Opens one of the pages of a channel's menu.
++    let onOpen: (LiveTVChannelSheet) -> Void
++    /// Searches films and series for a show's title.
++    var onFind: ((String) -> Void)?
++    /// Takes a channel out of Recently Watched; nil: all of them.
++    let onForget: (IPTVBaseChannel?) -> Void
+     let onMoveGroup: (IPTVHomeGroup, _ step: Int) -> Void
+     let onRenameGroup: (IPTVHomeGroup) -> Void
+     let onHideGroups: ([String]) -> Void
+@@ -109,6 +115,7 @@ struct IPTVOneScreenView<Picture: View>: View {
+     @State private var foundPoster: (title: String, url: URL)?
+     @FocusState private var focus: IPTVOneScreenTarget?
+     @ObservedObject private var reminders = IPTVReminderStore.shared
++    @ObservedObject private var series = LiveTVSeriesRecorder.shared
+     @State private var recordingIDs = DownloadManager.shared.recordingIDs
+     /// nil while the guide shows the present.
+     @State private var windowOverride: Date?
+@@ -974,6 +981,16 @@ struct IPTVOneScreenView<Picture: View>: View {
+                     Label(L10n.string("iptv_watch_catchup", fallback: "Watch Catch-Up"), systemImage: "clock.arrow.circlepath")
+                 }
+             }
++            if let programme, programme.start <= time, time < programme.end, LiveTVActions.canReplay(programme, on: channel, now: time) {
++                Button { onPlayCatchup(channel, programme) } label: { Label("Watch from the Beginning", systemImage: "backward.end") }
++            }
++            if let programme {
++                Button { onOpen(.info(channel, programme)) } label: { Label("Show Info", systemImage: "info.circle") }
++            }
++            Button { onOpen(.schedule(channel)) } label: { Label("Channel Schedule", systemImage: "calendar.day.timeline.left") }
++            if let programme, let onFind {
++                Button { onFind(programme.title) } label: { Label("Find in Movies & Series", systemImage: "magnifyingglass") }
++            }
+             if let programme, programme.start > time {
+                 let isSet = reminders.ids.contains(IPTVReminder.id(channelID: channel.id, start: programme.start))
+                 Button { toggleReminder(programme, on: channel) } label: {
+@@ -1016,6 +1033,16 @@ struct IPTVOneScreenView<Picture: View>: View {
+                 }
+             }
+             if channel.streamURL != nil {
++                if let programme, programme.end > time {
++                    if let rule = series.rule(for: programme, on: channel) {
++                        Button { series.remove(rule.id) } label: { Label("Stop Recording Series", systemImage: "stop.circle") }
++                    } else {
++                        Button { series.add(programme, on: channel, programmes: programmes(channel)) } label: {
++                            Label("Record Series", systemImage: "record.circle.fill")
++                        }
++                    }
++                }
++                Button { onOpen(.recordTime(channel)) } label: { Label("Schedule a Recording…", systemImage: "clock.badge") }
+                 Button { onAddToMultiview(channel) } label: {
+                     Label(L10n.string("iptv_add_multiview", fallback: "Add to Multiview"), systemImage: "rectangle.split.2x2")
+                 }
+@@ -1032,6 +1059,12 @@ struct IPTVOneScreenView<Picture: View>: View {
+             }
+             Button { onRenameChannel(channel) } label: { Label("Rename Channel", systemImage: "pencil") }
+             Button { onNumberChannel(channel) } label: { Label("Change Channel Number", systemImage: "number") }
++            Button { onOpen(.logo(channel)) } label: { Label("Change Logo…", systemImage: "photo") }
++            Button { onOpen(.guide(channel)) } label: { Label("Assign EPG…", systemImage: "list.bullet.rectangle") }
++            if selectedGroup == .recent {
++                Button { onForget(channel) } label: { Label("Remove from Recently Watched", systemImage: "clock.badge.xmark") }
++                Button(role: .destructive) { onForget(nil) } label: { Label("Clear Recently Watched", systemImage: "trash") }
++            }
+             Button { onHide(channel) } label: {
+                 Label(L10n.string("iptv_hide_channel", fallback: "Hide channel"), systemImage: "eye.slash")
+             }
+diff --git a/tvosApp/NuvioTV/Sources/UI/IPTV/LiveTVChannelSheets.swift b/tvosApp/NuvioTV/Sources/UI/IPTV/LiveTVChannelSheets.swift
+new file mode 100644
+index 0000000..2bc59e4
+--- /dev/null
++++ b/tvosApp/NuvioTV/Sources/UI/IPTV/LiveTVChannelSheets.swift
+@@ -0,0 +1,535 @@
++import SwiftUI
++
++/// The pages a channel's menu in the guide opens.
++enum LiveTVChannelSheet: Identifiable {
++    case guide(IPTVBaseChannel)
++    case logo(IPTVBaseChannel)
++    case schedule(IPTVBaseChannel)
++    case recordTime(IPTVBaseChannel)
++    case info(IPTVBaseChannel, IPTVProgramme)
++
++    var id: String {
++        switch self {
++        case .guide(let channel): return "guide|\(channel.id)"
++        case .logo(let channel): return "logo|\(channel.id)"
++        case .schedule(let channel): return "schedule|\(channel.id)"
++        case .recordTime(let channel): return "time|\(channel.id)"
++        case .info(let channel, let programme): return "info|\(channel.id)|\(programme.start.timeIntervalSince1970)"
++        }
++    }
++}
++
++/// The dark page with a title all of them have.
++private struct LiveTVSheetPage<Content: View>: View {
++    let title: String
++    let message: String
++    var width: CGFloat = 1100
++    let onClose: () -> Void
++    @ViewBuilder let content: () -> Content
++
++    var body: some View {
++        ZStack {
++            Color.black.opacity(0.92).ignoresSafeArea()
++            VStack(spacing: 18) {
++                Text(title).font(.system(size: 38, weight: .bold)).foregroundColor(.white).lineLimit(1)
++                Text(message).font(.system(size: 22)).foregroundColor(.white.opacity(0.7))
++                    .multilineTextAlignment(.center).lineLimit(3)
++                content()
++            }
++            .frame(width: width)
++            .padding(.vertical, 50)
++        }
++        .onExitCommand(perform: onClose)
++    }
++}
++
++private struct LiveTVSheetLogo: View {
++    let url: URL?
++
++    var body: some View {
++        Group {
++            if let url {
++                IPTVChannelLogoImage(url: url, maxPixelSize: 200) { Color.clear }
++            } else {
++                Color.clear
++            }
++        }
++        .frame(width: 84, height: 48)
++    }
++}
++
++// MARK: - Assign EPG
++
++/// "Assign EPG": which channel of the guides a channel gets its listings from.
++struct LiveTVGuidePicker: View {
++    struct Guide: Identifiable, Sendable {
++        let id: UUID
++        let name: String
++    }
++
++    let channel: IPTVBaseChannel
++    let guides: [Guide]
++    /// Whether anything is found for the channel by itself.
++    let isMatched: Bool
++    /// The channels that have a guide, assigned by hand to other channels.
++    let assigned: Set<String>
++    /// nil: automatic. Empty text: none.
++    let onPick: (String?) -> Void
++    /// Reads the guides again and collects every channel in them.
++    let onScan: () -> Void
++    let onClose: () -> Void
++
++    private struct Line: Identifiable, Sendable {
++        let id: String
++        let name: String
++        let detail: String
++        let icon: URL?
++        let score: Int
++    }
++
++    @State private var search = ""
++    @State private var guide: UUID?
++    @State private var onlyUnassigned = false
++    @State private var lines: [Line] = []
++    @State private var isSearching = true
++    @State private var isScanning = false
++    @State private var revision = 0
++
++    private static let limit = 400
++
++    private var status: String {
++        if isScanning { return "Reading your guides. The list fills as they arrive." }
++        if isSearching && lines.isEmpty { return "Looking through your guides…" }
++        switch channel.assignedGuide {
++        case ""?: return "Unassigned: no guide. Automatic puts it back."
++        case let id?: return "Assigned: \(lines.first { $0.id == id }?.name ?? id.split(separator: "|", maxSplits: 1).last.map(String.init) ?? id)"
++        case nil: return isMatched ? "Automatic: found by its name or guide ID" : "Automatic: nothing found for it"
++        }
++    }
++
++    private struct Question: Equatable {
++        let search: String
++        let guide: UUID?
++        let onlyUnassigned: Bool
++        let revision: Int
++    }
++
++    var body: some View {
++        LiveTVSheetPage(title: channel.name, message: status, onClose: onClose) {
++            TextField("Search the guides", text: $search)
++            HStack(spacing: 20) {
++                Button("Automatic") { pick(nil) }
++                Button("Unassign") { pick("") }
++                Button(onlyUnassigned ? "Show: Not Used Yet" : "Show: All") { onlyUnassigned.toggle() }
++                Button("Full Scan") {
++                    isScanning = true
++                    onScan()
++                }
++                .disabled(isScanning)
++            }
++            .focusSection()
++            if guides.count > 1 {
++                ScrollView(.horizontal, showsIndicators: false) {
++                    HStack(spacing: 16) {
++                        Button { guide = nil } label: { Label("All Guides", systemImage: guide == nil ? "checkmark" : "list.bullet") }
++                        ForEach(guides) { item in
++                            Button { guide = item.id } label: {
++                                Label(item.name, systemImage: guide == item.id ? "checkmark" : "list.bullet").lineLimit(1)
++                            }
++                        }
++                    }
++                    .padding(16)
++                }
++                .focusSection()
++            }
++            if lines.isEmpty, !isSearching {
++                Spacer()
++                Text("No guide channels yet. Full Scan reads your guides again.").foregroundColor(.white.opacity(0.7))
++                Spacer()
++            } else {
++                ScrollView {
++                    LazyVStack(spacing: 10) {
++                        ForEach(lines) { line in
++                            Button { pick(line.id) } label: {
++                                HStack(spacing: 18) {
++                                    LiveTVSheetLogo(url: line.icon)
++                                    VStack(alignment: .leading, spacing: 2) {
++                                        Text(line.name).lineLimit(1)
++                                        Text(line.detail).font(.system(size: 18)).opacity(0.6).lineLimit(1)
++                                    }
++                                    Spacer()
++                                    if line.id == channel.assignedGuide { Image(systemName: "checkmark") }
++                                }
++                                .frame(maxWidth: .infinity)
++                            }
++                        }
++                    }
++                    .padding(24)
++                }
++                .focusSection()
++            }
++            Button("Done", action: onClose)
++        }
++        .onReceive(NotificationCenter.default.publisher(for: LiveTVGuideChannelStore.changed).receive(on: RunLoop.main)) { _ in
++            isScanning = false
++            revision += 1
++        }
++        .task(id: Question(search: search, guide: guide, onlyUnassigned: onlyUnassigned, revision: revision)) { await find() }
++    }
++
++    private func pick(_ id: String?) {
++        onPick(id)
++        onClose()
++    }
++
++    private func find() async {
++        isSearching = true
++        // While typing, only the last word counts.
++        if !search.isEmpty { try? await Task.sleep(for: .milliseconds(300)) }
++        guard !Task.isCancelled else { return }
++        let match = LiveTVNameMatch(names: [channel.name], search: search)
++        let shown = guides.filter { guide == nil || $0.id == guide }
++        let used = onlyUnassigned ? assigned : [], severalGuides = guides.count > 1, isSearch = !search.isEmpty, limit = Self.limit
++        let found = await Task.detached(priority: .userInitiated) { () -> [Line] in
++            var result: [Line] = []
++            for guide in shown {
++                for channel in LiveTVGuideChannelStore.shared.channels(guide.id) {
++                    let id = IPTVPreparedLineup.scopedGuideID(sourceID: guide.id, rawGuideID: channel.id)
++                    guard !used.contains(id) else { continue }
++                    let score = match.score(channel)
++                    if isSearch, score == 0 { continue }
++                    result.append(Line(
++                        id: id, name: channel.name, detail: severalGuides ? "\(channel.id) · \(guide.name)" : channel.id,
++                        icon: channel.icon.flatMap(URL.init(string:)), score: score
++                    ))
++                }
++            }
++            result.sort { $0.score == $1.score ? $0.name.lowercased() < $1.name.lowercased() : $0.score > $1.score }
++            return Array(result.prefix(limit))
++        }.value
++        guard !Task.isCancelled else { return }
++        lines = found
++        isSearching = false
++    }
++}
++
++// MARK: - Change Logo
++
++/// "Change Logo": free logo libraries, the artwork of shows, and the logos in the viewer's own playlists and guides.
++struct LiveTVLogoPicker: View {
++    let channel: IPTVBaseChannel
++    let hasOwnChoice: Bool
++    let playlists: [LiveTVLogoFinder.Playlist]
++    let guides: [LiveTVGuidePicker.Guide]
++    /// nil: the channel's own again.
++    let onPick: (URL?) -> Void
++    let onClose: () -> Void
++
++    @AppStorage(LiveTVOptions.logoSourcesOffKey) private var sourcesOff = ""
++    @State private var search = ""
++    @State private var address = ""
++    @State private var choices: [LiveTVLogoChoice] = []
++    @State private var isSearching = true
++    @State private var showsSources = false
++
++    private static let columns = Array(repeating: GridItem(.flexible(), spacing: 24), count: 5)
++
++    private struct Question: Equatable {
++        let search: String
++        let off: String
++    }
++
++    private var isOneShow: Bool { LiveTVLogoFinder.playsOneShow(channel) }
++
++    var body: some View {
++        LiveTVSheetPage(
++            title: "Change Logo", message: isSearching ? "\(channel.name): looking for logos…" : "\(channel.name): \(choices.count) logos",
++            width: 1500, onClose: onClose
++        ) {
++            HStack(spacing: 20) {
++                TextField("Search for another name", text: $search)
++                TextField("Or type a web address", text: $address)
++                    .onSubmit(useAddress)
++            }
++            .focusSection()
++            HStack(spacing: 20) {
++                Button("Its Own Logo") {
++                    onPick(nil)
++                    onClose()
++                }
++                .disabled(!hasOwnChoice)
++                Button("Where to Look") { showsSources = true }
++                Button("Done", action: onClose)
++            }
++            .focusSection()
++            ScrollView {
++                VStack(alignment: .leading, spacing: 20) {
++                    ForEach(sections, id: \.origin) { section in
++                        Text(section.origin.heading).font(.system(size: 26, weight: .bold)).foregroundColor(.white)
++                        LazyVGrid(columns: Self.columns, spacing: 24) {
++                            ForEach(section.choices) { choice in card(choice) }
++                        }
++                        .focusSection()
++                    }
++                    if choices.isEmpty, !isSearching {
++                        Text("Nothing found. Try a shorter name, such as the channel's name without HD.")
++                            .foregroundColor(.white.opacity(0.7))
++                    }
++                }
++                .padding(30)
++            }
++        }
++        .confirmationDialog("Where to Look", isPresented: $showsSources, titleVisibility: .visible) {
++            let off = LiveTVLogoSource.off(sourcesOff)
++            ForEach(LiveTVLogoSource.allCases) { source in
++                Button("\(source.title): \(off.contains(source) ? "Off" : "On")") {
++                    sourcesOff = LiveTVLogoSource.toggling(source, in: sourcesOff)
++                }
++            }
++            Button("Cancel", role: .cancel) {}
++        } message: {
++            Text("Select one to turn it on or off.")
++        }
++        .task(id: Question(search: search, off: sourcesOff)) { await find() }
++    }
++
++    private struct Section {
++        let origin: LiveTVLogoChoice.Origin
++        let choices: [LiveTVLogoChoice]
++    }
++
++    private var sections: [Section] {
++        var order: [LiveTVLogoChoice.Origin] = []
++        for choice in choices where !order.contains(choice.origin) { order.append(choice.origin) }
++        return order.map { origin in Section(origin: origin, choices: choices.filter { $0.origin == origin }) }
++    }
++
++    private func card(_ choice: LiveTVLogoChoice) -> some View {
++        Button {
++            onPick(choice.url)
++            onClose()
++        } label: {
++            VStack(spacing: 10) {
++                IPTVChannelLogoImage(url: choice.url, maxPixelSize: 400) { Color.white.opacity(0.06) }
++                    .frame(height: 100)
++                Text(choice.name).font(.system(size: 18, weight: .medium)).lineLimit(1)
++                Text(choice.from).font(.system(size: 15)).opacity(0.6).lineLimit(1)
++            }
++            .padding(14)
++            .frame(maxWidth: .infinity)
++        }
++        .buttonStyle(.card)
++        .accessibilityLabel("\(choice.name), \(choice.from)")
++    }
++
++    private func useAddress() {
++        let text = address.trimmingCharacters(in: .whitespacesAndNewlines)
++        guard let url = URL(string: text.contains("://") ? text : "https://\(text)"), url.host?.contains(".") == true else { return }
++        onPick(url)
++        onClose()
++    }
++
++    private func find() async {
++        isSearching = true
++        if !search.isEmpty { try? await Task.sleep(for: .milliseconds(500)) }
++        guard !Task.isCancelled else { return }
++        let typed = search.trimmingCharacters(in: .whitespacesAndNewlines)
++        let off = LiveTVLogoSource.off(sourcesOff), match = LiveTVNameMatch(names: [channel.name], search: typed)
++        let playlists = playlists, guides = guides, titlesFirst = isOneShow
++        let own = await Task.detached(priority: .userInitiated) {
++            LiveTVLogoFinder.own(
++                match, off: off, playlists: playlists,
++                guides: off.contains(.guides) ? [] : guides.map { (name: $0.name, channels: LiveTVGuideChannelStore.shared.channels($0.id)) }
++            )
++        }.value
++        guard !Task.isCancelled else { return }
++        choices = LiveTVLogoFinder.ordered(own, titlesFirst: titlesFirst)
++
++        let entries = await LiveTVLogoLibrary.shared.entries(skipping: off)
++        let library = await Task.detached(priority: .userInitiated) { LiveTVLogoFinder.library(match, entries) }.value
++        guard !Task.isCancelled else { return }
++        choices = LiveTVLogoFinder.ordered(own + library, titlesFirst: titlesFirst)
++
++        if !off.contains(.tmdb), titlesFirst || !typed.isEmpty {
++            let name = typed.isEmpty ? ChannelNameCleanup.title(of: channel.name) : typed
++            let titles = await LiveTVLogoFinder.titles(name)
++            guard !Task.isCancelled else { return }
++            choices = LiveTVLogoFinder.ordered(own + library + titles, titlesFirst: titlesFirst)
++        }
++        isSearching = false
++    }
++}
++
++// MARK: - Schedule
++
++/// Everything the guide knows about one channel, day by day.
++struct LiveTVScheduleSheet: View {
++    let channel: IPTVBaseChannel
++    let programmes: [IPTVProgramme]
++    let clock24: Bool
++    let onPick: (IPTVProgramme) -> Void
++    let onClose: () -> Void
++
++    private struct Day: Identifiable {
++        let id: Date
++        let programmes: [IPTVProgramme]
++    }
++
++    private var days: [Day] {
++        Dictionary(grouping: programmes) { Calendar.current.startOfDay(for: $0.start) }
++            .map { Day(id: $0.key, programmes: $0.value.sorted { $0.start < $1.start }) }
++            .sorted { $0.id < $1.id }
++    }
++
++    var body: some View {
++        let now = Date()
++        LiveTVSheetPage(
++            title: channel.name,
++            message: programmes.isEmpty ? "The guide has nothing for this channel." : "Select a show to read more, record it or be reminded.",
++            onClose: onClose
++        ) {
++            ScrollViewReader { proxy in
++                ScrollView {
++                    LazyVStack(alignment: .leading, spacing: 10) {
++                        ForEach(days) { day in
++                            Text(day.id.formatted(.dateTime.weekday(.wide).day().month(.wide)))
++                                .font(.system(size: 26, weight: .bold)).foregroundColor(.white).padding(.top, 16)
++                            ForEach(day.programmes, id: \.start) { programme in
++                                Button { onPick(programme) } label: {
++                                    HStack(spacing: 22) {
++                                        Text(LiveTVOptions.time(programme.start, clock24: clock24)).monospacedDigit().frame(width: 130, alignment: .leading)
++                                        Text(programme.title).lineLimit(1)
++                                        Spacer()
++                                        if programme.start <= now, now < programme.end {
++                                            Text("ON NOW").font(.system(size: 18, weight: .bold)).foregroundColor(.red)
++                                        } else if let episode = programme.episode {
++                                            Text(episode).font(.system(size: 18)).opacity(0.6)
++                                        }
++                                    }
++                                    .opacity(programme.end <= now ? 0.55 : 1)
++                                    .frame(maxWidth: .infinity)
++                                }
++                                .id(programme.start)
++                            }
++                        }
++                    }
++                    .padding(24)
++                }
++                .focusSection()
++                .onAppear {
++                    if let next = programmes.first(where: { $0.end > now }) { proxy.scrollTo(next.start, anchor: .top) }
++                }
++            }
++            Button("Done", action: onClose)
++        }
++    }
++}
++
++// MARK: - Record by the clock
++
++/// "Schedule a Recording": a channel from one time to another, whatever the guide says.
++struct LiveTVRecordTimeSheet: View {
++    let channel: IPTVBaseChannel
++    let clock24: Bool
++    let onSave: (IPTVProgramme) -> Void
++    let onClose: () -> Void
++
++    @State private var start = Self.nextQuarter(after: Date())
++    @State private var length = 60
++
++    static func nextQuarter(after date: Date) -> Date {
++        Date(timeIntervalSince1970: (date.timeIntervalSince1970 / 900).rounded(.up) * 900)
++    }
++
++    static func programme(on channel: IPTVBaseChannel, start: Date, minutes: Int) -> IPTVProgramme {
++        IPTVProgramme(channelID: channel.id, title: channel.name, start: start, end: start.addingTimeInterval(TimeInterval(minutes * 60)))
++    }
++
++    private var end: Date { start.addingTimeInterval(TimeInterval(length * 60)) }
++
++    var body: some View {
++        LiveTVSheetPage(title: "Schedule a Recording", message: channel.name, width: 900, onClose: onClose) {
++            Spacer()
++            line("Day", start.formatted(.dateTime.weekday(.wide).day().month(.wide))) { move(by: $0 * 86_400) }
++            line("Starts", LiveTVOptions.time(start, clock24: clock24)) { move(by: $0 * 900) }
++            line("Length", length % 60 == 0 ? "\(length / 60) h" : length < 60 ? "\(length) min" : "\(length / 60) h \(length % 60) min") {
++                length = min(max(length + $0 * 15, 15), 8 * 60)
++            }
++            Text("Ends \(LiveTVOptions.time(end, clock24: clock24))").font(.system(size: 26)).foregroundColor(.white.opacity(0.7))
++            Spacer()
++            HStack(spacing: 24) {
++                Button("Record") {
++                    onSave(Self.programme(on: channel, start: start, minutes: length))
++                    onClose()
++                }
++                Button("Cancel", action: onClose)
++            }
++            .focusSection()
++        }
++    }
++
++    /// Up to two weeks ahead, never in the past.
++    private func move(by seconds: Int) {
++        let moved = start.addingTimeInterval(TimeInterval(seconds))
++        guard moved > Date().addingTimeInterval(-900), moved < Date().addingTimeInterval(14 * 86_400) else { return }
++        start = moved
++    }
++
++    private func line(_ title: String, _ value: String, _ step: @escaping (Int) -> Void) -> some View {
++        HStack(spacing: 24) {
++            Text(title).font(.system(size: 28, weight: .semibold)).foregroundColor(.white).frame(width: 180, alignment: .leading)
++            Button { step(-1) } label: { Image(systemName: "minus") }.accessibilityLabel("\(title), less")
++            Text(value).font(.system(size: 28)).foregroundColor(.white).frame(width: 380)
++            Button { step(1) } label: { Image(systemName: "plus") }.accessibilityLabel("\(title), more")
++        }
++        .focusSection()
++    }
++}
++
++// MARK: - Programme
++
++/// All the guide says about a show.
++struct LiveTVProgrammeSheet: View {
++    struct Action: Identifiable {
++        let title: String
++        let icon: String
++        let run: () -> Void
++        var id: String { title }
++    }
++
++    let channel: IPTVBaseChannel
++    let programme: IPTVProgramme
++    let clock24: Bool
++    let actions: [Action]
++    let onClose: () -> Void
++
++    private var line: String {
++        let day = programme.start.formatted(.dateTime.weekday(.wide).day().month(.wide))
++        let times = "\(LiveTVOptions.time(programme.start, clock24: clock24)) – \(LiveTVOptions.time(programme.end, clock24: clock24))"
++        return [channel.name, day, times, programme.episode, programme.category].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: "  •  ")
++    }
++
++    var body: some View {
++        LiveTVSheetPage(title: programme.title, message: line, onClose: onClose) {
++            HStack(alignment: .top, spacing: 36) {
++                if let url = programme.imageURL.flatMap(URL.init(string:)) {
++                    IPTVChannelLogoImage(url: url, maxPixelSize: 700) { Color.clear }.frame(width: 320, height: 320)
++                }
++                ScrollView {
++                    Text(programme.summary ?? "The guide has no description for this show.")
++                        .font(.system(size: 26)).foregroundColor(.white.opacity(0.9))
++                        .frame(maxWidth: .infinity, alignment: .leading)
++                        .padding(20)
++                        .focusable((programme.summary ?? "").count > 500)
++                }
++            }
++            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 18) {
++                ForEach(actions) { action in
++                    Button(action: action.run) { Label(action.title, systemImage: action.icon).frame(maxWidth: .infinity) }
++                }
++                Button("Done", action: onClose)
++            }
++            .focusSection()
++        }
++    }
++}
+diff --git a/tvosApp/NuvioTV/Sources/UI/Settings/LiveTVReportView.swift b/tvosApp/NuvioTV/Sources/UI/Settings/LiveTVReportView.swift
+new file mode 100644
+index 0000000..411a58b
+--- /dev/null
++++ b/tvosApp/NuvioTV/Sources/UI/Settings/LiveTVReportView.swift
+@@ -0,0 +1,96 @@
++import SwiftUI
++import UIKit
++
++/// A report as text, and a code that opens it on a phone in the same network.
++struct LiveTVReportView: View {
++    let title: String
++    let message: String
++    let empty: String
++    let text: String
++    let onClose: () -> Void
++
++    @State private var server = PlaybackDiagnosticExportServer()
++    @State private var address: URL?
++    @State private var code: UIImage?
++    @State private var problem = ""
++
++    private var lines: [String] { text.split(separator: "\n", omittingEmptySubsequences: false).map(String.init) }
++
++    var body: some View {
++        ZStack {
++            Color.black.opacity(0.94).ignoresSafeArea()
++            HStack(alignment: .top, spacing: 48) {
++                VStack(alignment: .leading, spacing: 18) {
++                    Text(title).font(.system(size: 38, weight: .bold)).foregroundColor(.white)
++                    Text(text.isEmpty ? empty : message).font(.system(size: 22)).foregroundColor(.white.opacity(0.7))
++                    ScrollView {
++                        LazyVStack(alignment: .leading, spacing: 6) {
++                            // In pieces the remote can go through.
++                            ForEach(Array(stride(from: 0, to: lines.count, by: 6)), id: \.self) { start in
++                                LiveTVReportPart(text: lines[start..<min(start + 6, lines.count)].joined(separator: "\n"))
++                            }
++                        }
++                    }
++                    .focusSection()
++                }
++                .frame(maxWidth: .infinity, alignment: .leading)
++                VStack(spacing: 24) {
++                    if let code, let address {
++                        Image(uiImage: code).interpolation(.none).resizable().scaledToFit()
++                            .frame(width: 300, height: 300).padding(14).background(Color.white)
++                        Text(address.absoluteString).font(.system(size: 17, design: .monospaced)).foregroundColor(.white.opacity(0.6))
++                        Text("Scan it with your phone in the same network. The page is there for five minutes, while this screen is open.")
++                            .font(.system(size: 20)).foregroundColor(.white.opacity(0.7)).multilineTextAlignment(.center)
++                    } else if !problem.isEmpty {
++                        Text(problem).font(.system(size: 20)).foregroundColor(.white.opacity(0.7)).multilineTextAlignment(.center)
++                    }
++                    Button("Done", action: onClose)
++                }
++                .frame(width: 420)
++                .focusSection()
++            }
++            .padding(70)
++        }
++        .onAppear(perform: share)
++        .onDisappear { server.stop() }
++        .onExitCommand(perform: onClose)
++    }
++
++    private func share() {
++        guard !text.isEmpty, code == nil else { return }
++        // The newest is at the end.
++        let data = Data(Data(text.utf8).suffix(PlaybackDiagnosticTimeline.maximumBytes))
++        server.start(report: data, file: "report.txt") { state in
++            Task { @MainActor in
++                switch state {
++                case .ready(let url):
++                    address = url
++                    code = QRCode.image(from: url.absoluteString)
++                case .failed:
++                    problem = "The code couldn't be made. Check the Apple TV's network connection."
++                case .stopped:
++                    address = nil
++                    code = nil
++                    problem = "Open this page again for a new code."
++                case .starting:
++                    break
++                }
++            }
++        }
++    }
++}
++
++private struct LiveTVReportPart: View {
++    let text: String
++    @FocusState private var isFocused: Bool
++
++    var body: some View {
++        Text(text)
++            .font(.system(size: 18, design: .monospaced)).foregroundColor(.white.opacity(0.85))
++            .frame(maxWidth: .infinity, alignment: .leading)
++            .padding(10)
++            .background(RoundedRectangle(cornerRadius: 8).fill(.white.opacity(isFocused ? 0.12 : 0)))
++            .focusable()
++            .focused($isFocused)
++    }
++}
+diff --git a/tvosApp/NuvioTV/Sources/UI/Settings/LiveTVSettingsView.swift b/tvosApp/NuvioTV/Sources/UI/Settings/LiveTVSettingsView.swift
+index 91d9231..103b31a 100644
+--- a/tvosApp/NuvioTV/Sources/UI/Settings/LiveTVSettingsView.swift
++++ b/tvosApp/NuvioTV/Sources/UI/Settings/LiveTVSettingsView.swift
+@@ -43,7 +43,7 @@ struct LiveTVSettingsView: View {
+ 
+     static let sections = [
+         "Playlists & Guides", "Channels", "Groups", "Guide Layout", "Opening & Channel Surfing", "Picture, Sound & Clock", "Guide Listings",
+-        "Recordings", "Home Screen", "Parental Controls"
++        "Recordings", "Reminders", "Home Screen", "Parental Controls", "Help"
+     ]
+ 
+     @AppStorage(LiveTVOptions.guideSizeKey) private var guideSize = LiveTVOptions.GuideSize.standard.rawValue
+@@ -124,6 +124,15 @@ struct LiveTVSettingsView: View {
+     @AppStorage(LiveTVOptions.homeRowOpensGuideKey) private var homeRowOpensGuide = false
+     @AppStorage(LiveTVOptions.homeRowShowsNextKey) private var homeRowShowsNext = false
+     @AppStorage(LiveTVOptions.homeRowCompactKey) private var homeRowCompact = false
++    @AppStorage(LiveTVOptions.guideLogosKey) private var logosFromGuide = false
++    @AppStorage(RecordingStorage.placeKey) private var recordingPlace = RecordingStorage.here
++    @AppStorage(RecordingStorage.ruleKey) private var recordingRule = RecordingStorage.stop
++    @ObservedObject private var downloads = DownloadManager.shared
++    @ObservedObject private var reminders = IPTVReminderStore.shared
++    @ObservedObject private var series = LiveTVSeriesRecorder.shared
++    @State private var editsNAS = false
++    @State private var asksToDelete = false
++    @State private var report: Report?
+     @State private var isUpdateRequested = false
+     @State private var list: List?
+ 
+@@ -132,7 +141,12 @@ struct LiveTVSettingsView: View {
+     @State private var pinStep: PinStep?
+ 
+     private enum List: String, Identifiable {
+-        case hiddenChannels, hiddenGroups, ownGroups
++        case hiddenChannels, hiddenGroups, ownGroups, series, reminders
++        var id: String { rawValue }
++    }
++
++    private enum Report: String, Identifiable {
++        case crash, loading
+         var id: String { rawValue }
+     }
+ 
+@@ -162,8 +176,10 @@ struct LiveTVSettingsView: View {
+             clock
+             listings
+             recordings
++            reminderList
+             homeScreen
+             parental
++            help
+         }
+         .fullScreenCover(item: $list) { shown in listSheet(shown) }
+     }
+@@ -288,6 +304,23 @@ struct LiveTVSettingsView: View {
+                 for scope in groupScopes { IPTVCategoryPreferencesStore.resetNamesAndOrder(defaults: defaults, sourceID: scope) }
+                 revision += 1
+             }
++            SettingsConfirmRow(
++                title: "Reset EPG Assignments", subtitle: "Channels you assigned a guide to go back to automatic matching",
++                value: "\(preferences.customGuides.count)", question: "Reset EPG assignments?",
++                message: "Every channel finds its guide by its guide ID and name again.", button: "Reset", accentColor: accentColor
++            ) {
++                changeChannels { $0.customGuides = [:] }
++            }
++            SettingsConfirmRow(
++                title: "Reset Channel Logos", subtitle: "Channels you gave another logo get their own back",
++                value: "\(preferences.customLogos.count)", question: "Reset channel logos?",
++                message: "Every channel you changed goes back to the logo from the playlist or the guide.", button: "Reset", accentColor: accentColor
++            ) {
++                changeChannels { $0.customLogos = [:] }
++            }
++            toggle(
++                "Prefer Logos from the Guide", "Off: the playlist's logo comes first. Each fills in where the other has none.", $logosFromGuide
++            )
+             SettingsConfirmRow(
+                 title: "Reset Channel Order", subtitle: "Undoes moving channels up and down in every group",
+                 value: "\(preferences.groupOrders.count)", question: "Reset channel order?",
+@@ -397,6 +430,26 @@ struct LiveTVSettingsView: View {
+                 lines: hiddenGroups, allTitle: "Show All", onPick: { showGroups([$0]) },
+                 onAll: { showGroups(hiddenGroups.map(\.id)) }, onClose: { list = nil }
+             )
++        case .series:
++            return LiveTVListSheet(
++                title: "Series You Record", message: "Select one to stop. What is recorded already stays.",
++                empty: "None yet. Hold the remote's button on a show in the guide and choose Record Series.",
++                lines: series.rules.map { LiveTVListSheet.Line(id: $0.id, title: $0.title, detail: $0.channelName) },
++                onPick: { series.remove($0) }, onClose: { list = nil }
++            )
++        case .reminders:
++            return LiveTVListSheet(
++                title: "Upcoming Reminders", message: "Select one to remove it.",
++                empty: "None yet. Hold the remote's button on a show in the guide and choose Remind Me.",
++                lines: upcoming.map { reminder in
++                    LiveTVListSheet.Line(
++                        id: reminder.id, title: reminder.title,
++                        detail: "\(reminder.start.formatted(.dateTime.weekday(.abbreviated))) \(LiveTVOptions.time(reminder.start, clock24: clock24)) · \(reminder.channelName)"
++                    )
++                },
++                allTitle: "Remove All", onPick: { reminders.remove($0) },
++                onAll: { for reminder in upcoming { reminders.remove(reminder.id) } }, onClose: { list = nil }
++            )
+         case .ownGroups:
+             return LiveTVListSheet(
+                 title: "My Groups", message: "Select a group to delete it. Its channels stay in your playlist.",
+@@ -610,6 +663,77 @@ struct LiveTVSettingsView: View {
+                 "Keep Recording After", "Keeps going this long after the show, in case it runs over",
+                 $recordLate, Self.paddings, Self.padding
+             )
++            SettingsChoiceRow(
++                title: "Save Recordings To", subtitle: "Where new recordings go. Ones already recorded stay where they are.",
++                selection: Binding(
++                    get: { downloads.nas == nil ? RecordingStorage.here : recordingPlace },
++                    set: { place in
++                        recordingPlace = place
++                        // Without an address yet, that comes first.
++                        if place == RecordingStorage.nas, downloads.nas == nil { editsNAS = true }
++                    }
++                ),
++                options: [RecordingStorage.here, RecordingStorage.nas],
++                optionLabels: [RecordingStorage.here: "This Apple TV", RecordingStorage.nas: downloads.nas?.title ?? "A NAS…"],
++                accentColor: accentColor
++            )
++            .fullScreenCover(isPresented: $editsNAS) { NASFolderSheet() }
++            SettingsChoiceRow(
++                title: "When Storage Runs Low",
++                subtitle: recordingRule == RecordingStorage.deleteOldest
++                    ? "The oldest recordings on this Apple TV are deleted to make room" : "Recording stops. Nothing is deleted.",
++                selection: Binding(
++                    get: { recordingRule },
++                    set: { rule in
++                        if rule == RecordingStorage.deleteOldest { asksToDelete = true } else { recordingRule = rule }
++                    }
++                ),
++                options: [RecordingStorage.stop, RecordingStorage.deleteOldest],
++                optionLabels: [RecordingStorage.stop: RecordingStorage.stop, RecordingStorage.deleteOldest: RecordingStorage.deleteOldest],
++                accentColor: accentColor
++            )
++            .alert("Delete Old Recordings?", isPresented: $asksToDelete) {
++                Button("Turn On", role: .destructive) { recordingRule = RecordingStorage.deleteOldest }
++                Button("Cancel", role: .cancel) {}
++            } message: {
++                Text("When the Apple TV is nearly full, the oldest recordings are deleted without asking, also ones you haven't watched. Recordings on a NAS are never deleted.")
++            }
++            SettingsActionRow(
++                title: "Series You Record", subtitle: "Every showing on that channel is recorded. Select one to stop.",
++                value: "\(series.rules.count)", accentColor: accentColor
++            ) { list = .series }
++        }
++    }
++
++    private var reminderList: some View {
++        AvonioSettingsSection(leaf: .livetv, title: "Reminders", subtitle: "A message on the screen when a show starts, while the app is open") {
++            SettingsActionRow(
++                title: "Upcoming Reminders", subtitle: "Set from a show's menu in the guide. Select one to remove it.",
++                value: "\(upcoming.count)", accentColor: accentColor
++            ) { list = .reminders }
++        }
++    }
++
++    private var upcoming: [IPTVReminder] { IPTVReminderPlan.waiting(reminders.reminders, now: Date()) }
++
++    private var help: some View {
++        AvonioSettingsSection(leaf: .livetv, title: "Help", subtitle: "For when something doesn't work. Nothing is sent by itself.") {
++            SettingsActionRow(
++                title: "Crash Report", subtitle: "The last time the app crashed, froze or was ended. Scan the code with your phone to send it.",
++                value: "", accentColor: accentColor
++            ) { report = .crash }
++            SettingsActionRow(
++                title: "Start-Up Report", subtitle: "What Live TV did while loading this time, how long it took, and anything that failed",
++                value: "", accentColor: accentColor
++            ) { report = .loading }
++            .fullScreenCover(item: $report) { shown in
++                LiveTVReportView(
++                    title: shown == .crash ? "Crash Report" : "Start-Up Report",
++                    message: shown == .crash ? "The last time the app ended unexpectedly" : "Without addresses, names or passwords",
++                    empty: shown == .crash ? "The app hasn't crashed." : "Open Live TV first, then come back.",
++                    text: shown == .crash ? CrashReport.text : LiveTVLoadReport.shared.text, onClose: { report = nil }
++                )
++            }
+         }
+     }
+ 
+diff --git a/tvosApp/NuvioTVTests/LiveTVChannelToolsTests.swift b/tvosApp/NuvioTVTests/LiveTVChannelToolsTests.swift
+new file mode 100644
+index 0000000..6776e2a
+--- /dev/null
++++ b/tvosApp/NuvioTVTests/LiveTVChannelToolsTests.swift
+@@ -0,0 +1,188 @@
++import XCTest
++@testable import NuvioTV
++
++/// Assign EPG, Change Logo, room for recordings, series, the reports of Settings → Live TV → Help.
++final class LiveTVChannelToolsTests: XCTestCase {
++    private let start = Date(timeIntervalSince1970: 1_800_000_000)
++
++    private func channel(_ id: String, name: String = "ESPN", source: UUID = UUID(), guide: String? = nil) -> IPTVBaseChannel {
++        IPTVBaseChannel(
++            id: id, sourceID: source, sourceName: "A", rawChannelID: id, name: name, logoURL: nil, group: "Sport", category: "Sport",
++            guideID: guide, brandColorIndex: 0, logoText: "E", streamURL: URL(string: "https://example.test/\(id).ts")
++        )
++    }
++
++    private func show(_ title: String, _ hours: Double = 1) -> IPTVProgramme {
++        IPTVProgramme(channelID: "a", title: title, start: start.addingTimeInterval(hours * 3_600), end: start.addingTimeInterval((hours + 1) * 3_600))
++    }
++
++    // MARK: Guides
++
++    func testTheGuideFileTellsItsChannelsAndKeepsAssignedOnes() throws {
++        let xml = """
++        <tv>
++          <channel id="espn.us"><display-name>ESPN</display-name><display-name>ESPN HD</display-name><icon src="https://example.test/espn.png"/></channel>
++          <channel id="fox.us"><display-name>Fox</display-name></channel>
++          <programme start="20270115080000 +0000" stop="20270115090000 +0000" channel="espn.us"><title>One</title><icon src="https://example.test/show.png"/></programme>
++          <programme start="20270115080000 +0000" stop="20270115090000 +0000" channel="fox.us"><title>Two</title></programme>
++        </tv>
++        """
++        let listed = Box()
++        let day = try XCTUnwrap(ISO8601DateFormatter().date(from: "2027-01-15T00:00:00Z"))
++        let programmes = try IPTVXMLTV.parse(
++            Data(xml.utf8), channelIDs: [], window: day..<day.addingTimeInterval(86_400),
++            extras: IPTVGuideExtras(assignedIDs: ["fox.us"]) { listed.channels = $0 }
++        )
++        XCTAssertEqual(programmes.map(\.title), ["Two"])
++        XCTAssertEqual(listed.channels, [
++            LiveTVGuideChannel(id: "espn.us", name: "ESPN", icon: "https://example.test/espn.png"), LiveTVGuideChannel(id: "fox.us", name: "Fox")
++        ])
++    }
++
++    private final class Box: @unchecked Sendable { var channels: [LiveTVGuideChannel] = [] }
++
++    func testAnAssignedGuideReplacesTheOthers() {
++        var item = channel("a", guide: "S|espn.us")
++        XCTAssertTrue(item.guideLookupKeys().contains("S|espn.us"))
++        item.assignedGuide = "S|fox.us"
++        XCTAssertEqual(item.guideLookupKeys(), ["S|fox.us"])
++        item.assignedGuide = ""
++        XCTAssertEqual(item.guideLookupKeys(), [])
++    }
++
++    func testGuideChannelsOfOneReadingArePutTogether() {
++        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
++        defer { try? FileManager.default.removeItem(at: folder) }
++        let store = LiveTVGuideChannelStore(folder: folder), source = UUID(), first = UUID()
++        store.add([LiveTVGuideChannel(id: "a", name: "A")], sourceID: source, read: first)
++        store.add([LiveTVGuideChannel(id: "a", name: "A"), LiveTVGuideChannel(id: "b", name: "B", icon: "https://b")], sourceID: source, read: first)
++        XCTAssertEqual(store.channels(source).map(\.id), ["a", "b"])
++        XCTAssertEqual(LiveTVGuideChannelStore(folder: folder).channels(source).map(\.id), ["a", "b"])
++        XCTAssertEqual(store.logos([source]), ["\(source.uuidString)|b": "https://b"])
++        store.add([LiveTVGuideChannel(id: "c", name: "C")], sourceID: source, read: UUID())
++        XCTAssertEqual(store.channels(source).map(\.id), ["c"])
++    }
++
++    func testChoicesSurviveSavingAndOldSettingsStillRead() throws {
++        var preferences = IPTVChannelPreferences.empty
++        preferences.customGuides = ["a": ""]
++        preferences.customLogos = ["a": "https://example.test/a.png"]
++        let read = try JSONDecoder().decode(IPTVChannelPreferences.self, from: JSONEncoder().encode(preferences))
++        XCTAssertEqual(read.customGuides, ["a": ""])
++        XCTAssertEqual(read.customLogos, ["a": "https://example.test/a.png"])
++    }
++
++    // MARK: Names
++
++    func testTheSameNameComesFirst() {
++        let match = LiveTVNameMatch(names: ["US: Sky Sports 1 FHD"])
++        let same = match.score(LiveTVGuideChannel(id: "x", name: "Sky Sports 1"))
++        let longer = match.score(LiveTVGuideChannel(id: "x", name: "Sky Sports 1 Extra"))
++        XCTAssertEqual(same, 100)
++        XCTAssertGreaterThan(same, longer)
++        XCTAssertGreaterThan(longer, 0)
++        XCTAssertEqual(match.score(LiveTVGuideChannel(id: "cnn.us", name: "CNN")), 0)
++        XCTAssertEqual(match.score(LiveTVGuideChannel(id: "SkySports1.uk", name: "?")), 100)
++    }
++
++    func testASearchNeedsAllWords() {
++        let match = LiveTVNameMatch(names: ["ESPN"], search: "sky news")
++        XCTAssertGreaterThan(match.score("skynewsuk"), 0)
++        XCTAssertEqual(match.score("skysports"), 0)
++        XCTAssertEqual(match.score("espn"), 0)
++    }
++
++    func testAShowIsFoundInAChannelsName() {
++        XCTAssertEqual(ChannelNameCleanup.title(of: "24/7: Friends FHD"), "Friends")
++        XCTAssertEqual(ChannelNameCleanup.title(of: "US| The Office (24/7)"), "The Office")
++        XCTAssertEqual(ChannelNameCleanup.title(of: "HD"), "HD")
++    }
++
++    // MARK: Logos
++
++    func testTheLibrariesAreRead() throws {
++        let tree = Data(#"{"tree":[{"path":"countries/united-states/espn-us.png"},{"path":"countries/united-states"},{"path":"misc/readme.md"}]}"#.utf8)
++        let first = try XCTUnwrap(LiveTVLogoLibrary.tvLogos(tree))
++        XCTAssertEqual(first.map(\.label), ["ESPN · United States"])
++        XCTAssertEqual(first.first?.key, "espn")
++        XCTAssertEqual(first.first?.url.absoluteString, "https://raw.githubusercontent.com/tv-logo/tv-logos/main/countries/united-states/espn-us.png")
++        let list = Data(#"[{"channel":"SkySports1.uk","url":"https://a.test/1.png","feed":null},{"channel":"X.uk","url":"https://a.test/x.svg"}]"#.utf8)
++        let second = try XCTUnwrap(LiveTVLogoLibrary.iptvOrg(list))
++        XCTAssertEqual(second.map(\.label), ["Sky Sports 1 (UK)"])
++        XCTAssertNil(LiveTVLogoLibrary.iptvOrg(Data("no".utf8)))
++    }
++
++    func testPlacesToLookAreTurnedOffAndOn() {
++        let off = LiveTVLogoSource.toggling(.tmdb, in: LiveTVLogoSource.toggling(.guides, in: ""))
++        XCTAssertEqual(LiveTVLogoSource.off(off), [.tmdb, .guides])
++        XCTAssertEqual(LiveTVLogoSource.off(LiveTVLogoSource.toggling(.tmdb, in: off)), [.guides])
++    }
++
++    // MARK: Recordings
++
++    func testOnlyAsManyOldRecordingsGoAsNeeded() {
++        let gb: Int64 = 1_000_000_000
++        let recordings = [
++            (id: "new", size: 40 * gb, date: start.addingTimeInterval(100)), (id: "old", size: 20 * gb, date: start),
++            (id: "older", size: 20 * gb, date: start.addingTimeInterval(-100))
++        ]
++        XCTAssertEqual(RecordingStorage.toDelete(needed: gb, free: 100 * gb, recordings: recordings), [])
++        XCTAssertEqual(RecordingStorage.toDelete(needed: 10 * gb, free: gb, recordings: recordings), ["older"])
++        XCTAssertEqual(RecordingStorage.toDelete(needed: 30 * gb, free: gb, recordings: recordings), ["older", "old"])
++        XCTAssertNil(RecordingStorage.toDelete(needed: 500 * gb, free: gb, recordings: recordings))
++    }
++
++    func testASeriesIsKnownByItsTitle() {
++        let espn = channel("a"), rule = LiveTVSeriesRule(channelID: "a", channelName: "ESPN", title: "Friends (R)")
++        XCTAssertTrue(rule.means(show("Friends"), on: espn))
++        XCTAssertTrue(rule.means(show("Friends S2 E5"), on: espn))
++        XCTAssertFalse(rule.means(show("Friends Reunion"), on: espn))
++        XCTAssertFalse(rule.means(show("Friends"), on: channel("b")))
++    }
++
++    func testOnlyNewShowingsSoonAreSet() {
++        let espn = channel("a"), rule = LiveTVSeriesRule(channelID: "a", channelName: "ESPN", title: "Friends")
++        let shows = [show("Friends", -3), show("Friends", 2), show("Friends", 5), show("News", 3), show("Friends", 100)]
++        let known: Set = [Recording.metaID(channelID: "a", start: shows[2].start)]
++        XCTAssertEqual(LiveTVSeriesRecorder.due(rule, on: espn, shows, known: known, now: start), [shows[1]])
++    }
++
++    func testARecordingByTheClock() {
++        XCTAssertEqual(LiveTVRecordTimeSheet.nextQuarter(after: Date(timeIntervalSince1970: 901)).timeIntervalSince1970, 1_800)
++        let made = LiveTVRecordTimeSheet.programme(on: channel("a"), start: start, minutes: 90)
++        XCTAssertEqual(made.title, "ESPN")
++        XCTAssertEqual(made.end, start.addingTimeInterval(5_400))
++    }
++
++    // MARK: Reports
++
++    func testTheCrashReportKnowsHowTheAppEnded() throws {
++        XCTAssertNil(CrashReport.report(crash: "", session: ""))
++        XCTAssertNil(CrashReport.report(crash: "", session: "background\navonioTV 1"))
++        XCTAssertTrue(try XCTUnwrap(CrashReport.report(crash: "", session: "active\navonioTV 1")).hasPrefix("avonioTV 1\n"))
++        XCTAssertEqual(CrashReport.report(crash: "Crashed: SIGABRT\n", session: "active\nA"), "A\nCrashed: SIGABRT\n")
++        XCTAssertEqual(CrashReport.withoutAddresses("no http://me:secret@host/x here"), "no [address] here")
++    }
++
++    func testTheLoadReportHasNoAddresses() {
++        struct Failure: Error { let url = "http://me:secret@host" }
++        XCTAssertFalse(LiveTVLoadReport.reason(Failure()).contains("secret"))
++        XCTAssertEqual(LiveTVLoadReport.reason(URLError(.timedOut)), "network error -1001")
++        let report = LiveTVLoadReport()
++        report.add("One")
++        XCTAssertTrue(report.text.hasSuffix("One"))
++    }
++
++    func testOneChannelLeavesRecentlyWatched() throws {
++        let suite = "LiveTVChannelToolsTests"
++        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
++        defer { defaults.removePersistentDomain(forName: suite) }
++        let store = IPTVRecentChannelStore(defaults: defaults)
++        store.save("a")
++        store.save("b")
++        store.remove("b")
++        XCTAssertEqual(store.loadAll(), ["a"])
++        store.remove("a")
++        XCTAssertEqual(store.loadAll(), [])
++    }
++}
