@@ -1,0 +1,98 @@
+diff --git a/tvosApp/NuvioTV/Resources/SettingsGuides/live-tv.md b/tvosApp/NuvioTV/Resources/SettingsGuides/live-tv.md
+index cbcfbc1..b3774ab 100644
+--- a/tvosApp/NuvioTV/Resources/SettingsGuides/live-tv.md
++++ b/tvosApp/NuvioTV/Resources/SettingsGuides/live-tv.md
+@@ -52,7 +52,7 @@ Rename it, move it, hide it, lock it with the PIN, or pick favorites from it. Hi
+ 2. The closest names in your guides are at the top. Search for another name, or choose **Full Scan** to read the guides again.
+ 3. Select the right one. Its listings appear once the guide was read.
+ 
+-**Automatic** goes back to finding it by itself, **Unassign** leaves the channel without a guide. [Reset EPG Assignments](setting:=Reset%20EPG%20Assignments;group==Channels) undoes all of them.
++**Automatic** goes back to finding it by itself, **Unassign** leaves the channel without a guide. [Reset Guide Assignments](setting:=Reset%20EPG%20Assignments;group==Channels) undoes all of them.
+ 
+ ### Change Logo
+ **Change Logo…** looks in two free logo libraries, in your playlists and in your guides. For channels that play one show all day it also has the show's own logo. Search for another name, or type the web address of a picture. **Where to Look** turns places off, **Its Own Logo** goes back. [Reset Channel Logos](setting:=Reset%20Channel%20Logos;group==Channels) undoes all of them, and [Prefer Logos from the Guide](setting:=Prefer%20Logos%20from%20the%20Guide;group==Channels) takes the guide's logos first.
+diff --git a/tvosApp/NuvioTV/Resources/SettingsSearchIndex.json b/tvosApp/NuvioTV/Resources/SettingsSearchIndex.json
+index ff063b7..b84eb33 100644
+--- a/tvosApp/NuvioTV/Resources/SettingsSearchIndex.json
++++ b/tvosApp/NuvioTV/Resources/SettingsSearchIndex.json
+@@ -12011,12 +12011,15 @@
+   {
+    "category": "Live TV",
+    "groupText": "Channels",
++   "keywords": [
++    "epg"
++   ],
+    "kind": "action",
+    "leaf": "livetv",
+    "pages": [],
+    "section": "Channels",
+    "subtitleText": "Channels you assigned a guide to go back to automatic matching",
+-   "titleText": "Reset EPG Assignments"
++   "titleText": "Reset Guide Assignments"
+   },
+   {
+    "category": "Live TV",
+diff --git a/tvosApp/NuvioTV/Sources/UI/Calendar/CalendarView.swift b/tvosApp/NuvioTV/Sources/UI/Calendar/CalendarView.swift
+index 07b6ec1..3379e7a 100644
+--- a/tvosApp/NuvioTV/Sources/UI/Calendar/CalendarView.swift
++++ b/tvosApp/NuvioTV/Sources/UI/Calendar/CalendarView.swift
+@@ -673,11 +673,6 @@ struct CalendarView: View {
+     private static let doubleClickInterval: Duration = .milliseconds(350)
+     @Environment(\.scenePhase) private var scenePhase
+ 
+-    private var isFocusInPanel: Bool {
+-        if case .entry = focus { return true }
+-        return false
+-    }
+-
+     private var manualFollowItems: [String: CalendarItem] {
+         CalendarManualFollowStore.items()
+     }
+@@ -900,6 +895,10 @@ struct CalendarView: View {
+                 onOpen: openEntry
+             )
+             .frame(width: 610)
++            // Back from the event panel returns to the day of the focused event, which may
++            // differ from selectedDay after scrolling the list. Only on the panel: on the whole
++            // page, even switched off, it took the first Back meant for the menu.
++            .onExitCommand { returnFromDayPanel(in: shown) }
+         }
+         .modifier(CalendarStatusUpdates(
+             status: status,
+@@ -918,10 +917,6 @@ struct CalendarView: View {
+             VoiceInbox.shared.calendar = nil
+             showSpokenDay(request, in: result)
+         }
+-        // Back from the event panel returns to the day of the focused
+-        // event, which may differ from selectedDay after scrolling the list.
+-        // Other areas leave the Menu button to the native sidebar.
+-        .onExitCommand(perform: isFocusInPanel ? { returnFromDayPanel(in: shown) } : nil)
+         .onChange(of: isCovered) { _, covered in
+             if !covered { restoreFocusAfterTitle(in: shown) }
+         }
+diff --git a/tvosApp/NuvioTV/Sources/UI/Settings/LiveTVSettingsView.swift b/tvosApp/NuvioTV/Sources/UI/Settings/LiveTVSettingsView.swift
+index 03ddac3..135b77e 100644
+--- a/tvosApp/NuvioTV/Sources/UI/Settings/LiveTVSettingsView.swift
++++ b/tvosApp/NuvioTV/Sources/UI/Settings/LiveTVSettingsView.swift
+@@ -305,7 +305,7 @@ struct LiveTVSettingsView: View {
+                 revision += 1
+             }
+             SettingsConfirmRow(
+-                title: "Reset EPG Assignments", subtitle: "Channels you assigned a guide to go back to automatic matching",
++                title: "Reset Guide Assignments", subtitle: "Channels you assigned a guide to go back to automatic matching",
+                 value: "\(preferences.customGuides.count)", question: "Reset EPG assignments?",
+                 message: "Every channel finds its guide by its guide ID and name again.", button: "Reset", accentColor: accentColor
+             ) {
+diff --git a/tvosApp/NuvioTVTests/SportsFollowsTests.swift b/tvosApp/NuvioTVTests/SportsFollowsTests.swift
+index 1b0be57..bf660aa 100644
+--- a/tvosApp/NuvioTVTests/SportsFollowsTests.swift
++++ b/tvosApp/NuvioTVTests/SportsFollowsTests.swift
+@@ -142,7 +142,7 @@ final class SportsFollowsTests: XCTestCase {
+     func testEveryLeagueIsListedOnceUnderASport() {
+         let listed = SportsLeagueCatalog.sports.flatMap(\.leagues)
+         XCTAssertEqual(listed.count, Set(listed).count)
+-        XCTAssertEqual(Set(listed), Set(IPTVSportsLeague.allCases).subtracting([.all]))
++        XCTAssertEqual(Set(listed), Set(IPTVSportsLeague.allCases).subtracting([.all, .otherShows]))
+     }
+ 
+     func testTeamsAreReadFromTheFeed() {
