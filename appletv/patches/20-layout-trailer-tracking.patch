@@ -1,0 +1,1469 @@
+diff --git a/tvosApp/NuvioTV/Resources/SettingsGuides/advanced-about.md b/tvosApp/NuvioTV/Resources/SettingsGuides/advanced-about.md
+index 3744ffa..860a091 100644
+--- a/tvosApp/NuvioTV/Resources/SettingsGuides/advanced-about.md
++++ b/tvosApp/NuvioTV/Resources/SettingsGuides/advanced-about.md
+@@ -8,6 +8,7 @@ Where: Settings › Advanced.
+ - [Fast Horizontal Navigation](setting:advanced_fast_horizontal_navigation) (off): moves through long poster rows faster.
+ - Diagnostics:
+   - [Playback Issue Reports](setting:tvos_settings_playback_issue_reports) (off): keeps diagnostic snapshots after failed playback attempts.
++  - Network Speed Test: download speed and response time of this Apple TV, measured with up to 100 MB from Cloudflare.
+   - [Persistent Playback History](setting:tvos_settings_persistent_playback_history) (off): saves recent playback actions on this Apple TV for troubleshooting; nothing is uploaded. [View / Export Diagnostic History](setting:tvos_settings_view_playback_history): look at, delete or download it (to send to the developers).
+   - [Playback Debug Overlay](setting:tvos_settings_playback_debug_overlay) (off): live engine, pipeline, codec, HDR, resolution, frame rate, audio, buffered reader runway (`Runway`) and the Usenet speed while playing.
+   - [Focus Highlighter](setting:tvos_settings_focus_highlighter) (off): extra focus outlines, for layout debugging.
+diff --git a/tvosApp/NuvioTV/Resources/SettingsGuides/home-layout.md b/tvosApp/NuvioTV/Resources/SettingsGuides/home-layout.md
+index 18a7c64..9ce349a 100644
+--- a/tvosApp/NuvioTV/Resources/SettingsGuides/home-layout.md
++++ b/tvosApp/NuvioTV/Resources/SettingsGuides/home-layout.md
+@@ -16,6 +16,7 @@ Where: Settings › Layout & Discovery. How Home, the details page, search and C
+ - [Continue Watching Labels](setting:tvos_layout_continue_labels) (default always): when episode, time-left and next-up labels appear on cards.
+ - [Poster Labels](setting:tvos_layout_poster_labels) (off): titles under poster cards.
+ - [Catalog Add-on Names](setting:tvos_layout_catalog_addon_names) (on): the add-on's name beside each catalog's title.
++- Auto-scroll Descriptions (off): a description too long for Home scrolls slowly to its end instead of being cut off. Show In Library Badge (on): a bookmark on the posters of titles in your library.
+ - [Landscape Posters](setting:layout_landscape_posters) (off): landscape cards instead of portrait in the Default layout.
+ 
+ ## Focused Poster
+@@ -36,6 +37,7 @@ Selecting a Continue Watching card resumes it; an episode that has not aired yet
+ - [On Select](setting:layout_cw_click_action) (default Details for Upcoming Only; choices Open Stream, Open Details, Details for Upcoming Only): what pressing a card opens. Open Stream resumes every card, an episode not out yet too; Open Details always opens the details page; Details for Upcoming Only opens it just for episodes not out yet and resumes the rest.
+ - [Up Next From Furthest Episode](setting:tvos_layout_up_next_furthest) (on): the next episode after the furthest one watched. Turn it off for rewatches, to follow the most recently watched episode.
+ - [Show Unaired Next Up](setting:tvos_layout_show_unaired) (on): keeps upcoming episodes in the row with their air date.
++- Show Premieres in Continue Watching (on): the first episode of a new series from your library, from a week before it is out until a week after.
+ - [Episode Ratings](setting:tvos_layout_episode_ratings): an episode's own rating instead of the series' on in-progress and upcoming titles.
+ - [Blur Next Up Artwork](setting:settings_continue_watching_blur_next_up_title) (off): blurs thumbnails of episodes not started yet.
+ - [Dissolve Removed Cards](setting:layout_dissolve_removed_cards) (off): a card dissolves into particles when removed from Continue Watching.
+diff --git a/tvosApp/NuvioTV/Resources/SettingsGuides/playback.md b/tvosApp/NuvioTV/Resources/SettingsGuides/playback.md
+index d572c83..f2b8c09 100644
+--- a/tvosApp/NuvioTV/Resources/SettingsGuides/playback.md
++++ b/tvosApp/NuvioTV/Resources/SettingsGuides/playback.md
+@@ -53,6 +53,7 @@ The Skip button, automatic skipping, the colors on the timeline and "skip intro"
+ - [Card Trailer Sound](setting:tvos_settings_card_trailer_sound) (off): sound for focused-card trailers. [Trailer Sound](setting:tvos_settings_trailer_sound): sound for details, post-play and the Grid hero trailers.
+ - [Trailer Source](setting:tvos_settings_trailer_source) (default Auto; also Trailerio only, add-on trailers only, YouTube only): Auto prefers trailers the add-ons give, then Trailerio, IMDb or YouTube by language.
+ - [Trailer Language](setting:tvos_settings_trailer_language) (default Auto; App Language or a language): independent of the TMDB language. Auto uses English when TMDB trailers are off.
++- Pause Trailer When Scrolling (on): scrolling down on a title's page pauses its trailer. 4K Trailers (on): trailers above 1080p when there are any. Trailer Subtitles (off): a YouTube trailer's captions in your first preferred subtitle language.
+ 
+ ## Seeking Previews
+ 
+diff --git a/tvosApp/NuvioTV/Resources/SettingsGuides/subtitles.md b/tvosApp/NuvioTV/Resources/SettingsGuides/subtitles.md
+index 2a80440..e582bf1 100644
+--- a/tvosApp/NuvioTV/Resources/SettingsGuides/subtitles.md
++++ b/tvosApp/NuvioTV/Resources/SettingsGuides/subtitles.md
+@@ -83,6 +83,7 @@ Where: Settings › Subtitle Style. The look of text subtitles. ASS subtitles ke
+ - Text: [Font](setting:subtitle_font) (default System; Rounded, Serif, Monospaced, Trebuchet MS, Helvetica Neue, Futura, Avenir Next, Georgia, Menlo, Courier New, and your custom fonts), [Text Size](setting:tvos_settings_text_size) (default 100 %, 5–220 %), [Bold](setting:subtitle_bold) (off), [Letter Spacing](setting:tvos_settings_letter_spacing) (default 0, −8 to 40), [Text Color](setting:subtitle_style_text_color) (default white), [Text Opacity](setting:subtitle_style_text_opacity) (default 100 %, 20–100 %).
+ - Position: [Screen Position](setting:subtitle_position) (Bottom or Top), [Vertical Position](setting:tvos_settings_vertical_position) (default 20; higher moves captions away from the edge), [Horizontal Margin](setting:tvos_settings_horizontal_margin) (default 25, 0–200).
+ - Outline: [Outline](setting:subtitle_outline) (on), [Outline Color](setting:subtitle_outline_color) (default black), [Outline Thickness](setting:subtitle_outline_width) (default 2, 1–6).
++- HDR and Dolby Vision: Separate HDR Style (off) with its own HDR Text Color and HDR Brightness (default 40%), for subtitles that are too bright on HDR video.
+ - Background: [Background](setting:subtitle_background) (off) draws a box behind the text, [Background Color](setting:subtitle_background_color) (default black), [Background Opacity](setting:subtitle_background_opacity) (default 65 %, 10–100 %).
+ - [Reset Defaults](setting:subtitle_reset_defaults): clears every value on the screen.
+ 
+diff --git a/tvosApp/NuvioTV/Resources/SettingsGuides/trackers.md b/tvosApp/NuvioTV/Resources/SettingsGuides/trackers.md
+index b1d5be6..b2fc748 100644
+--- a/tvosApp/NuvioTV/Resources/SettingsGuides/trackers.md
++++ b/tvosApp/NuvioTV/Resources/SettingsGuides/trackers.md
+@@ -40,6 +40,7 @@ Trakt Features:
+ 
+ 2. Connect with the QR code and PIN at simkl.com/pin. [Simkl Account](setting:tvos_settings_simkl_account_title) opens the account page: Account (**Username**, **Plan**, **Account ID**, **Auth Protocol**, **V1 Client ID** for accounts connected the old way), Watch Stats ([Sync Now](setting:tvos_settings_sync_now;group=tvos_settings_watch_stats;page=simkl)), Account Login ([Disconnect](setting:debrid_disconnect;group=account_login;page=simkl), and [Upgrade to OAuth 2.0](setting:tvos_settings_simkl_upgrade_oauth2) to reconnect an old-style connection with the QR flow).
+ Simkl Features: [Scrobble Playback](setting:tvos_settings_simkl_scrobble;group=tvos_settings_simkl_features), [Library Source](setting:trakt_library_source_dialog_title;group=tvos_settings_simkl_features) (Plan to Watch as your library), [Watch Progress](setting:trakt_watch_progress_dialog_title;group=tvos_settings_simkl_features), [More Like This](setting:settings_tmdb_module_more_like_this;group=tvos_settings_simkl_features), [Plan to Watch on Home](setting:tvos_settings_simkl_plan_to_watch_home) (off; Plan to Watch movies and series as Home rows).
++Simkl Watched Threshold (default 80%, 80–100%): when a title counts as watched on Simkl; the start of the credits comes first when it is known. MDBList Watched Threshold is the same for MDBList. Track Rewatches (off, Simkl PRO or VIP): a title you watch again is logged as a rewatch. Anime ID Preference (default IMDb; MyAnimeList, Kitsu, TVDB): MyAnimeList and Kitsu give each season its own entry. All are under Settings › Integrations › Tracking, once the service is connected.
+ Transfers (copy, nothing is deleted in Simkl): Transfer Watch History ([Transfer to Simkl](setting:tvos_settings_simkl_transfer_to_simkl)), Transfer Library ([Transfer to Simkl Plan to Watch](setting:tvos_settings_simkl_transfer_to_plan_to_watch)), Transfer Continue Watching ([Transfer Progress to Simkl](setting:tvos_settings_simkl_transfer_progress_to_simkl), unfinished positions); each from Nuvio Sync/Nuvio Library or a connected Trakt account.
+ 
+ ## MDBList (Watch Progress & Scrobble)
+diff --git a/tvosApp/NuvioTV/Resources/SettingsSearchIndex.json b/tvosApp/NuvioTV/Resources/SettingsSearchIndex.json
+index 5332b0b..ff063b7 100644
+--- a/tvosApp/NuvioTV/Resources/SettingsSearchIndex.json
++++ b/tvosApp/NuvioTV/Resources/SettingsSearchIndex.json
+@@ -1199,6 +1199,19 @@
+    "valueDefault": true,
+    "valueKey": "nuvio.tv.settings.layout.catalogAddonNames"
+   },
++  {
++   "category": "Layout & Discovery",
++   "group": "tvos_layout_home",
++   "groupText": "Home Layout",
++   "kind": "toggle",
++   "leaf": "home",
++   "pages": [],
++   "section": "HOME LAYOUT",
++   "subtitleText": "Slowly scroll long descriptions on Home instead of cutting them off",
++   "titleText": "Auto-scroll Descriptions",
++   "valueDefault": false,
++   "valueKey": "nuvio.tv.settings.layout.autoScrollDescriptions"
++  },
+   {
+    "category": "Layout & Discovery",
+    "group": "tvos_layout_home",
+@@ -1215,6 +1228,19 @@
+    "valueDefault": false,
+    "valueKey": "nuvio.tv.settings.layout.landscapePosters"
+   },
++  {
++   "category": "Layout & Discovery",
++   "group": "tvos_layout_home",
++   "groupText": "Home Layout",
++   "kind": "toggle",
++   "leaf": "poster",
++   "pages": [],
++   "section": "POSTER CARD STYLE",
++   "subtitleText": "Mark posters of titles in your library with a bookmark",
++   "titleText": "Show In Library Badge",
++   "valueDefault": true,
++   "valueKey": "nuvio.tv.settings.layout.showLibraryBadge"
++  },
+   {
+    "category": "Layout & Discovery",
+    "group": "tvos_settings_focused_poster",
+@@ -1362,6 +1388,19 @@
+    "valueDefault": true,
+    "valueKey": "nuvio.tv.settings.layout.showUnairedNextUp"
+   },
++  {
++   "category": "Layout & Discovery",
++   "group": "layout_section_continue_watching",
++   "groupText": "Continue Watching",
++   "kind": "toggle",
++   "leaf": "cw",
++   "pages": [],
++   "section": "NEXT UP BEHAVIOR",
++   "subtitleText": "Show the first episode of new series from your library",
++   "titleText": "Show Premieres in Continue Watching",
++   "valueDefault": true,
++   "valueKey": "nuvio.tv.settings.layout.showPremieresInContinueWatching"
++  },
+   {
+    "category": "Layout & Discovery",
+    "group": "layout_section_continue_watching",
+@@ -2051,6 +2090,39 @@
+    "title": "tvos_settings_simkl_scrobble",
+    "titleText": "Simkl Scrobble"
+   },
++  {
++   "category": "Integrations",
++   "group": "tvos_settings_watch_progress_title",
++   "groupText": "Continue Watching & Scrobbling",
++   "kind": "choice",
++   "leaf": "trk",
++   "pages": [],
++   "section": "Simkl features",
++   "subtitleText": "How much has to be played before a title counts as watched. The start of the credits comes first when it is known.",
++   "titleText": "Simkl Watched Threshold"
++  },
++  {
++   "category": "Integrations",
++   "group": "tvos_settings_watch_progress_title",
++   "groupText": "Continue Watching & Scrobbling",
++   "kind": "toggle",
++   "leaf": "trk",
++   "pages": [],
++   "section": "Simkl features",
++   "subtitleText": "Log a title you watch again as a rewatch on Simkl. Needs Simkl PRO or VIP.",
++   "titleText": "Track Rewatches"
++  },
++  {
++   "category": "Integrations",
++   "group": "tvos_settings_watch_progress_title",
++   "groupText": "Continue Watching & Scrobbling",
++   "kind": "choice",
++   "leaf": "trk",
++   "pages": [],
++   "section": "Simkl features",
++   "subtitleText": "How anime from Simkl is identified. MyAnimeList and Kitsu give each season its own entry.",
++   "titleText": "Anime ID Preference"
++  },
+   {
+    "category": "Integrations",
+    "group": "tvos_settings_watch_progress_title",
+@@ -2064,6 +2136,17 @@
+    "title": "tvos_settings_mdblist_scrobble",
+    "titleText": "MDBList Scrobble"
+   },
++  {
++   "category": "Integrations",
++   "group": "tvos_settings_watch_progress_title",
++   "groupText": "Continue Watching & Scrobbling",
++   "kind": "choice",
++   "leaf": "trk",
++   "pages": [],
++   "section": "MDBList features",
++   "subtitleText": "How much has to be played before a title counts as watched. The start of the credits comes first when it is known.",
++   "titleText": "MDBList Watched Threshold"
++  },
+   {
+    "category": "Integrations",
+    "group": "tvos_settings_watch_progress_title",
+@@ -5898,6 +5981,45 @@
+    "title": "tvos_settings_trailer_language",
+    "titleText": "Trailer Language"
+   },
++  {
++   "category": "Playback",
++   "group": "tvos_settings_trailers_previews",
++   "groupText": "Trailers & Previews",
++   "kind": "toggle",
++   "leaf": "hover",
++   "pages": [],
++   "section": "TRAILER",
++   "subtitleText": "Pause it when you scroll down on a title's page, and go on when you are back at the top",
++   "titleText": "Pause Trailer When Scrolling",
++   "valueDefault": true,
++   "valueKey": "nuvio.tv.settings.playback.trailerPauseOnScroll"
++  },
++  {
++   "category": "Playback",
++   "group": "tvos_settings_trailers_previews",
++   "groupText": "Trailers & Previews",
++   "kind": "toggle",
++   "leaf": "hover",
++   "pages": [],
++   "section": "TRAILER",
++   "subtitleText": "Play trailers above 1080p when there are any. Uses more data.",
++   "titleText": "4K Trailers",
++   "valueDefault": true,
++   "valueKey": "nuvio.tv.settings.playback.trailerAllows4K"
++  },
++  {
++   "category": "Playback",
++   "group": "tvos_settings_trailers_previews",
++   "groupText": "Trailers & Previews",
++   "kind": "toggle",
++   "leaf": "hover",
++   "pages": [],
++   "section": "TRAILER",
++   "subtitleText": "Show a trailer's captions in your preferred subtitle language, if it has them",
++   "titleText": "Trailer Subtitles",
++   "valueDefault": false,
++   "valueKey": "nuvio.tv.settings.playback.trailerSubtitles"
++  },
+   {
+    "category": "Playback",
+    "group": "tvos_settings_smart_stream_selection",
+@@ -7218,6 +7340,32 @@
+    "title": "subtitle_outline_width",
+    "titleText": "Outline Thickness"
+   },
++  {
++   "category": "Subtitle Style",
++   "groupText": "HDR and Dolby Vision",
++   "kind": "toggle",
++   "pages": [],
++   "subtitleText": "Another text color and a dimmer brightness on HDR and Dolby Vision video",
++   "titleText": "Separate HDR Style",
++   "valueDefault": false,
++   "valueKey": "nuvio.tv.settings.subtitleStyle.hdrEnabled"
++  },
++  {
++   "category": "Subtitle Style",
++   "groupText": "HDR and Dolby Vision",
++   "kind": "option",
++   "pages": [],
++   "subtitleText": "Color of the text on HDR video",
++   "titleText": "HDR Text Color"
++  },
++  {
++   "category": "Subtitle Style",
++   "groupText": "HDR and Dolby Vision",
++   "kind": "stepper",
++   "pages": [],
++   "subtitleText": "Brightness of text, outline and background on HDR video",
++   "titleText": "HDR Brightness"
++  },
+   {
+    "category": "Subtitle Style",
+    "group": "subtitle_background",
+@@ -7315,6 +7463,17 @@
+    "valueDefault": false,
+    "valueKey": "nuvio.tv.settings.advanced.playbackDiagnostics"
+   },
++  {
++   "category": "Advanced",
++   "group": "advanced_section_diagnostics",
++   "groupText": "Diagnostics",
++   "kind": "action",
++   "leaf": "adv",
++   "pages": [],
++   "section": "DIAGNOSTICS",
++   "subtitleText": "Measure download speed and response time. Loads up to 100 MB from Cloudflare.",
++   "titleText": "Network Speed Test"
++  },
+   {
+    "category": "Advanced",
+    "group": "advanced_section_diagnostics",
+diff --git a/tvosApp/NuvioTV/Sources/Core/Calendar/CalendarHomeToday.swift b/tvosApp/NuvioTV/Sources/Core/Calendar/CalendarHomeToday.swift
+index b8798bf..7687f4a 100644
+--- a/tvosApp/NuvioTV/Sources/Core/Calendar/CalendarHomeToday.swift
++++ b/tvosApp/NuvioTV/Sources/Core/Calendar/CalendarHomeToday.swift
+@@ -123,7 +123,7 @@ struct CalendarHomeToday: Equatable {
+     /// as for add-on catalogs. Carry the show/movie's own backdrop (never the
+     /// episode's still, which would be a spoiler) so focusing a Today card goes
+     /// straight to the backdrop without flashing a zoomed portrait poster.
+-    private static func meta(for entry: CalendarEntry) -> NuvioMeta {
++    static func meta(for entry: CalendarEntry) -> NuvioMeta {
+         let imdb = entry.itemId.hasPrefix("tt") ? String(entry.itemId.prefix { $0 != ":" }) : nil
+         return NuvioMeta(
+             id: entry.itemId,
+@@ -152,6 +152,8 @@ struct CalendarTodayHomeFeed: ViewModifier {
+     static let maxAge: TimeInterval = 3 * 60 * 60
+ 
+     let enabled: Bool
++    /// The premieres in Continue Watching come from the calendar too.
++    var isHome = false
+     let homeReady: Bool
+     let isActive: Bool
+     @Binding var row: CalendarHomeToday
+@@ -159,7 +161,9 @@ struct CalendarTodayHomeFeed: ViewModifier {
+     @AppStorage(SettingsKey.homeCalendarToday) private var showsToday = true
+     @AppStorage(CalendarChoices.newEpisodesKey) private var showsNew = true
+     @AppStorage(CalendarChoices.upcomingRowKey) private var showsUpcoming = true
++    @AppStorage(HomeDetailChoices.premieresKey) private var showsPremieres = true
+ 
++    private var needsCalendar: Bool { enabled || (isHome && showsPremieres) }
+     private var parts: CalendarHomeToday.Parts { .init(newEpisodes: showsNew, today: showsToday, upcoming: showsUpcoming) }
+ 
+     /// Not observed: Home redraws only when its row changes.
+@@ -177,11 +181,12 @@ struct CalendarTodayHomeFeed: ViewModifier {
+             .onChange(of: enabled) { _, _ in update(model.state) }
+             .onChange(of: hideSpoilers) { _, _ in update(model.state) }
+             .onChange(of: parts) { _, _ in update(model.state) }
++            .onChange(of: showsPremieres) { _, _ in update(model.state) }
+             .onReceive(NotificationCenter.default.publisher(for: WatchedStore.changedNotification).receive(on: RunLoop.main)) { _ in
+-                if showsNew { update(model.state) }
++                if showsNew || showsPremieres { update(model.state) }
+             }
+-            .task(id: Trigger(enabled: enabled, ready: homeReady, active: isActive)) {
+-                guard enabled, isActive else { return }
++            .task(id: Trigger(enabled: needsCalendar, ready: homeReady, active: isActive)) {
++                guard needsCalendar, isActive else { return }
+                 model.showSaved()
+                 guard homeReady else { return }
+                 // Home's own rows first.
+@@ -205,5 +210,11 @@ struct CalendarTodayHomeFeed: ViewModifier {
+             isWatched: CalendarHomeToday.isWatched
+         )
+         if next != row { row = next }
++        guard isHome else { return }
++        let premieres = showsPremieres
++            ? LibraryPremieres.make(from: result?.allEntries ?? [], today: day, isWatched: CalendarHomeToday.isWatched) : []
++        if LibraryPremieres.shared.update(premieres) {
++            NotificationCenter.default.post(name: TraktSettingsStore.continueWatchingChangedNotification, object: nil)
++        }
+     }
+ }
+diff --git a/tvosApp/NuvioTV/Sources/Core/HomeDetailChoices.swift b/tvosApp/NuvioTV/Sources/Core/HomeDetailChoices.swift
+new file mode 100644
+index 0000000..bb288a2
+--- /dev/null
++++ b/tvosApp/NuvioTV/Sources/Core/HomeDetailChoices.swift
+@@ -0,0 +1,187 @@
++import Foundation
++
++/// The layout, trailer, tracking and HDR subtitle settings of the Android TV app that this app
++/// didn't have.
++enum HomeDetailChoices {
++    static let libraryBadgeKey = "nuvio.tv.settings.layout.showLibraryBadge"
++    static let autoScrollDescriptionKey = "nuvio.tv.settings.layout.autoScrollDescriptions"
++    static let premieresKey = "nuvio.tv.settings.layout.showPremieresInContinueWatching"
++    static let trailerPauseOnScrollKey = "nuvio.tv.settings.playback.trailerPauseOnScroll"
++    static let trailer4KKey = "nuvio.tv.settings.playback.trailerAllows4K"
++    static let trailerSubtitlesKey = "nuvio.tv.settings.playback.trailerSubtitles"
++
++    static let syncedKeys = [
++        libraryBadgeKey, autoScrollDescriptionKey, premieresKey, trailerPauseOnScrollKey, trailer4KKey, trailerSubtitlesKey,
++        TrackingChoices.simklPercentKey, TrackingChoices.mdbListPercentKey, TrackingChoices.rewatchKey, TrackingChoices.animeIDKey,
++        HDRSubtitles.enabledKey, HDRSubtitles.colorKey, HDRSubtitles.brightnessKey
++    ]
++
++    static func isOn(_ key: String, default value: Bool = true, in store: UserDefaults = ProfileSettings.current) -> Bool {
++        store.object(forKey: key) as? Bool ?? value
++    }
++}
++
++/// Settings → Tracking: when a title counts as watched, and what Simkl is told.
++enum TrackingChoices {
++    static let simklPercentKey = "nuvio.tv.settings.tracking.simklWatchedPercent"
++    static let mdbListPercentKey = "nuvio.tv.settings.tracking.mdbListWatchedPercent"
++    static let rewatchKey = "nuvio.tv.settings.tracking.simklRewatches"
++    static let animeIDKey = "nuvio.tv.settings.tracking.simklAnimeID"
++
++    /// Simkl and MDBList mark a title watched from 80% on, so it can't start lower.
++    static let percents = 80...100
++    static let defaultPercent = 80
++
++    enum AnimeID: String, CaseIterable, Sendable {
++        case imdb = "Prefer IMDb"
++        case mal = "Prefer MyAnimeList"
++        case kitsu = "Prefer Kitsu"
++        case tvdb = "Prefer TVDB"
++    }
++
++    static func percent(_ key: String, in store: UserDefaults = ProfileSettings.current) -> Int {
++        let value = store.object(forKey: key) as? Int ?? defaultPercent
++        return min(max(value, percents.lowerBound), percents.upperBound)
++    }
++
++    /// Percent at which a playback counts as watched for the service that owns the progress.
++    static func completionPercent(for source: TraktWatchProgressSource, in store: UserDefaults = ProfileSettings.current) -> Double {
++        switch source {
++        case .simkl: return Double(percent(simklPercentKey, in: store))
++        case .mdblist: return Double(percent(mdbListPercentKey, in: store))
++        default: return WatchProgressLedger.completionFraction * 100
++        }
++    }
++
++    /// What goes along with a playback report to Simkl: the percentage the account judges it by,
++    /// and whether a finished repeat may be logged as a rewatch.
++    static func simklQuery(isStop: Bool, progress: Double, in store: UserDefaults = ProfileSettings.current) -> [URLQueryItem] {
++        let threshold = percent(simklPercentKey, in: store)
++        var query = [URLQueryItem(name: "min_progress", value: String(threshold))]
++        if isStop, progress >= Double(threshold), store.bool(forKey: rewatchKey) {
++            query.append(URLQueryItem(name: "allow_rewatch", value: "yes"))
++        }
++        return query
++    }
++
++    static func mdbListQuery(in store: UserDefaults = ProfileSettings.current) -> [URLQueryItem] {
++        [URLQueryItem(name: "min_progress", value: String(percent(mdbListPercentKey, in: store)))]
++    }
++
++    /// The id an anime from Simkl gets when a service other than IMDb is preferred. Nil: the usual one.
++    static func animeContentID(mal: Int?, kitsu: Int?, anidb: Int?, tvdb: Int?, preference: AnimeID) -> String? {
++        guard mal != nil || kitsu != nil || anidb != nil else { return nil }
++        switch preference {
++        case .imdb: return nil
++        case .mal: return mal.map { "mal:\($0)" } ?? kitsu.map { "kitsu:\($0)" } ?? anidb.map { "anidb:\($0)" }
++        case .kitsu: return kitsu.map { "kitsu:\($0)" } ?? mal.map { "mal:\($0)" } ?? anidb.map { "anidb:\($0)" }
++        case .tvdb: return tvdb.map { "tvdb:\($0)" }
++        }
++    }
++
++    static func animeID(in store: UserDefaults = ProfileSettings.current) -> AnimeID {
++        store.string(forKey: animeIDKey).flatMap(AnimeID.init) ?? .imdb
++    }
++}
++
++/// Settings → Subtitle Style: another text color and a dimmer brightness on HDR video, where white
++/// text can be much brighter than the picture.
++enum HDRSubtitles {
++    static let enabledKey = "nuvio.tv.settings.subtitleStyle.hdrEnabled"
++    static let colorKey = "nuvio.tv.settings.subtitleStyle.hdrTextColor"
++    static let brightnessKey = "nuvio.tv.settings.subtitleStyle.hdrBrightness"
++    static let defaultColor = "#FFFFFF"
++    static let defaultBrightness = 40
++
++    /// 0 to 100 becomes 30% to 100% of full brightness, so 0 can still be read.
++    static func factor(_ brightness: Int) -> Double {
++        (0.7 * Double(min(max(brightness, 0), 100)) + 30) / 100
++    }
++
++    static func dimmed(_ hex: String, by factor: Double) -> String {
++        let raw = hex.hasPrefix("#") ? String(hex.dropFirst()) : hex
++        guard raw.count >= 6, let value = Int(raw.prefix(6), radix: 16) else { return hex }
++        let parts = [(value >> 16) & 0xFF, (value >> 8) & 0xFF, value & 0xFF].map { Int(Double($0) * factor) }
++        return String(format: "#%02X%02X%02X", parts[0], parts[1], parts[2])
++    }
++}
++
++extension SubtitleStyle {
++    /// The style to draw with on this video.
++    func forVideo(isHDR: Bool, in store: UserDefaults = ProfileSettings.current) -> SubtitleStyle {
++        guard isHDR, store.bool(forKey: HDRSubtitles.enabledKey) else { return self }
++        let factor = HDRSubtitles.factor(store.object(forKey: HDRSubtitles.brightnessKey) as? Int ?? HDRSubtitles.defaultBrightness)
++        var style = self
++        style.textColorHex = HDRSubtitles.dimmed(store.string(forKey: HDRSubtitles.colorKey) ?? HDRSubtitles.defaultColor, by: factor)
++        style.outlineColorHex = HDRSubtitles.dimmed(outlineColorHex, by: factor)
++        style.backgroundColorHex = HDRSubtitles.dimmed(backgroundColorHex, by: factor)
++        return style
++    }
++}
++
++/// "Show Premieres in Continue Watching": the first episode of a new series from the calendar, from
++/// a week before it is out until a week after, unless it was started or watched.
++final class LibraryPremieres: @unchecked Sendable {
++    static let shared = LibraryPremieres()
++
++    private let lock = NSLock()
++    private var stored: [ContinueWatchingItem] = []
++    private var profile: String?
++
++    var items: [ContinueWatchingItem] {
++        lock.lock()
++        defer { lock.unlock() }
++        return profile == ProfileSettings.activeProfileID ? stored : []
++    }
++
++    /// Takes the calendar's answer. True when Continue Watching has to be made again.
++    func update(_ items: [ContinueWatchingItem]) -> Bool {
++        lock.lock()
++        defer { lock.unlock() }
++        let current = ProfileSettings.activeProfileID
++        let isSame = profile == current && stored.map(Self.signature) == items.map(Self.signature)
++        profile = current
++        stored = items
++        return !isSame
++    }
++
++    private static func signature(_ item: ContinueWatchingItem) -> String {
++        "\(item.meta.id)|\(item.released ?? "")|\(item.meta.name)|\(item.episodeTitleOverride ?? "")"
++    }
++
++    private static let unwatched = Date(timeIntervalSince1970: 0)
++
++    static func make(
++        from entries: [CalendarEntry], today: CalendarDay, isWatched: (CalendarEntry) -> Bool
++    ) -> [ContinueWatchingItem] {
++        var seen = Set<String>()
++        return entries.compactMap { entry in
++            guard entry.kind == .series, entry.seasonNumber == 1, entry.episodeNumber == 1, !entry.isFromAniList,
++                  entry.date >= today.adding(days: -7), entry.date <= today.adding(days: 7),
++                  !isWatched(entry), seen.insert(entry.itemId).inserted else { return nil }
++            return ContinueWatchingItem(
++                meta: CalendarHomeToday.meta(for: entry), streamUrl: "", position: 1, duration: 3600,
++                // Nothing was watched before it, so the row sorts it by the day it is out.
++                lastWatchedAt: unwatched,
++                season: 1, episode: 1,
++                released: entry.airTime.map { ISO8601DateFormatter().string(from: $0) } ?? entry.date.iso,
++                episodeTitleOverride: entry.episodeName, episodeOverviewOverride: entry.overview,
++                episodeThumbnailOverride: entry.stillURL?.absoluteString, isUpNext: true, upNextSeedSeason: 1
++            )
++        }
++    }
++
++    /// Continue Watching with the premieres that aren't in it under another id or the same name.
++    static func merged(_ premieres: [ContinueWatchingItem], into items: [ContinueWatchingItem]) -> [ContinueWatchingItem] {
++        // Those added before are made again, so one that is watched or off goes away.
++        let own = items.filter { !($0.isUpNextEntry && $0.lastWatchedAt == unwatched && $0.season == 1 && $0.episode == 1) }
++        guard !premieres.isEmpty else { return own }
++        let ids = Set(own.flatMap { [$0.meta.id, $0.meta.imdbId ?? $0.meta.id] })
++        let names = Set(own.filter { $0.meta.isSeries }.map { name($0.meta.name) })
++        return own + premieres.filter { !ids.contains($0.meta.id) && !names.contains(name($0.meta.name)) }
++    }
++
++    private static func name(_ text: String) -> String {
++        text.lowercased().split { !$0.isLetter && !$0.isNumber }.joined(separator: " ")
++    }
++}
+diff --git a/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVSportsHubService.swift b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVSportsHubService.swift
+index 46bfa7e..a2aca5f 100644
+--- a/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVSportsHubService.swift
++++ b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVSportsHubService.swift
+@@ -3742,9 +3742,11 @@ actor IPTVSportsHubService {
+         var seen = Set(current.map(\.id))
+         let coming = leagues.flatMap { weekByLeague[$0]?.events ?? [] }
+             // An older answer can't tell what is on now.
+-            .filter {
+-                ($0.state == .upcoming ? $0.startDate > now : results && $0.state == .final && $0.startDate > start)
+-                    && seen.insert($0.id).inserted
++            .filter { (event: IPTVSportsEvent) -> Bool in
++                let isWanted: Bool = event.state == .upcoming
++                    ? event.startDate > now
++                    : results && event.state == .final && event.startDate > start
++                return isWanted && seen.insert(event.id).inserted
+             }
+         return (current + coming).sorted { $0.startDate < $1.startDate }
+     }
+diff --git a/tvosApp/NuvioTV/Sources/Core/MDBList/MdbListProgressService.swift b/tvosApp/NuvioTV/Sources/Core/MDBList/MdbListProgressService.swift
+index e272c2d..8e27496 100644
+--- a/tvosApp/NuvioTV/Sources/Core/MDBList/MdbListProgressService.swift
++++ b/tvosApp/NuvioTV/Sources/Core/MDBList/MdbListProgressService.swift
+@@ -6,7 +6,6 @@ import Foundation
+ /// writes. Nuvio Sync remains independent, just as it is for Trakt and Simkl.
+ @MainActor
+ enum MdbListProgressService {
+-    static let completionPercent = 80.0
+     private static let maxContinueWatchingItems = 20
+     private static let upNextMetadataConcurrency = 6
+     private static let upNextBatchSize = 12
+@@ -90,6 +89,7 @@ enum MdbListProgressService {
+             let response = try await service.authorizedRequest(
+                 path: "/scrobble/\(action.rawValue)",
+                 method: .post,
++                queryItems: TrackingChoices.mdbListQuery(in: store),
+                 body: try jsonData(body)
+             )
+             guard (200..<300).contains(response.statusCode),
+diff --git a/tvosApp/NuvioTV/Sources/Core/Player/MPVPlaybackController.swift b/tvosApp/NuvioTV/Sources/Core/Player/MPVPlaybackController.swift
+index e41096b..277ac5c 100644
+--- a/tvosApp/NuvioTV/Sources/Core/Player/MPVPlaybackController.swift
++++ b/tvosApp/NuvioTV/Sources/Core/Player/MPVPlaybackController.swift
+@@ -1271,6 +1271,7 @@ final class MPVPlayerViewController: UIViewController, PlaybackEngineControlling
+     private var isMPVSubtitleRendererHiddenForTranslation = false
+     private var playerControlsVisibleForSubtitles = false
+     private var subtitleStyleViewportHeight: CGFloat = 0
++    private var subtitleStyleIsForHDR = false
+ 
+     // MARK: - Seek Watchdog Diagnostics
+     private struct ActiveSeekWatchdog {
+@@ -2901,7 +2902,10 @@ final class MPVPlayerViewController: UIViewController, PlaybackEngineControlling
+     /// on every FILE_LOADED so the styling lands on each track that gets parsed.
+     func applySubtitleStyle() {
+         guard mpv != nil else { return }
+-        let style = SubtitleStyle.current
++        let gamma = (getString("video-params/gamma") ?? "").lowercased()
++        let isHDR = ["pq", "2084", "hlg", "b67"].contains(where: { gamma.contains($0) }) || getInt("current-tracks/video/dolby-vision-profile") > 0
++        subtitleStyleIsForHDR = isHDR
++        let style = SubtitleStyle.current.forVideo(isHDR: isHDR)
+         setStringProperty("sub-scale", String(format: "%.3f", style.subScale))
+         setStringProperty("sub-bold", style.bold ? "yes" : "no")
+         let stripsSDH = PlaybackChoices.current.stripsSDH ? "yes" : "no"
+@@ -3862,6 +3866,8 @@ final class MPVPlayerViewController: UIViewController, PlaybackEngineControlling
+         // BT.2020 describes gamut, not HDR transfer. Require PQ, HLG or DV
+         // evidence before requesting HDR output for wide-gamut SDR content.
+         let isHDR = isDolbyVision || isPQ || isHLG
++        // Known only once the first picture is there.
++        if isHDR != subtitleStyleIsForHDR { applySubtitleStyle() }
+         let frameRateMode = ProfileSettings.current.string(forKey: SettingsKey.frameRateMatching) ?? "Always"
+         let shouldMatchFrameRate = frameRateMode.caseInsensitiveCompare("Off") != .orderedSame
+         guard isHDR || shouldMatchFrameRate else {
+diff --git a/tvosApp/NuvioTV/Sources/Core/Simkl/SimklSyncService.swift b/tvosApp/NuvioTV/Sources/Core/Simkl/SimklSyncService.swift
+index 75ecd4b..c5b29e3 100644
+--- a/tvosApp/NuvioTV/Sources/Core/Simkl/SimklSyncService.swift
++++ b/tvosApp/NuvioTV/Sources/Core/Simkl/SimklSyncService.swift
+@@ -3985,7 +3985,8 @@ struct SimklProgressService {
+         )
+         do {
+             let path = "scrobble/\(action.rawValue)"
+-            var response = try await service.postReturningBody(path: path, body: body)
++            let query = TrackingChoices.simklQuery(isStop: action == .stop, progress: progress, in: store)
++            var response = try await service.postReturningBody(path: path, query: query, body: body)
+             // A collision with Simkl's 20-second per-user scrobble lock comes
+             // back as 400 `rate_limit`, not 429 — the documented handling is to
+             // wait a moment and retry once. Without this a play/pause in quick
+@@ -3995,7 +3996,7 @@ struct SimklProgressService {
+                 guard !Task.isCancelled, ProfileSettings.isActiveStore(store),
+                   (TraktSettingsStore.watchProgressSource(in: store) == .simkl
+                     || RemoteTrackingState.isScrobbleEnabled(for: .simkl, in: store, simklTokenStorage: tokenStorage, profileScope: profileScope)) else { return false }
+-                response = try await service.postReturningBody(path: path, body: body)
++                response = try await service.postReturningBody(path: path, query: query, body: body)
+             }
+             guard !Task.isCancelled, ProfileSettings.isActiveStore(store),
+                   (TraktSettingsStore.watchProgressSource(in: store) == .simkl
+@@ -4639,6 +4640,9 @@ private func placeholderMeta(item: SimklSyncItem, type: String) -> NuvioMeta? {
+ }
+ 
+ private func contentID(_ ids: SimklSyncIDs?) -> String? {
++    if let anime = TrackingChoices.animeContentID(
++        mal: ids?.mal, kitsu: ids?.kitsu, anidb: ids?.anidb, tvdb: ids?.tvdb, preference: TrackingChoices.animeID()
++    ) { return anime }
+     if let imdb = ids?.imdb?.trimmingCharacters(in: .whitespacesAndNewlines), !imdb.isEmpty {
+         return imdb
+     }
+diff --git a/tvosApp/NuvioTV/Sources/Core/Trakt/TraktAuthService.swift b/tvosApp/NuvioTV/Sources/Core/Trakt/TraktAuthService.swift
+index 66a13f6..7667823 100644
+--- a/tvosApp/NuvioTV/Sources/Core/Trakt/TraktAuthService.swift
++++ b/tvosApp/NuvioTV/Sources/Core/Trakt/TraktAuthService.swift
+@@ -1980,7 +1980,7 @@ struct TraktProgressService {
+         let profileId = ContinueWatchingStore.activeProfileId
+         let source = sourceOverride ?? TraktSettingsStore.watchProgressSource
+         print("[TraktProgressService] recordLocalPlayback: meta=\(meta.id) S\(season.map(String.init) ?? "nil")E\(episode.map(String.init) ?? "nil"), pos=\(position)/\(duration), source=\(source.rawValue), notify=\(notify)")
+-        let completionPercent = source == .mdblist ? MdbListProgressService.completionPercent : Self.completionPercent
++        let completionPercent = TrackingChoices.completionPercent(for: source)
+         // Going back to a title retires the removal the user made earlier, so a
+         // provider row they are actively watching again is never hidden.
+         ContinueWatchingDismissStore.clear(contentId: meta.id)
+diff --git a/tvosApp/NuvioTV/Sources/Models/CatalogModels.swift b/tvosApp/NuvioTV/Sources/Models/CatalogModels.swift
+index b909516..3527709 100644
+--- a/tvosApp/NuvioTV/Sources/Models/CatalogModels.swift
++++ b/tvosApp/NuvioTV/Sources/Models/CatalogModels.swift
+@@ -3068,7 +3068,8 @@ struct TrailerPlaybackSource {
+             item.preferredForwardBufferDuration = preferredForwardBufferDuration
+         }
+         item.preferredPeakBitRate = 0
+-        item.preferredMaximumResolution = .zero
++        item.preferredMaximumResolution = HomeDetailChoices.isOn(HomeDetailChoices.trailer4KKey)
++            ? .zero : CGSize(width: 1920, height: 1080)
+         return item
+     }
+ }
+diff --git a/tvosApp/NuvioTV/Sources/NuvioTVApp.swift b/tvosApp/NuvioTV/Sources/NuvioTVApp.swift
+index e235c57..81f4163 100644
+--- a/tvosApp/NuvioTV/Sources/NuvioTVApp.swift
++++ b/tvosApp/NuvioTV/Sources/NuvioTVApp.swift
+@@ -2559,8 +2559,8 @@ struct ContentView: View {
+             usesRemoteProgress: usesRemoteProgress,
+             in: store
+         )
+-        let completionFraction = usesRemoteProgress && selectedSource == .mdblist
+-            ? MdbListProgressService.completionPercent / 100
++        let completionFraction = usesRemoteProgress
++            ? TrackingChoices.completionPercent(for: selectedSource, in: store) / 100
+             : WatchProgressLedger.completionFraction
+         let report = callback.report(
+             listedDuration: session.duration,
+@@ -10311,6 +10311,7 @@ struct TVHomeView: View {
+         }
+         .modifier(CalendarTodayHomeFeed(
+             enabled: homeCalendarToday && collectionHome == nil,
++            isHome: collectionHome == nil,
+             homeReady: store.hasLoaded,
+             isActive: isActive && !isFullScreenOverlayPresented,
+             row: $calendarToday
+@@ -15912,7 +15913,10 @@ struct TVHomeView: View {
+                 showUnairedNextUp: showUnairedNextUp
+             )
+         }
+-        let rawItems = preparedPlex.merged
++        let premieres = LibraryPremieres.shared.items.filter {
++            isContinueWatchingItemVisible($0, hideUnreleased: hideUnreleased, showUnairedNextUp: showUnairedNextUp)
++        }
++        let rawItems = LibraryPremieres.merged(premieres, into: preparedPlex.merged)
+         let origins = computeContinueWatchingOrigins(
+             for: rawItems,
+             profileID: originProfileID,
+@@ -20915,6 +20919,7 @@ struct TVHeroView: View {
+     @AppStorage(SettingsKey.hideUnwatchedEpisodeDescriptions) private var hideUnwatchedEpisodeDescriptions = false
+     @AppStorage(SettingsKey.hideUnwatchedEpisodeTitles) private var hideUnwatchedEpisodeTitles = false
+     @AppStorage(SettingsKey.revealNextEpisodeSpoilers) private var revealNextEpisodeSpoilers = false
++    @AppStorage(HomeDetailChoices.autoScrollDescriptionKey) private var autoScrollsDescription = false
+ 
+     private var heroHeight: CGFloat {
+         homeLayout == "Compact" ? 390 : 500
+@@ -20986,6 +20991,10 @@ struct TVHeroView: View {
+                         .lineLimit(nameBelow == nil ? 4 : 3)
+                         .frame(maxWidth: 900, alignment: .leading)
+                         .padding(.top, 4)
++                } else if autoScrollsDescription {
++                    AutoScrollingDescription(text: description.wrappedEveryNWords(9), lineLimit: nameBelow == nil ? 4 : 3)
++                        .frame(maxWidth: 900, alignment: .leading)
++                        .padding(.top, 4)
+                 } else {
+                     Text(description.wrappedEveryNWords(9))
+                         .font(.appFont(size: 24, weight: .regular))
+diff --git a/tvosApp/NuvioTV/Sources/UI/Components/HomeDetailViews.swift b/tvosApp/NuvioTV/Sources/UI/Components/HomeDetailViews.swift
+new file mode 100644
+index 0000000..8d66c33
+--- /dev/null
++++ b/tvosApp/NuvioTV/Sources/UI/Components/HomeDetailViews.swift
+@@ -0,0 +1,161 @@
++import AVFoundation
++import SwiftUI
++
++/// A bookmark on the cards of titles that are in the library ("Show In Library Badge").
++struct InLibraryBadge: View {
++    let meta: NuvioMeta
++
++    @AppStorage(HomeDetailChoices.libraryBadgeKey) private var isShown = true
++    @State private var isInLibrary = false
++
++    var body: some View {
++        let generation = LibraryBadgeSignals.shared.generation
++        ZStack {
++            Color.clear.frame(width: 0, height: 0)
++            if isShown, isInLibrary {
++                Image(systemName: "bookmark.fill")
++                    .font(.system(size: 18, weight: .bold))
++                    .foregroundStyle(.white)
++                    .frame(width: 38, height: 38)
++                    .background(Color.black.opacity(0.62), in: Circle())
++                    .padding(10)
++                    .accessibilityLabel("In Library")
++            }
++        }
++        .accessibilityHidden(!isInLibrary)
++        .task(id: "\(meta.id)|\(isShown)|\(generation)") {
++            isInLibrary = isShown && SelectedLibraryService.isInLibrary(meta: meta)
++        }
++    }
++}
++
++/// One set of observers for every badge.
++@MainActor
++@Observable
++final class LibraryBadgeSignals {
++    static let shared = LibraryBadgeSignals()
++
++    private(set) var generation = 0
++    @ObservationIgnored private var observers: [NSObjectProtocol] = []
++
++    private init() {
++        for name in [
++            LibraryStore.changedNotification, TraktSettingsStore.libraryChangedNotification,
++            TraktAuthStore.changedNotification, SimklAuthStore.changedNotification,
++            MdbListAuthStore.changedNotification, WeTrakrAuthStore.changedNotification
++        ] {
++            observers.append(NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
++                MainActor.assumeIsolated { self?.generation &+= 1 }
++            })
++        }
++    }
++}
++
++/// A description cut off after some lines that slowly scrolls to its end and back.
++struct AutoScrollingDescription: View {
++    let text: String
++    let lineLimit: Int
++
++    @State private var shownHeight: CGFloat = 0
++    @State private var fullHeight: CGFloat = 0
++    @State private var offset: CGFloat = 0
++    @Environment(\.accessibilityReduceMotion) private var reduceMotion
++
++    private struct Run: Equatable {
++        let text: String
++        let distance: CGFloat
++    }
++
++    private var distance: CGFloat { reduceMotion ? 0 : max(0, (fullHeight - shownHeight).rounded(.up)) }
++
++    private var label: some View {
++        Text(text)
++            .font(.appFont(size: 24, weight: .regular))
++            .foregroundColor(.white)
++            .lineSpacing(3)
++    }
++
++    var body: some View {
++        label
++            .lineLimit(lineLimit)
++            .opacity(distance > 0 ? 0 : 1)
++            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { shownHeight = $0 }
++            .overlay(alignment: .topLeading) {
++                label
++                    .fixedSize(horizontal: false, vertical: true)
++                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { fullHeight = $0 }
++                    .offset(y: -offset)
++                    .opacity(distance > 0 ? 1 : 0)
++                    .accessibilityHidden(true)
++            }
++            .clipped()
++            .task(id: Run(text: text, distance: distance)) {
++                offset = 0
++                let distance = distance
++                guard distance > 0 else { return }
++                let seconds = max(2, Double(distance) / 16)
++                while !Task.isCancelled {
++                    try? await Task.sleep(for: .seconds(4))
++                    guard !Task.isCancelled else { return }
++                    withAnimation(.linear(duration: seconds)) { offset = distance }
++                    try? await Task.sleep(for: .seconds(seconds + 4))
++                    guard !Task.isCancelled else { return }
++                    withAnimation(.easeInOut(duration: 0.8)) { offset = 0 }
++                }
++            }
++    }
++}
++
++/// "Trailer Subtitles" on the trailer that plays behind a title's page: YouTube's captions in the
++/// first preferred subtitle language there is one for.
++struct BackgroundTrailerCaptions: View {
++    let player: AVPlayer
++    let captions: [NuvioSubtitle]
++
++    @AppStorage(HomeDetailChoices.trailerSubtitlesKey) private var isOn = false
++    @State private var cues: [TrailerCaptionCue] = []
++
++    private var track: NuvioSubtitle? { isOn ? Self.preferred(captions) : nil }
++
++    static func preferred(
++        _ captions: [NuvioSubtitle], languages: [String] = SubtitleLanguagePreferences.orderedFromDefaults()
++    ) -> NuvioSubtitle? {
++        for language in languages {
++            let fitting = captions.filter { SubtitleLanguagePreferences.matches($0.language, target: language) }
++            // Written captions before the ones made by speech recognition, which have a label.
++            if let caption = fitting.first(where: { $0.label == nil }) ?? fitting.first { return caption }
++        }
++        return nil
++    }
++
++    var body: some View {
++        ZStack {
++            Color.clear.frame(width: 0, height: 0)
++            if !cues.isEmpty {
++                TimelineView(.periodic(from: .now, by: 0.25)) { _ in
++                    if let text = TrailerCaptions.text(at: player.currentTime().seconds, in: cues) {
++                        Text(text)
++                            .font(.system(size: 30, weight: .semibold))
++                            .foregroundStyle(.white)
++                            .multilineTextAlignment(.center)
++                            .lineLimit(3)
++                            .padding(.horizontal, 18)
++                            .padding(.vertical, 8)
++                            .background(Color.black.opacity(0.5), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
++                    }
++                }
++            }
++        }
++        .frame(maxWidth: 820, alignment: .trailing)
++        .padding(.top, 90)
++        .padding(.trailing, 80)
++        .allowsHitTesting(false)
++        .accessibilityHidden(true)
++        .task(id: track?.url) {
++            cues = []
++            guard let url = track.flatMap({ URL(string: $0.url) }) else { return }
++            let loaded = await TrailerCaptions.load(from: url)
++            if !Task.isCancelled { cues = loaded }
++        }
++    }
++}
+diff --git a/tvosApp/NuvioTV/Sources/UI/Components/PosterCard.swift b/tvosApp/NuvioTV/Sources/UI/Components/PosterCard.swift
+index 64b11a4..c460b93 100644
+--- a/tvosApp/NuvioTV/Sources/UI/Components/PosterCard.swift
++++ b/tvosApp/NuvioTV/Sources/UI/Components/PosterCard.swift
+@@ -580,6 +580,8 @@ struct PosterCard: View {
+                             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+                     }
+                     if showsWatchedBadge {
++                        InLibraryBadge(meta: meta)
++                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                         WatchedCheckmarkBadge(meta: meta)
+                             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+                     }
+diff --git a/tvosApp/NuvioTV/Sources/UI/Details/DetailsScreen.swift b/tvosApp/NuvioTV/Sources/UI/Details/DetailsScreen.swift
+index a0b3987..1ffe254 100644
+--- a/tvosApp/NuvioTV/Sources/UI/Details/DetailsScreen.swift
++++ b/tvosApp/NuvioTV/Sources/UI/Details/DetailsScreen.swift
+@@ -5726,6 +5726,7 @@ struct TvDetailsContent: View {
+ 
+     private func updateTrailerParkingForScroll() {
+         let shouldPark = isScrolledDown
++            && HomeDetailChoices.isOn(HomeDetailChoices.trailerPauseOnScrollKey)
+             && isTrailerPlaying
+             && !isFullscreenTrailerPresented
+         guard shouldPark != isTrailerParkedForScroll else { return }
+@@ -5845,6 +5846,12 @@ struct TvDetailsContent: View {
+             },
+             onTrailerReadyForDisplay: handleTrailerReady
+         )
++        .overlay(alignment: .topTrailing) {
++            if isTrailerPlaying, isTrailerRenderReady, !isFullscreenTrailerPresented, !isTrailerParkedForScroll,
++               !isScrolledDown, let trailerPlayer {
++                BackgroundTrailerCaptions(player: trailerPlayer, captions: trailerCaptions)
++            }
++        }
+     }
+ 
+     private func handleTrailerReady() {
+@@ -11344,6 +11351,11 @@ struct AVPlayerFullscreenOverlay: View {
+             guard !Task.isCancelled, player.currentItem === item else { return }
+             self.audibleGroup = audible
+             self.legibleGroup = legible
++            if !isLive, selectedSubtitleId == nil, HomeDetailChoices.isOn(HomeDetailChoices.trailerSubtitlesKey, default: false),
++               let caption = BackgroundTrailerCaptions.preferred(captions) {
++                selectedSubtitleId = Self.captionOptionID(caption.url)
++                loadCaption(caption.url)
++            }
+             if isLive, showControls,
+                let currentControl = focusedControl,
+                !transportFocusOrder.contains(currentControl) {
+diff --git a/tvosApp/NuvioTV/Sources/UI/Player/PlayerView+Layers.swift b/tvosApp/NuvioTV/Sources/UI/Player/PlayerView+Layers.swift
+index f0b328d..f1931f7 100644
+--- a/tvosApp/NuvioTV/Sources/UI/Player/PlayerView+Layers.swift
++++ b/tvosApp/NuvioTV/Sources/UI/Player/PlayerView+Layers.swift
+@@ -225,7 +225,7 @@ extension PlayerView {
+                     subtitleDelaySeconds: Double(viewModel.subtitleDelayMs) / 1000.0,
+                     videoNaturalSize: viewModel.videoNaturalSize,
+                     aspectMode: viewModel.aspectMode,
+-                    style: viewModel.subtitleStyle,
++                    style: viewModel.subtitleStyle.forVideo(isHDR: viewModel.isHDRVideo),
+                     secondaryPosition: viewModel.secondarySubtitlePosition,
+                     controlsVisible: arePlaybackControlsVisible
+                 )
+diff --git a/tvosApp/NuvioTV/Sources/UI/Settings/HomeDetailRows.swift b/tvosApp/NuvioTV/Sources/UI/Settings/HomeDetailRows.swift
+new file mode 100644
+index 0000000..82cd8ee
+--- /dev/null
++++ b/tvosApp/NuvioTV/Sources/UI/Settings/HomeDetailRows.swift
+@@ -0,0 +1,230 @@
++import SwiftUI
++
++/// One switch of `HomeDetailChoices`.
++struct HomeDetailToggleRow: View {
++    let title: String
++    let subtitle: String
++    let accentColor: Color
++    @AppStorage private var isOn: Bool
++
++    init(_ title: String, _ subtitle: String, key: String, default value: Bool = true, accentColor: Color) {
++        self.title = title
++        self.subtitle = subtitle
++        self.accentColor = accentColor
++        _isOn = AppStorage(wrappedValue: value, key)
++    }
++
++    var body: some View {
++        SettingsToggleRow(title: title, subtitle: subtitle, isOn: $isOn, accentColor: accentColor)
++    }
++}
++
++/// Settings → Focus Preview → Trailer.
++struct TrailerChoiceRows: View {
++    let accentColor: Color
++
++    var body: some View {
++        Group {
++            HomeDetailToggleRow(
++                "Pause Trailer When Scrolling", "Pause it when you scroll down on a title's page, and go on when you are back at the top",
++                key: HomeDetailChoices.trailerPauseOnScrollKey, accentColor: accentColor
++            )
++            HomeDetailToggleRow(
++                "4K Trailers", "Play trailers above 1080p when there are any. Uses more data.",
++                key: HomeDetailChoices.trailer4KKey, accentColor: accentColor
++            )
++            HomeDetailToggleRow(
++                "Trailer Subtitles", "Show a trailer's captions in your preferred subtitle language, if it has them",
++                key: HomeDetailChoices.trailerSubtitlesKey, default: false, accentColor: accentColor
++            )
++        }
++        .settingsLeaf(.hover, section: "TRAILER")
++    }
++}
++
++/// Settings → Tracking: Simkl and MDBList.
++struct TrackingChoiceRows: View {
++    let accentColor: Color
++    let hasSimkl: Bool
++    let hasMDBList: Bool
++
++    @AppStorage(TrackingChoices.simklPercentKey) private var simklPercent = TrackingChoices.defaultPercent
++    @AppStorage(TrackingChoices.mdbListPercentKey) private var mdbListPercent = TrackingChoices.defaultPercent
++    @AppStorage(TrackingChoices.rewatchKey) private var logsRewatches = false
++    @AppStorage(TrackingChoices.animeIDKey) private var animeID = TrackingChoices.AnimeID.imdb.rawValue
++
++    var body: some View {
++        if hasSimkl {
++            Group {
++                percentRow("Simkl Watched Threshold", $simklPercent)
++                SettingsToggleRow(
++                    title: "Track Rewatches", subtitle: "Log a title you watch again as a rewatch on Simkl. Needs Simkl PRO or VIP.",
++                    isOn: $logsRewatches, accentColor: accentColor
++                )
++                SettingsChoiceRow(
++                    title: "Anime ID Preference",
++                    subtitle: "How anime from Simkl is identified. MyAnimeList and Kitsu give each season its own entry.",
++                    selection: $animeID, options: TrackingChoices.AnimeID.allCases.map(\.rawValue),
++                    optionLabels: Dictionary(uniqueKeysWithValues: TrackingChoices.AnimeID.allCases.map { ($0.rawValue, $0.rawValue) }),
++                    accentColor: accentColor
++                )
++            }
++            .settingsLeaf(.trk, section: "Simkl features")
++            .onChange(of: animeID) { _, _ in
++                NotificationCenter.default.post(name: TraktSettingsStore.libraryChangedNotification, object: nil)
++                NotificationCenter.default.post(name: TraktSettingsStore.continueWatchingChangedNotification, object: nil)
++            }
++        }
++        if hasMDBList {
++            percentRow("MDBList Watched Threshold", $mdbListPercent)
++                .settingsLeaf(.trk, section: "MDBList features")
++        }
++    }
++
++    private func percentRow(_ title: String, _ value: Binding<Int>) -> some View {
++        PlaybackNumberRow(
++            title: title, subtitle: "How much has to be played before a title counts as watched. The start of the credits comes first when it is known.",
++            value: Binding(get: { Double(value.wrappedValue) }, set: { value.wrappedValue = Int($0) }),
++            options: TrackingChoices.percents.map(Double.init), label: { "\(Int($0))%" }, accentColor: accentColor
++        )
++    }
++}
++
++/// Settings → Subtitle Style: HDR and Dolby Vision video.
++struct HDRSubtitleRows: View {
++    let accentColor: Color
++    let onChange: () -> Void
++
++    @AppStorage(HDRSubtitles.enabledKey) private var isOn = false
++    @AppStorage(HDRSubtitles.colorKey) private var color = HDRSubtitles.defaultColor
++    @AppStorage(HDRSubtitles.brightnessKey) private var brightness = HDRSubtitles.defaultBrightness
++
++    var body: some View {
++        SettingsGroup(title: "HDR and Dolby Vision", subtitle: "Subtitles that don't outshine the picture") {
++            SettingsToggleRow(
++                title: "Separate HDR Style", subtitle: "Another text color and a dimmer brightness on HDR and Dolby Vision video",
++                isOn: $isOn, accentColor: accentColor
++            )
++            SubtitleColorRow(title: "HDR Text Color", subtitle: "Color of the text on HDR video", selection: $color, accentColor: accentColor)
++                .opacity(isOn ? 1 : 0.46)
++                .disabled(!isOn)
++            SettingsStepperRow(
++                title: "HDR Brightness", subtitle: "Brightness of text, outline and background on HDR video",
++                value: $brightness, range: 0...100, step: 5, suffix: "%", accentColor: accentColor
++            )
++            .opacity(isOn ? 1 : 0.46)
++            .disabled(!isOn)
++        }
++        .onChange(of: "\(isOn)|\(color)|\(brightness)") { _, _ in onChange() }
++    }
++}
++
++/// Settings → Advanced → Diagnostics: download speed and response time of this Apple TV's connection.
++struct NetworkSpeedRow: View {
++    let accentColor: Color
++
++    @State private var test: Task<Void, Never>?
++    @State private var value = "Run"
++
++    var body: some View {
++        SettingsActionRow(
++            title: "Network Speed Test", subtitle: "Measure download speed and response time. Loads up to 100 MB from Cloudflare.",
++            value: value, accentColor: accentColor
++        ) {
++            guard test == nil else { return }
++            value = "Testing..."
++            test = Task { @MainActor in
++                let result = await NetworkSpeedTest.run()
++                test = nil
++                value = result.map { "\($0.megabits.formatted(.number.precision(.fractionLength(0)))) Mbit/s, \($0.milliseconds) ms" }
++                    ?? "No answer"
++            }
++        }
++        .onDisappear {
++            test?.cancel()
++            test = nil
++            value = "Run"
++        }
++    }
++}
++
++enum NetworkSpeedTest {
++    struct Result: Equatable, Sendable {
++        let megabits: Double
++        let milliseconds: Int
++    }
++
++    static func megabits(bytes: Int, seconds: Double) -> Double {
++        seconds > 0 ? Double(bytes) * 8 / seconds / 1_000_000 : 0
++    }
++
++    /// Four downloads side by side, for ten seconds at most.
++    static func run() async -> Result? {
++        let configuration = URLSessionConfiguration.ephemeral
++        configuration.timeoutIntervalForRequest = 10
++        let session = URLSession(configuration: configuration)
++        defer { session.invalidateAndCancel() }
++        guard let empty = URL(string: "https://speed.cloudflare.com/__down?bytes=0"),
++              let file = URL(string: "https://speed.cloudflare.com/__down?bytes=25000000") else { return nil }
++        // The first request opens the connection, so it doesn't count.
++        var best: Double?
++        for index in 0..<4 {
++            let start = Date()
++            guard let (_, response) = try? await session.data(from: empty),
++                  (response as? HTTPURLResponse)?.statusCode == 200 else { continue }
++            if index > 0 { best = min(best ?? .infinity, Date().timeIntervalSince(start)) }
++        }
++        guard let best, !Task.isCancelled else { return nil }
++        let start = Date()
++        let end = start.addingTimeInterval(10)
++        let bytes = await withTaskGroup(of: Int.self) { group in
++            for _ in 0..<4 { group.addTask { await load(file, session: session, until: end) } }
++            return await group.reduce(0, +)
++        }
++        guard bytes > 0, !Task.isCancelled else { return nil }
++        return Result(megabits: megabits(bytes: bytes, seconds: Date().timeIntervalSince(start)), milliseconds: Int((best * 1000).rounded()))
++    }
++
++    private static func load(_ url: URL, session: URLSession, until end: Date) async -> Int {
++        let counter = Counter()
++        let task = session.dataTask(with: url)
++        task.delegate = counter
++        return await withTaskCancellationHandler {
++            await withCheckedContinuation { continuation in
++                counter.start(continuation)
++                task.resume()
++                DispatchQueue.global().asyncAfter(deadline: .now() + max(0.1, end.timeIntervalSinceNow)) { task.cancel() }
++            }
++        } onCancel: {
++            task.cancel()
++        }
++    }
++
++    /// Counts what arrives and drops it.
++    private final class Counter: NSObject, URLSessionDataDelegate, @unchecked Sendable {
++        private let lock = NSLock()
++        private var bytes = 0
++        private var continuation: CheckedContinuation<Int, Never>?
++
++        func start(_ continuation: CheckedContinuation<Int, Never>) {
++            lock.lock()
++            self.continuation = continuation
++            lock.unlock()
++        }
++
++        func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive data: Data) {
++            lock.lock()
++            bytes += data.count
++            lock.unlock()
++        }
++
++        func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
++            lock.lock()
++            let waiting = continuation
++            continuation = nil
++            let total = bytes
++            lock.unlock()
++            waiting?.resume(returning: total)
++        }
++    }
++}
+diff --git a/tvosApp/NuvioTV/Sources/UI/Settings/PlaybackChoiceRows.swift b/tvosApp/NuvioTV/Sources/UI/Settings/PlaybackChoiceRows.swift
+index 10bf4c5..787d203 100644
+--- a/tvosApp/NuvioTV/Sources/UI/Settings/PlaybackChoiceRows.swift
++++ b/tvosApp/NuvioTV/Sources/UI/Settings/PlaybackChoiceRows.swift
+@@ -160,7 +160,7 @@ struct SubtitleChoiceRows: View {
+ }
+ 
+ /// One of several numbers.
+-private struct PlaybackNumberRow: View {
++struct PlaybackNumberRow: View {
+     let title: String
+     let subtitle: String
+     @Binding var value: Double
+diff --git a/tvosApp/NuvioTV/Sources/UI/Settings/SettingsView.swift b/tvosApp/NuvioTV/Sources/UI/Settings/SettingsView.swift
+index d685d07..7b5fc2b 100644
+--- a/tvosApp/NuvioTV/Sources/UI/Settings/SettingsView.swift
++++ b/tvosApp/NuvioTV/Sources/UI/Settings/SettingsView.swift
+@@ -993,7 +993,7 @@ enum SettingsKey {
+         streamAddonManifestStates
+     ])
+ 
+-    static let all: [String] = ownKeys + LiveTVOptions.syncedKeys + SportsOptions.syncedKeys + OnDemandSettings.syncedKeys + SearchOptions.syncedKeys + CalendarChoices.syncedKeys + PlaybackChoices.syncedKeys
++    static let all: [String] = ownKeys + LiveTVOptions.syncedKeys + SportsOptions.syncedKeys + OnDemandSettings.syncedKeys + SearchOptions.syncedKeys + CalendarChoices.syncedKeys + PlaybackChoices.syncedKeys + HomeDetailChoices.syncedKeys
+ 
+     private static let ownKeys = [
+         profileName, profilePinEnabled, profileAutoSelectLast, profileRequireSelectionAfterBackground,
+@@ -8705,6 +8705,18 @@ private struct LayoutDiscoverySettingsView: View {
+                 )
+                 .settingsLeaf(.home, section: "HOME LAYOUT")
+ 
++                HomeDetailToggleRow(
++                    "Auto-scroll Descriptions", "Slowly scroll long descriptions on Home instead of cutting them off",
++                    key: HomeDetailChoices.autoScrollDescriptionKey, default: false, accentColor: accentColor
++                )
++                .settingsLeaf(.home, section: "HOME LAYOUT")
++
++                HomeDetailToggleRow(
++                    "Show In Library Badge", "Mark posters of titles in your library with a bookmark",
++                    key: HomeDetailChoices.libraryBadgeKey, accentColor: accentColor
++                )
++                .settingsLeaf(.poster, section: "POSTER CARD STYLE")
++
+                 SettingsToggleRow(
+                     title: L10n.string("layout_landscape_posters", fallback: "Landscape Posters"),
+                     subtitle: L10n.string(
+@@ -8889,6 +8901,14 @@ private struct LayoutDiscoverySettingsView: View {
+                 .disabled(!continueWatchingVisible)
+                 .settingsLeaf(.cw, section: "NEXT UP BEHAVIOR")
+ 
++                HomeDetailToggleRow(
++                    "Show Premieres in Continue Watching", "Show the first episode of new series from your library",
++                    key: HomeDetailChoices.premieresKey, accentColor: accentColor
++                )
++                .opacity(continueWatchingVisible ? 1 : 0.46)
++                .disabled(!continueWatchingVisible)
++                .settingsLeaf(.cw, section: "NEXT UP BEHAVIOR")
++
+                 SettingsOptionRow(
+                     title: L10n.string("tvos_layout_episode_ratings", fallback: "Episode Ratings"),
+                     subtitle: L10n.string(
+@@ -10414,6 +10434,12 @@ private struct IntegrationSettingsView: View {
+                     .settingsLeaf(.trk, section: "WeTrakr features")
+                 }
+ 
++                TrackingChoiceRows(
++                    accentColor: accentColor,
++                    hasSimkl: RemoteTrackingState.isProgressSourceAuthenticated(.simkl, in: profileStore),
++                    hasMDBList: RemoteTrackingState.isProgressSourceAuthenticated(.mdblist, in: profileStore)
++                )
++
+                 SettingsChoiceRow(
+                     title: L10n.string("trakt_library_source_dialog_title", fallback: "Library Source"),
+                     subtitle: L10n.string("tvos_settings_trakt_library_source_subtitle", fallback: "Choose which library to use for saving and viewing your collection"),
+@@ -18090,6 +18116,8 @@ private struct PlaybackSettingsView: View {
+                 .opacity(TrailerSourceMode.fromStored(trailerSource) == .trailerioOnly ? 0.46 : 1)
+                 .disabled(TrailerSourceMode.fromStored(trailerSource) == .trailerioOnly)
+                 .settingsLeaf(.hover, section: "TRAILER")
++
++                TrailerChoiceRows(accentColor: accentColor)
+             }
+             .settingsPlaces([SettingsPlace(.hover, "TRAILER"), SettingsPlace(.detail, "APPEARANCE")])
+             }
+@@ -20204,6 +20232,8 @@ struct SubtitleStyleEditor: View {
+                 .disabled(!backgroundEnabled)
+             }
+ 
++            HDRSubtitleRows(accentColor: accentColor) { onChange?() }
++
+             SettingsGroup(title: L10n.string("subtitle_style_reset", fallback: "Reset"), subtitle: L10n.string("tvos_settings_restore_the_default_subtitle_appearance", fallback: "Restore the default subtitle appearance")) {
+                 SettingsActionRow(
+                     title: L10n.string("subtitle_reset_defaults", fallback: "Reset Defaults"),
+@@ -20256,6 +20286,9 @@ struct SubtitleStyleEditor: View {
+         backgroundEnabled = SubtitleStyleDefaults.backgroundEnabled
+         backgroundColor = SubtitleStyleDefaults.backgroundColor
+         backgroundOpacity = SubtitleStyleDefaults.backgroundOpacity
++        for key in [HDRSubtitles.enabledKey, HDRSubtitles.colorKey, HDRSubtitles.brightnessKey] {
++            ProfileSettings.current.removeObject(forKey: key)
++        }
+     }
+ }
+ 
+@@ -20387,7 +20420,7 @@ private struct SubtitlePreviewCard: View {
+     }
+ }
+ 
+-private struct SubtitleColorRow: View {
++struct SubtitleColorRow: View {
+     let title: String
+     let subtitle: String
+     @Binding var selection: String
+@@ -20770,6 +20803,9 @@ private struct AdvancedSettingsView: View {
+                 )
+                 .settingsLeaf(.adv, section: "DIAGNOSTICS")
+ 
++                NetworkSpeedRow(accentColor: accentColor)
++                    .settingsLeaf(.adv, section: "DIAGNOSTICS")
++
+                 #if os(tvOS)
+                 SettingsToggleRow(
+                     title: L10n.string("tvos_settings_persistent_playback_history", fallback: "Persistent Playback History"),
+@@ -31848,7 +31884,7 @@ struct SettingsChoiceRow: View {
+     }
+ }
+ 
+-private struct SettingsStepperRow: View {
++struct SettingsStepperRow: View {
+     let title: String
+     let subtitle: String
+     @Binding var value: Int
+diff --git a/tvosApp/NuvioTV/Sources/ViewModels/PlayerViewModel.swift b/tvosApp/NuvioTV/Sources/ViewModels/PlayerViewModel.swift
+index d6d24d2..f7e1663 100644
+--- a/tvosApp/NuvioTV/Sources/ViewModels/PlayerViewModel.swift
++++ b/tvosApp/NuvioTV/Sources/ViewModels/PlayerViewModel.swift
+@@ -446,6 +446,8 @@ class PlayerViewModel: ObservableObject {
+     /// Current mpv `sub-delay`, in milliseconds. Per-session, not persisted.
+     @Published var subtitleDelayMs: Int = 0
+     @Published private(set) var subtitleStyle = SubtitleStyle.current
++    /// The subtitles are drawn over HDR or Dolby Vision video (see `HDRSubtitles`).
++    @Published private(set) var isHDRVideo = false
+     /// Session-only override used when AI Subtitle auto-select is disabled.
+     @Published private(set) var isAISubtitleTranslationManuallyEnabled = false
+     /// Current audio delay in milliseconds. Persisted per output device when `isAudioDelayPerDeviceEnabled`
+@@ -1198,6 +1200,8 @@ class PlayerViewModel: ObservableObject {
+         }
+         aetherController?.onDynamicRangeStateChanged = { [weak self] in
+             guard let self else { return }
++            let isHDR = self.aetherController.map { $0.engine.dynamicRangeState.videoFormat != .sdr } ?? false
++            if self.isHDRVideo != isHDR { self.isHDRVideo = isHDR }
+             if self.isPlaybackDebugEnabled {
+                 self.updatePlaybackDebugHUD(from: self.engine, force: true)
+             }
+@@ -11495,9 +11499,7 @@ class PlayerViewModel: ObservableObject {
+             print("[ContinueWatching][Player] shouldMarkAsWatched=true due to ending skip interval at \(ending.startTime)s")
+             return true
+         }
+-        let completionThreshold = TraktSettingsStore.watchProgressSource == .mdblist
+-            ? MdbListProgressService.completionPercent / 100
+-            : WatchProgressLedger.completionFraction
++        let completionThreshold = TrackingChoices.completionPercent(for: TraktSettingsStore.watchProgressSource) / 100
+         let isOverThreshold = playbackTime.current / playbackTime.duration >= completionThreshold
+         if isOverThreshold {
+             print("[ContinueWatching][Player] shouldMarkAsWatched=true: progress (\(String(format: "%.1f", (playbackTime.current / playbackTime.duration) * 100))%) >= threshold (\(String(format: "%.1f", completionThreshold * 100))%)")
+diff --git a/tvosApp/NuvioTVTests/HomeDetailChoicesTests.swift b/tvosApp/NuvioTVTests/HomeDetailChoicesTests.swift
+new file mode 100644
+index 0000000..1102343
+--- /dev/null
++++ b/tvosApp/NuvioTVTests/HomeDetailChoicesTests.swift
+@@ -0,0 +1,109 @@
++import XCTest
++@testable import NuvioTV
++
++final class HomeDetailChoicesTests: XCTestCase {
++    private func store(_ name: String = #function) throws -> UserDefaults {
++        let store = try XCTUnwrap(UserDefaults(suiteName: name))
++        store.removePersistentDomain(forName: name)
++        return store
++    }
++
++    func testWatchedThresholds() throws {
++        let store = try store()
++        XCTAssertEqual(TrackingChoices.completionPercent(for: .simkl, in: store), 80)
++        XCTAssertEqual(TrackingChoices.completionPercent(for: .mdblist, in: store), 80)
++        XCTAssertEqual(TrackingChoices.completionPercent(for: .nuvioSync, in: store), 90, accuracy: 0.001)
++        store.set(93, forKey: TrackingChoices.simklPercentKey)
++        store.set(20, forKey: TrackingChoices.mdbListPercentKey)
++        XCTAssertEqual(TrackingChoices.completionPercent(for: .simkl, in: store), 93)
++        XCTAssertEqual(TrackingChoices.completionPercent(for: .mdblist, in: store), 80)
++    }
++
++    func testRewatchesAreOnlyLoggedAtTheEnd() throws {
++        let store = try store()
++        func names(_ isStop: Bool, _ progress: Double) -> [String] {
++            TrackingChoices.simklQuery(isStop: isStop, progress: progress, in: store).map { "\($0.name)=\($0.value ?? "")" }
++        }
++        XCTAssertEqual(names(true, 99), ["min_progress=80"])
++        store.set(true, forKey: TrackingChoices.rewatchKey)
++        XCTAssertEqual(names(true, 99), ["min_progress=80", "allow_rewatch=yes"])
++        XCTAssertEqual(names(true, 50), ["min_progress=80"])
++        XCTAssertEqual(names(false, 99), ["min_progress=80"])
++    }
++
++    func testAnimeID() {
++        func id(_ preference: TrackingChoices.AnimeID, mal: Int? = 1, kitsu: Int? = 2, tvdb: Int? = 3) -> String? {
++            TrackingChoices.animeContentID(mal: mal, kitsu: kitsu, anidb: nil, tvdb: tvdb, preference: preference)
++        }
++        XCTAssertNil(id(.imdb))
++        XCTAssertEqual(id(.mal), "mal:1")
++        XCTAssertEqual(id(.mal, mal: nil), "kitsu:2")
++        XCTAssertEqual(id(.kitsu), "kitsu:2")
++        XCTAssertEqual(id(.tvdb), "tvdb:3")
++        XCTAssertNil(id(.tvdb, mal: nil, kitsu: nil), "Not an anime")
++    }
++
++    func testHDRSubtitlesAreDimmerOnlyOnHDR() throws {
++        let store = try store()
++        let style = SubtitleStyle.current
++        XCTAssertEqual(style.forVideo(isHDR: true, in: store), style)
++        store.set(true, forKey: HDRSubtitles.enabledKey)
++        store.set("#FFFF00", forKey: HDRSubtitles.colorKey)
++        store.set(100, forKey: HDRSubtitles.brightnessKey)
++        XCTAssertEqual(style.forVideo(isHDR: false, in: store), style)
++        XCTAssertEqual(style.forVideo(isHDR: true, in: store).textColorHex, "#FFFF00")
++        XCTAssertEqual(HDRSubtitles.factor(0), 0.3, accuracy: 0.001)
++        XCTAssertEqual(HDRSubtitles.dimmed("#FFFFFF", by: 0.5), "#7F7F7F")
++    }
++
++    private let today = CalendarDay(iso: "2026-12-31")!
++
++    private func entry(_ id: String, _ date: String, season: Int = 1, episode: Int = 1, title: String = "Show") -> CalendarEntry {
++        CalendarEntry(
++            itemId: id, itemType: "series", kind: .series, tmdbId: 5, title: title, date: CalendarDay(iso: date)!,
++            releaseKind: .seriesPremiere, seasonNumber: season, episodeNumber: episode
++        )
++    }
++
++    func testPremieresFromAWeekBeforeUntilAWeekAfter() {
++        let items = LibraryPremieres.make(
++            from: [
++                entry("tt1", "2026-12-20"), entry("tt2", "2026-12-25"), entry("tt3", "2027-01-05"), entry("tt4", "2027-01-20"),
++                entry("tt5", "2026-12-30", season: 2), entry("tt6", "2026-12-30", episode: 2), entry("tt7", "2026-12-30")
++            ],
++            today: today, isWatched: { $0.itemId == "tt7" }
++        )
++        XCTAssertEqual(items.map(\.meta.id), ["tt2", "tt3"])
++        XCTAssertTrue(items.allSatisfy(\.isUpNextEntry))
++    }
++
++    func testPremieresAreAddedOnceAndGoAwayAgain() {
++        let premieres = LibraryPremieres.make(
++            from: [entry("tt2", "2026-12-25", title: "New One"), entry("tt3", "2026-12-26", title: "The Other!")],
++            today: today, isWatched: { _ in false }
++        )
++        let started = ContinueWatchingItem(
++            meta: NuvioMeta(id: "tmdb:9", name: "the other", type: "series"), streamUrl: "", position: 100, duration: 1000,
++            lastWatchedAt: Date(), season: 1, episode: 1
++        )
++        let merged = LibraryPremieres.merged(premieres, into: [started])
++        XCTAssertEqual(merged.map(\.meta.id), ["tmdb:9", "tt2"])
++        XCTAssertEqual(LibraryPremieres.merged(premieres, into: merged).map(\.meta.id), ["tmdb:9", "tt2"])
++        XCTAssertEqual(LibraryPremieres.merged([], into: merged).map(\.meta.id), ["tmdb:9"])
++    }
++
++    func testTrailerCaptionLanguage() {
++        let captions = [
++            NuvioSubtitle(url: "a", language: "en", label: "Auto-generated"), NuvioSubtitle(url: "b", language: "en", label: nil),
++            NuvioSubtitle(url: "c", language: "de", label: nil)
++        ]
++        XCTAssertEqual(BackgroundTrailerCaptions.preferred(captions, languages: ["English"])?.url, "b")
++        XCTAssertEqual(BackgroundTrailerCaptions.preferred(captions, languages: ["Korean", "German"])?.url, "c")
++        XCTAssertNil(BackgroundTrailerCaptions.preferred(captions, languages: ["Korean"]))
++    }
++
++    func testSpeed() {
++        XCTAssertEqual(NetworkSpeedTest.megabits(bytes: 25_000_000, seconds: 2), 100, accuracy: 0.001)
++        XCTAssertEqual(NetworkSpeedTest.megabits(bytes: 1, seconds: 0), 0)
++    }
++}
