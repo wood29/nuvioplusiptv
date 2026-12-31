@@ -1,0 +1,108 @@
+diff --git a/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVSportsHubView.swift b/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVSportsHubView.swift
+index a58e960..22a94b3 100644
+--- a/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVSportsHubView.swift
++++ b/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVSportsHubView.swift
+@@ -39,6 +39,7 @@ struct IPTVSportsHubView: View {
+     @State private var lastOpenedEventID: String?
+     @State private var pendingTuneChannel: IPTVBaseChannel?
+     @State private var pendingOpenSettingsAfterDetailDismiss = false
++    private static let gamesID = "games"
+     @FocusState private var liveOnlyFocused: Bool
+     @FocusState private var customizeFocused: Bool
+     @FocusState private var focusedEventID: String?
+@@ -98,6 +99,7 @@ struct IPTVSportsHubView: View {
+                     .focusSection()
+             }
+ 
++            ScrollViewReader { proxy in
+             ScrollView(.vertical, showsIndicators: false) {
+                     LazyVStack(alignment: .leading, spacing: 26) {
+                         if isLoading && matchedEvents.isEmpty {
+@@ -180,9 +182,17 @@ struct IPTVSportsHubView: View {
+                     }
+                     .padding(.top, 6)
+                     .padding(.bottom, 48)
++                    .id(Self.gamesID)
+                 }
+                 .ignoresSafeArea(.container, edges: .bottom)
+                 .focusSection()
++                // tvOS doesn't get from the games to the main menu by itself: first to the top,
++                // where the next Back opens the menu.
++                .onExitCommand(perform: onExitToSidebar ?? {
++                    proxy.scrollTo(Self.gamesID, anchor: .top)
++                    liveOnlyFocused = true
++                })
++            }
+         }
+         .onExitCommand(perform: onExitToSidebar)
+         .onChange(of: sportsPreferences, initial: true) { _, prefs in
+diff --git a/tvosApp/NuvioTV/Sources/UI/IPTV/OnDemandView.swift b/tvosApp/NuvioTV/Sources/UI/IPTV/OnDemandView.swift
+index e5f8bb4..1c997bb 100644
+--- a/tvosApp/NuvioTV/Sources/UI/IPTV/OnDemandView.swift
++++ b/tvosApp/NuvioTV/Sources/UI/IPTV/OnDemandView.swift
+@@ -74,6 +74,8 @@ struct OnDemandView: View {
+         .onChange(of: isCovered) { wasCovered, covered in
+             if wasCovered, !covered { returnToOpenedCard() }
+         }
++        // Without this the page's name would replace the names of its buttons.
++        .accessibilityElement(children: .contain)
+         .accessibilityIdentifier("ondemand.page")
+     }
+ 
+@@ -118,9 +120,12 @@ struct OnDemandView: View {
+     private func returnToOpenedCard() {
+         guard isActive, !isCovered, let card = openedCard else { return }
+         Task { @MainActor in
+-            await Task.yield()
+-            focusedCard = card
+-            openedCard = nil
++            // The film's page may still be on its way out, and the card can't have the focus until then.
++            for _ in 0..<15 where openedCard == card {
++                focusedCard = card
++                try? await Task.sleep(nanoseconds: 100_000_000)
++                if focusedCard == card { openedCard = nil }
++            }
+         }
+     }
+ 
+diff --git a/tvosApp/NuvioTVTests/StreamsDiscoveryTests.swift b/tvosApp/NuvioTVTests/StreamsDiscoveryTests.swift
+index ee3374a..b76c65c 100644
+--- a/tvosApp/NuvioTVTests/StreamsDiscoveryTests.swift
++++ b/tvosApp/NuvioTVTests/StreamsDiscoveryTests.swift
+@@ -2836,6 +2836,11 @@ final class StreamsDiscoveryTests: XCTestCase {
+             streamURL: URL(string: "https://iptv.example.test/movie/u/p/501.mp4"),
+             stalkerCommand: nil
+         )
++        let savedStorage = IPTVSourceStore.defaultStorage
++        IPTVSourceStore.defaultStorage = OneProfileSourceStorage()
++        defer { IPTVSourceStore.defaultStorage = savedStorage }
++        try IPTVSourceStore().save([source], profileID: testProfileID)
++        IPTVVODLibraryIndex.shared.store(items: [], kind: .series, for: source, profileID: testProfileID)
+         IPTVVODLibraryIndex.shared.store(items: [movie], kind: .movie, for: source, profileID: testProfileID)
+ 
+         let manifestJSON = """
+@@ -2932,6 +2937,11 @@ final class StreamsDiscoveryTests: XCTestCase {
+             streamURL: URL(string: "https://iptv.example.test/movie/u/p/502.mp4"),
+             stalkerCommand: nil
+         )
++        let savedStorage = IPTVSourceStore.defaultStorage
++        IPTVSourceStore.defaultStorage = OneProfileSourceStorage()
++        defer { IPTVSourceStore.defaultStorage = savedStorage }
++        try IPTVSourceStore().save([source], profileID: testProfileID)
++        IPTVVODLibraryIndex.shared.store(items: [], kind: .series, for: source, profileID: testProfileID)
+         IPTVVODLibraryIndex.shared.store(items: [movie], kind: .movie, for: source, profileID: testProfileID)
+ 
+         let manifestJSON = """
+@@ -3258,5 +3268,10 @@ private final class LocalDelayedStreamAddonServer: @unchecked Sendable {
+     }
+ }
+ 
+-
+-
++/// The profile's TV providers, kept in memory.
++private final class OneProfileSourceStorage: IPTVSourceStorage {
++    private var saved: [String: Data] = [:]
++    func read(profileID: String) throws -> Data? { saved[profileID] }
++    func write(_ data: Data, profileID: String) throws { saved[profileID] = data }
++    func remove(profileID: String) throws { saved[profileID] = nil }
++}

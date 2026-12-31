@@ -1,0 +1,2170 @@
+diff --git a/tvosApp/NuvioTV/Resources/SettingsSearchIndex.json b/tvosApp/NuvioTV/Resources/SettingsSearchIndex.json
+index c926713..adfc6e8 100644
+--- a/tvosApp/NuvioTV/Resources/SettingsSearchIndex.json
++++ b/tvosApp/NuvioTV/Resources/SettingsSearchIndex.json
+@@ -12620,6 +12620,42 @@
+    "subtitleText": "How each group is sorted on the On Demand page",
+    "titleText": "Default Sort Order"
+   },
++  {
++   "category": "On Demand",
++   "groupText": "Browsing",
++   "kind": "toggle",
++   "leaf": "ondemand",
++   "pages": [],
++   "section": "Browsing",
++   "subtitleText": "Shows each movie or series once, even when your provider lists several copies. Play lets you pick the version.",
++   "titleText": "Merge Duplicates",
++   "valueDefault": true,
++   "valueKey": "nuvio.tv.settings.onDemand.mergeDuplicates"
++  },
++  {
++   "category": "On Demand",
++   "groupText": "Browsing",
++   "kind": "toggle",
++   "leaf": "ondemand",
++   "pages": [],
++   "section": "Browsing",
++   "subtitleText": "Play on a title opened from On Demand starts your provider's copy. Off: Play shows every source. Hold Play to see every source either way.",
++   "titleText": "Play Straight from My Provider",
++   "valueDefault": false,
++   "valueKey": "nuvio.tv.settings.onDemand.playDirect"
++  },
++  {
++   "category": "On Demand",
++   "groupText": "Browsing",
++   "kind": "toggle",
++   "leaf": "ondemand",
++   "pages": [],
++   "section": "Browsing",
++   "subtitleText": "The title's own poster where it is found. Off: the provider's images only.",
++   "titleText": "Use Posters from My Addons",
++   "valueDefault": true,
++   "valueKey": "nuvio.tv.settings.onDemand.findPosters"
++  },
+   {
+    "category": "On Demand",
+    "groupText": "Browsing",
+@@ -12630,6 +12666,90 @@
+    "subtitleText": "Brings back every On Demand category you hid",
+    "titleText": "Show Hidden Categories"
+   },
++  {
++   "category": "On Demand",
++   "groupText": "Search",
++   "kind": "toggle",
++   "leaf": "ondemand",
++   "pages": [],
++   "section": "Search",
++   "subtitleText": "OK on a channel plays it behind the search results. OK again opens it full screen.",
++   "titleText": "Preview Channels Behind Search",
++   "valueDefault": true,
++   "valueKey": "nuvio.tv.settings.search.previewChannels"
++  },
++  {
++   "category": "On Demand",
++   "groupText": "Search from the Guide Shows",
++   "kind": "toggle",
++   "leaf": "ondemand",
++   "pages": [],
++   "section": "Search from the Guide Shows",
++   "subtitleText": "Channels and shows in the guide",
++   "titleText": "Live TV",
++   "valueDefault": true,
++   "valueKey": "nuvio.tv.settings.search.guideLive"
++  },
++  {
++   "category": "On Demand",
++   "groupText": "Search from the Guide Shows",
++   "kind": "toggle",
++   "leaf": "ondemand",
++   "pages": [],
++   "section": "Search from the Guide Shows",
++   "subtitleText": "Titles from your addons",
++   "titleText": "Movies & Series",
++   "valueDefault": false,
++   "valueKey": "nuvio.tv.settings.search.guideCatalog"
++  },
++  {
++   "category": "On Demand",
++   "groupText": "Search from the Guide Shows",
++   "kind": "toggle",
++   "leaf": "ondemand",
++   "pages": [],
++   "section": "Search from the Guide Shows",
++   "subtitleText": "Your provider's own movies and series",
++   "titleText": "On Demand",
++   "valueDefault": false,
++   "valueKey": "nuvio.tv.settings.search.guideOnDemand"
++  },
++  {
++   "category": "On Demand",
++   "groupText": "Search from On Demand Shows",
++   "kind": "toggle",
++   "leaf": "ondemand",
++   "pages": [],
++   "section": "Search from On Demand Shows",
++   "subtitleText": "Channels and shows in the guide",
++   "titleText": "Live TV",
++   "valueDefault": false,
++   "valueKey": "nuvio.tv.settings.search.onDemandLive"
++  },
++  {
++   "category": "On Demand",
++   "groupText": "Search from On Demand Shows",
++   "kind": "toggle",
++   "leaf": "ondemand",
++   "pages": [],
++   "section": "Search from On Demand Shows",
++   "subtitleText": "Titles from your addons",
++   "titleText": "Movies & Series",
++   "valueDefault": false,
++   "valueKey": "nuvio.tv.settings.search.onDemandCatalog"
++  },
++  {
++   "category": "On Demand",
++   "groupText": "Search from On Demand Shows",
++   "kind": "toggle",
++   "leaf": "ondemand",
++   "pages": [],
++   "section": "Search from On Demand Shows",
++   "subtitleText": "Your provider's own movies and series",
++   "titleText": "On Demand",
++   "valueDefault": true,
++   "valueKey": "nuvio.tv.settings.search.onDemandOnDemand"
++  },
+   {
+    "category": "On Demand",
+    "groupText": "Streams List",
+diff --git a/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVChannel.swift b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVChannel.swift
+index 2d9de31..0dc8430 100644
+--- a/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVChannel.swift
++++ b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVChannel.swift
+@@ -369,8 +369,7 @@ final class IPTVVODLibraryIndex: @unchecked Sendable {
+ 
+     func syncConfiguredSources(profileID: String, force: Bool = false) async {
+         guard !profileID.isEmpty else { return }
+-        let sources = ((try? IPTVSourceStore().load(profileID: profileID)) ?? [])
+-            .filter { $0.isEnabled && ($0.kind == .xtream || $0.kind == .stalker) }
++        let sources = Self.portalSources(profileID: profileID)
+ 
+         lock.withLock {
+             ensureProfileLocked(profileID)
+@@ -548,8 +547,7 @@ final class IPTVVODLibraryIndex: @unchecked Sendable {
+               !profileID.isEmpty,
+               profileID != "none" else { return [] }
+ 
+-        let portalSources = ((try? IPTVSourceStore().load(profileID: profileID)) ?? [])
+-            .filter { $0.isEnabled && ($0.kind == .xtream || $0.kind == .stalker) }
++        let portalSources = Self.portalSources(profileID: profileID)
+         guard !portalSources.isEmpty else { return [] }
+ 
+         let needsInitialSync = portalSources.contains { source in
+@@ -871,6 +869,10 @@ final class IPTVVODLibraryIndex: @unchecked Sendable {
+         [onDemandTitle, quality].compactMap { $0 }.joined(separator: " ")
+     }
+ 
++    private static func onDemandBingeGroup(_ item: IPTVVODItem, quality: String?) -> String {
++        "\(OnDemandSettings.bingePrefix)\(item.sourceID.uuidString).\(quality ?? "")"
++    }
++
+     /// The provider's movie and series lists have been fetched for every provider of the profile.
+     func isReady(profileID: String) -> Bool {
+         let sources = Self.portalSources(profileID: profileID)
+@@ -880,11 +882,12 @@ final class IPTVVODLibraryIndex: @unchecked Sendable {
+         }
+     }
+ 
+-    /// Providers that can have films and series.
+-    static func portalSources(profileID: String) -> [IPTVSource] {
++    /// Providers that can have films and series, without the ones the viewer left out.
++    static func portalSources(profileID: String, includingExcluded: Bool = false) -> [IPTVSource] {
+         guard !profileID.isEmpty else { return [] }
++        let excluded = includingExcluded ? [] : OnDemandSettings.excludedPlaylists(ProfileSettings.store(for: profileID))
+         return ((try? IPTVSourceStore().load(profileID: profileID)) ?? [])
+-            .filter { $0.isEnabled && ($0.kind == .xtream || $0.kind == .stalker) }
++            .filter { $0.isEnabled && ($0.kind == .xtream || $0.kind == .stalker) && !excluded.contains($0.id.uuidString) }
+     }
+ 
+     static func makeMovieStream(for item: IPTVVODItem) -> NuvioStream? {
+@@ -916,13 +919,14 @@ final class IPTVVODLibraryIndex: @unchecked Sendable {
+         if let category = item.category, !category.isEmpty {
+             detailParts.append(category)
+         }
++        let quality = IPTVVODTitleMatcher.quality(in: item.name) ?? item.category.flatMap(IPTVVODTitleMatcher.quality(in:))
+         return NuvioStream(
+             url: streamURLString,
+-            name: Self.onDemandName(quality: IPTVVODTitleMatcher.quality(in: item.name)
+-                ?? item.category.flatMap(IPTVVODTitleMatcher.quality(in:))),
++            name: Self.onDemandName(quality: quality),
+             description: detailParts.joined(separator: " · "),
+             addonName: Self.onDemandTitle,
+-            filename: item.containerExtension.map { "\(item.name).\($0)" } ?? item.name
++            filename: item.containerExtension.map { "\(item.name).\($0)" } ?? item.name,
++            bingeGroup: Self.onDemandBingeGroup(item, quality: quality)
+         )
+     }
+ 
+@@ -942,13 +946,14 @@ final class IPTVVODLibraryIndex: @unchecked Sendable {
+         }
+         guard let streamURLString else { return nil }
+         let label = "S\(String(format: "%02d", episode.season))E\(String(format: "%02d", episode.episode)) · \(episode.title)"
++        let quality = IPTVVODTitleMatcher.quality(in: series.name) ?? series.category.flatMap(IPTVVODTitleMatcher.quality(in:))
+         return NuvioStream(
+             url: streamURLString,
+-            name: Self.onDemandName(quality: IPTVVODTitleMatcher.quality(in: series.name)
+-                ?? series.category.flatMap(IPTVVODTitleMatcher.quality(in:))),
++            name: Self.onDemandName(quality: quality),
+             description: "\(label)\n\(series.sourceName) · \(series.name)",
+             addonName: Self.onDemandTitle,
+-            filename: "\(series.name) \(label)"
++            filename: "\(series.name) \(label)",
++            bingeGroup: Self.onDemandBingeGroup(series, quality: quality)
+         )
+     }
+ 
+diff --git a/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVHomeLiveSnapshotStore.swift b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVHomeLiveSnapshotStore.swift
+index dd6f5bb..80ae5a1 100644
+--- a/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVHomeLiveSnapshotStore.swift
++++ b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVHomeLiveSnapshotStore.swift
+@@ -260,9 +260,26 @@ final class IPTVHomeLiveSnapshotStore: @unchecked Sendable {
+         profileID: String,
+         defaults: UserDefaults
+     ) -> [IPTVHomeLiveChannelItem] {
+-        guard let sources = try? IPTVSourceStore().load(profileID: profileID) else { return [] }
++        guard let stored = Self.storedLineup(profileID: profileID, defaults: defaults) else { return [] }
++        return Self.buildSnapshotItems(
++            lineup: stored.lineup,
++            favorites: IPTVFavoritesStore(defaults: defaults).load(),
++            recentKeys: IPTVRecentChannelStore(defaults: defaults).loadAll(),
++            guideByChannel: stored.guide,
++            now: Date(),
++            favoriteOrder: IPTVFavoritesStore(defaults: defaults).loadOrder(),
++            ownGroups: LiveTVOptions.load(defaults).rowGroupFirst(LiveTVOwnGroups.load(defaults))
++        )
++    }
++
++    /// Every channel and its listings as last read by Live TV, without asking the provider.
++    static func storedLineup(
++        profileID: String,
++        defaults: UserDefaults
++    ) -> (lineup: IPTVPreparedLineup, guide: [String: [IPTVProgramme]])? {
++        guard let sources = try? IPTVSourceStore().load(profileID: profileID) else { return nil }
+         let enabled = sources.filter(\.isEnabled)
+-        guard !enabled.isEmpty else { return [] }
++        guard !enabled.isEmpty else { return nil }
+ 
+         let options = LiveTVOptions.load(defaults)
+         var inputs: [IPTVPreparedSourceInput] = []
+@@ -287,7 +304,7 @@ final class IPTVHomeLiveSnapshotStore: @unchecked Sendable {
+                 }
+             }
+         }
+-        guard !inputs.isEmpty else { return [] }
++        guard !inputs.isEmpty else { return nil }
+ 
+         let channelPrefs = IPTVChannelPreferencesStore.load(defaults: defaults, profileID: profileID)
+         let lineup = IPTVPreparedLineup.build(
+@@ -298,18 +315,21 @@ final class IPTVHomeLiveSnapshotStore: @unchecked Sendable {
+             channelPreferences: channelPrefs,
+             nameRemovals: options.nameRemovals
+         )
+-        let favorites = IPTVFavoritesStore(defaults: defaults).load()
+-        let recents = IPTVRecentChannelStore(defaults: defaults).loadAll()
++        return (lineup, guideByChannel)
++    }
+ 
+-        return Self.buildSnapshotItems(
+-            lineup: lineup,
+-            favorites: favorites,
+-            recentKeys: recents,
+-            guideByChannel: guideByChannel,
+-            now: now,
+-            favoriteOrder: IPTVFavoritesStore(defaults: defaults).loadOrder(),
+-            ownGroups: options.rowGroupFirst(LiveTVOwnGroups.load(defaults))
+-        )
++    /// Where a channel plays from directly. Nil for the kinds the provider has to be asked for first.
++    static func address(
++        of item: IPTVHomeLiveChannelItem, profileID: String
++    ) -> (url: URL, headers: [String: String], source: IPTVSource?)? {
++        guard let url = item.streamURL.flatMap(URL.init(string:)),
++              let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https" else { return nil }
++        let source = (try? IPTVSourceStore().load(profileID: profileID))?.first { $0.id == item.sourceID }
++        var headers: [String: String] = [:]
++        if let agent = source?.customUserAgent?.trimmingCharacters(in: .whitespacesAndNewlines), !agent.isEmpty {
++            headers["User-Agent"] = agent
++        }
++        return (source?.transportPreference.resolvedStreamURL(from: url) ?? url, headers, source)
+     }
+ 
+     static func buildSnapshotItems(
+diff --git a/tvosApp/NuvioTV/Sources/Core/IPTV/OnDemandCatalog.swift b/tvosApp/NuvioTV/Sources/Core/IPTV/OnDemandCatalog.swift
+index a361e74..be3034b 100644
+--- a/tvosApp/NuvioTV/Sources/Core/IPTV/OnDemandCatalog.swift
++++ b/tvosApp/NuvioTV/Sources/Core/IPTV/OnDemandCatalog.swift
+@@ -6,6 +6,18 @@ enum OnDemandSettings {
+     static let streamsKey = "nuvio.tv.settings.onDemand.offerInStreams"
+     static let positionKey = "nuvio.tv.settings.onDemand.streamsPosition"
+     static let sortKey = "nuvio.tv.settings.onDemand.sort"
++    static let mergeKey = "nuvio.tv.settings.onDemand.mergeDuplicates"
++    static let playDirectKey = "nuvio.tv.settings.onDemand.playDirect"
++    static let postersKey = "nuvio.tv.settings.onDemand.findPosters"
++    static let autoPlayKey = "nuvio.tv.settings.onDemand.autoPlay"
++    static let excludedKey = "nuvio.tv.settings.onDemand.excludedPlaylists"
++
++    static let syncedKeys = [
++        menuKey, streamsKey, positionKey, sortKey, mergeKey, playDirectKey, postersKey, autoPlayKey, excludedKey
++    ]
++
++    /// Marks the provider's copies, so that a series goes on with the copy it was started with.
++    static let bingePrefix = "avoniotv.ondemand."
+ 
+     /// Where the provider's copy goes among a title's choices.
+     enum Position: String, CaseIterable {
+@@ -26,6 +38,34 @@ enum OnDemandSettings {
+         ProfileSettings.current.string(forKey: positionKey).flatMap(Position.init(rawValue:)) ?? .last
+     }
+ 
++    /// Play on a title opened from On Demand starts the provider's copy.
++    static var playsDirect: Bool { ProfileSettings.current.bool(forKey: playDirectKey) }
++
++    /// Without this, automatic playback leaves the provider's copy to the viewer.
++    static var autoPlays: Bool { position == .first && ProfileSettings.current.bool(forKey: autoPlayKey) }
++
++    static func mergesDuplicates(_ defaults: UserDefaults) -> Bool { defaults.object(forKey: mergeKey) as? Bool ?? true }
++
++    static func excludedPlaylists(_ defaults: UserDefaults) -> Set<String> {
++        Set(defaults.stringArray(forKey: excludedKey) ?? [])
++    }
++
++    static func setIncluded(_ included: Bool, playlist id: UUID, _ defaults: UserDefaults) {
++        var excluded = excludedPlaylists(defaults)
++        if included { excluded.remove(id.uuidString) } else { excluded.insert(id.uuidString) }
++        defaults.set(excluded.sorted(), forKey: excludedKey)
++    }
++
++    static func isOnDemand(_ stream: NuvioStream) -> Bool { stream.addonName == IPTVVODLibraryIndex.onDemandTitle }
++
++    /// What automatic playback may choose from. The provider's copy counts when the viewer allowed it,
++    /// when nothing else is there, or when the last episode played from it.
++    static func automaticChoices(_ streams: [NuvioStream], allowed: Bool, continuing group: String?) -> [NuvioStream] {
++        if allowed || group?.hasPrefix(bingePrefix) == true { return streams }
++        let others = streams.filter { !isOnDemand($0) }
++        return others.isEmpty ? streams : others
++    }
++
+     private static var isLiveTVOn: Bool {
+         ProfileSettings.current.object(forKey: SettingsKey.nativeIPTVEnabled) as? Bool ?? true
+     }
+@@ -85,8 +125,10 @@ enum OnDemandCatalog {
+         seriesPreferences: IPTVCategoryPreferences = .empty,
+         show: Show = .all,
+         sort: Sort = .provider,
+-        search: String = ""
++        search: String = "",
++        merge: Bool = true
+     ) -> [OnDemandGroup] {
++        func unique(_ items: [IPTVVODItem]) -> [IPTVVODItem] { merge ? merged(items) : items }
+         let words = IPTVVODTitleMatcher.normalize(search).split(separator: " ").map(String.init)
+         var parts: [(kind: IPTVVODKind, items: [IPTVVODItem], preferences: IPTVCategoryPreferences)] = []
+         if show != .series { parts.append((.movie, movies, moviePreferences)) }
+@@ -133,7 +175,7 @@ enum OnDemandCatalog {
+     }
+ 
+     /// The same title only once in a row; its other copies are choices when it is opened.
+-    private static func unique(_ items: [IPTVVODItem]) -> [IPTVVODItem] {
++    static func merged(_ items: [IPTVVODItem]) -> [IPTVVODItem] {
+         var seen = Set<String>()
+         return items.filter { item in
+             guard !item.normalizedTitle.isEmpty else { return true }
+diff --git a/tvosApp/NuvioTV/Sources/Core/IPTV/SearchOptions.swift b/tvosApp/NuvioTV/Sources/Core/IPTV/SearchOptions.swift
+new file mode 100644
+index 0000000..37506bc
+--- /dev/null
++++ b/tvosApp/NuvioTV/Sources/Core/IPTV/SearchOptions.swift
+@@ -0,0 +1,145 @@
++import Foundation
++
++/// What the main search shows and in which order, per profile (Settings → On Demand → Search).
++enum SearchOptions {
++    enum Section: String, CaseIterable, Sendable {
++        case live
++        case onDemand = "ondemand"
++        case catalog
++
++        var title: String {
++            switch self {
++            case .live: return "Live TV"
++            case .onDemand: return "On Demand"
++            case .catalog: return "Movies & Series"
++            }
++        }
++    }
++
++    /// The page the search was opened from.
++    enum Origin: Sendable { case anywhere, guide, onDemand }
++
++    struct Scope: Equatable, Sendable {
++        var live = true
++        var onDemand = true
++        var catalog = true
++        var order = Section.allCases
++
++        func shows(_ section: Section) -> Bool {
++            switch section {
++            case .live: return live
++            case .onDemand: return onDemand
++            case .catalog: return catalog
++            }
++        }
++
++        /// The provider's sections above the add-ons' results, or below them.
++        func provider(above: Bool) -> [Section] {
++            let place = order.firstIndex(of: .catalog) ?? order.count
++            return order.enumerated()
++                .filter { ($0.offset < place) == above && $0.element != .catalog && shows($0.element) }
++                .map(\.element)
++        }
++    }
++
++    private static let prefix = "nuvio.tv.settings.search."
++    static let orderKey = prefix + "order"
++    static let previewKey = prefix + "previewChannels"
++    static let guideLiveKey = prefix + "guideLive"
++    static let guideCatalogKey = prefix + "guideCatalog"
++    static let guideOnDemandKey = prefix + "guideOnDemand"
++    static let onDemandLiveKey = prefix + "onDemandLive"
++    static let onDemandCatalogKey = prefix + "onDemandCatalog"
++    static let onDemandOnDemandKey = prefix + "onDemandOnDemand"
++
++    static let syncedKeys = [
++        orderKey, previewKey, guideLiveKey, guideCatalogKey, guideOnDemandKey, onDemandLiveKey, onDemandCatalogKey, onDemandOnDemandKey
++    ]
++
++    /// A saved order, with anything missing put back at the end.
++    static func order(_ saved: String?) -> [Section] {
++        var seen = Set<Section>()
++        let known = (saved ?? "").split(separator: ",")
++            .compactMap { Section(rawValue: $0.trimmingCharacters(in: .whitespaces)) }
++            .filter { seen.insert($0).inserted }
++        return known + Section.allCases.filter { !seen.contains($0) }
++    }
++
++    static func moving(_ section: Section, by step: Int, in order: [Section]) -> [Section] {
++        guard let place = order.firstIndex(of: section), order.indices.contains(place + step) else { return order }
++        var order = order
++        order.swapAt(place, place + step)
++        return order
++    }
++
++    static func previewsChannels(_ defaults: UserDefaults) -> Bool { isOn(previewKey, true, defaults) }
++
++    static func scope(from origin: Origin, defaults: UserDefaults) -> Scope {
++        var scope = Scope()
++        switch origin {
++        case .anywhere: break
++        case .guide:
++            scope.live = isOn(guideLiveKey, true, defaults)
++            scope.catalog = isOn(guideCatalogKey, false, defaults)
++            scope.onDemand = isOn(guideOnDemandKey, false, defaults)
++        case .onDemand:
++            scope.live = isOn(onDemandLiveKey, false, defaults)
++            scope.catalog = isOn(onDemandCatalogKey, false, defaults)
++            scope.onDemand = isOn(onDemandOnDemandKey, true, defaults)
++        }
++        if !scope.live, !scope.catalog, !scope.onDemand { scope = Scope() }
++        // A page switched off in the menu has no results either.
++        let hasLiveTV = isOn(SettingsKey.nativeIPTVEnabled, true, defaults)
++        scope.live = scope.live && hasLiveTV
++        scope.onDemand = scope.onDemand && hasLiveTV && isOn(OnDemandSettings.menuKey, true, defaults)
++        if !scope.live, !scope.onDemand { scope.catalog = true }
++        scope.order = order(defaults.string(forKey: orderKey))
++        return scope
++    }
++
++    private static func isOn(_ key: String, _ fallback: Bool, _ defaults: UserDefaults) -> Bool {
++        defaults.object(forKey: key) as? Bool ?? fallback
++    }
++}
++
++/// Finds channels for the main search: by name or number first, then by what is on or comes soon.
++enum LiveTVSearch {
++    struct Hit: Identifiable, Equatable, Sendable {
++        let channel: IPTVBaseChannel
++        /// What is on now, or the coming programme that was looked for.
++        let programme: IPTVProgramme?
++        var id: String { channel.id }
++
++        func isOn(_ now: Date) -> Bool { programme.map { $0.start <= now && now < $0.end } ?? false }
++    }
++
++    static let limit = 40
++    static let hoursAhead = 6
++
++    static func hits(
++        for query: String,
++        in channels: [IPTVBaseChannel],
++        now: Date,
++        programmes: (IPTVBaseChannel) -> [IPTVProgramme]
++    ) -> [Hit] {
++        let query = query.trimmingCharacters(in: .whitespacesAndNewlines)
++        guard query.count >= 2 || Int(query) != nil else { return [] }
++        func matches(_ text: String) -> Bool {
++            text.range(of: query, options: [.caseInsensitive, .diacriticInsensitive]) != nil
++        }
++        var hits: [Hit] = []
++        var seen = Set<String>()
++        for channel in channels where hits.count < limit {
++            guard matches(channel.name) || channel.number.map(String.init) == query else { continue }
++            hits.append(Hit(channel: channel, programme: programmes(channel).first { $0.start <= now && now < $0.end }))
++            seen.insert(channel.id)
++        }
++        let latest = now.addingTimeInterval(TimeInterval(hoursAhead * 3_600))
++        for channel in channels where hits.count < limit && !seen.contains(channel.id) {
++            if let programme = programmes(channel).first(where: { $0.end > now && $0.start < latest && matches($0.title) }) {
++                hits.append(Hit(channel: channel, programme: programme))
++            }
++        }
++        return hits
++    }
++}
+diff --git a/tvosApp/NuvioTV/Sources/Core/IPTV/TitlePosters.swift b/tvosApp/NuvioTV/Sources/Core/IPTV/TitlePosters.swift
+new file mode 100644
+index 0000000..f76ed99
+--- /dev/null
++++ b/tvosApp/NuvioTV/Sources/Core/IPTV/TitlePosters.swift
+@@ -0,0 +1,116 @@
++import Foundation
++
++/// Looks up a title's poster in Cinemeta, for providers and guides that send none or a poor one.
++actor TitlePosters {
++    static let shared = TitlePosters()
++
++    struct Candidate: Decodable, Equatable {
++        let name: String
++        let poster: String?
++        let releaseInfo: String?
++
++        var year: Int? { releaseInfo.flatMap { Int($0.prefix(4)) } }
++    }
++
++    private struct Known: Codable {
++        let address: String?
++        let checked: Date
++    }
++
++    private struct Answer: Decodable { let metas: [Candidate]? }
++
++    /// A title that wasn't found is looked for again after a week.
++    private static let missLifetime: TimeInterval = 7 * 24 * 3_600
++    private static let maxKnown = 4_000
++    private static let maxRunning = 3
++
++    private var known: [String: Known]?
++    private var running = 0
++    private var waiting: [CheckedContinuation<Void, Never>] = []
++    private var saveTask: Task<Void, Never>?
++    private let file: URL? = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first?
++        .appendingPathComponent("title-posters.json")
++
++    /// `kinds` in the order they are tried.
++    func poster(title: String, year: Int?, kinds: [IPTVVODKind]) async -> URL? {
++        let parsed = IPTVVODTitleMatcher.parseTitleAndYear(title)
++        let name = parsed.normalizedTitle, year = year ?? parsed.year
++        guard name.count >= 2 else { return nil }
++        let key = "\(kinds.map(\.rawValue).joined(separator: "+"))|\(name)|\(year ?? 0)"
++        load()
++        if let found = known?[key], found.address != nil || Date().timeIntervalSince(found.checked) < Self.missLifetime {
++            return found.address.flatMap(URL.init(string:))
++        }
++        await enter()
++        defer { leave() }
++        guard !Task.isCancelled else { return nil }
++        for kind in kinds {
++            guard let candidates = await search(name, kind: kind) else { return nil }
++            if let poster = Self.best(for: name, year: year, among: candidates)?.poster {
++                remember(poster, for: key)
++                return URL(string: poster)
++            }
++        }
++        remember(nil, for: key)
++        return nil
++    }
++
++    /// Only the very title counts: a wrong poster is worse than none.
++    static func best(for name: String, year: Int?, among candidates: [Candidate]) -> Candidate? {
++        let same = candidates.filter {
++            $0.poster?.isEmpty == false && IPTVVODTitleMatcher.parseTitleAndYear($0.name).normalizedTitle == name
++        }
++        guard let year else { return same.first }
++        return same.first { $0.year == year } ?? same.first { candidate in
++            candidate.year.map { abs($0 - year) <= 1 } ?? false
++        }
++    }
++
++    /// Nil without an answer, which isn't the same as nothing found.
++    private func search(_ name: String, kind: IPTVVODKind) async -> [Candidate]? {
++        guard let words = name.addingPercentEncoding(withAllowedCharacters: .alphanumerics),
++              let url = URL(string: "https://v3-cinemeta.strem.io/catalog/\(kind == .series ? "series" : "movie")/top/search=\(words).json"),
++              let (data, response) = try? await URLSession.shared.data(for: URLRequest(url: url, timeoutInterval: 10)),
++              (response as? HTTPURLResponse)?.statusCode == 200,
++              let answer = try? JSONDecoder().decode(Answer.self, from: data) else { return nil }
++        return answer.metas ?? []
++    }
++
++    private func enter() async {
++        if running < Self.maxRunning {
++            running += 1
++        } else {
++            await withCheckedContinuation { waiting.append($0) }
++        }
++    }
++
++    private func leave() {
++        // The newest first: that card is on screen, the older ones may be long gone.
++        if let next = waiting.popLast() { next.resume() } else { running -= 1 }
++    }
++
++    private func load() {
++        guard known == nil else { return }
++        known = file.flatMap { try? Data(contentsOf: $0) }
++            .flatMap { try? JSONDecoder().decode([String: Known].self, from: $0) } ?? [:]
++    }
++
++    private func remember(_ address: String?, for key: String) {
++        known?[key] = Known(address: address, checked: Date())
++        if let all = known, all.count > Self.maxKnown {
++            known = Dictionary(uniqueKeysWithValues: all.sorted { $0.value.checked > $1.value.checked }.prefix(Self.maxKnown * 3 / 4).map { ($0.key, $0.value) })
++        }
++        guard saveTask == nil else { return }
++        saveTask = Task {
++            try? await Task.sleep(nanoseconds: 5_000_000_000)
++            saveTask = nil
++            guard let file, let data = try? JSONEncoder().encode(known) else { return }
++            try? data.write(to: file, options: .atomic)
++        }
++    }
++
++    func forgetAll() {
++        known = [:]
++        if let file { try? FileManager.default.removeItem(at: file) }
++    }
++}
+diff --git a/tvosApp/NuvioTV/Sources/NuvioTVApp.swift b/tvosApp/NuvioTV/Sources/NuvioTVApp.swift
+index 4a160b4..3c18186 100644
+--- a/tvosApp/NuvioTV/Sources/NuvioTVApp.swift
++++ b/tvosApp/NuvioTV/Sources/NuvioTVApp.swift
+@@ -7093,8 +7093,12 @@ private struct TVMainTabView: View {
+     }
+ 
+     /// Search screen chosen in Settings → Layout & Discovery → Search Style.
+-    @ViewBuilder
+     private var searchTab: some View {
++        searchPage.onAppear { ProviderSearch.shared.openChannel = { playLiveTVChannel($0) } }
++    }
++
++    @ViewBuilder
++    private var searchPage: some View {
+         if searchStyle == "Classic" {
+             SearchView(
+                 viewModel: searchViewModel,
+@@ -7309,7 +7313,8 @@ private struct TVMainTabView: View {
+             loadedCache: liveTVLoadedCache,
+             onPlay: onPlayLiveChannel,
+             onPlayVOD: onPlayVODItem,
+-            onOpenMultiview: onOpenLiveMultiview
++            onOpenMultiview: onOpenLiveMultiview,
++            onSearch: { openSearch(from: .guide) }
+         )
+             .id(activeProfile?.id ?? "none")
+     }
+@@ -7336,7 +7341,8 @@ private struct TVMainTabView: View {
+             isCovered: isFullScreenOverlayPresented,
+             detailsClosedGeneration: detailsDidDisappearGeneration,
+             onOpen: onNavigateToDetails,
+-            onOpenLiveTV: { selectedTab = .liveTV }
++            onOpenLiveTV: { selectedTab = .liveTV },
++            onSearch: { openSearch(from: .onDemand) }
+         )
+             .id(activeProfile?.id ?? "none")
+     }
+@@ -7357,19 +7363,20 @@ private struct TVMainTabView: View {
+             selectedTab = .liveTV
+             return
+         }
+-        if let rawURL = item.streamURL,
+-           let parsedURL = URL(string: rawURL),
+-           let scheme = parsedURL.scheme?.lowercased(),
+-           scheme == "http" || scheme == "https" {
+-            let savedSource = (try? IPTVSourceStore().load(profileID: profileId))?.first(where: { $0.id == item.sourceID })
+-            let resolvedURL = savedSource?.transportPreference.resolvedStreamURL(from: parsedURL) ?? parsedURL
+-            var headers: [String: String] = [:]
+-            if let customUA = savedSource?.customUserAgent?.trimmingCharacters(in: .whitespacesAndNewlines),
+-               !customUA.isEmpty {
+-                headers["User-Agent"] = customUA
+-            }
++        playLiveTVChannel(item)
++    }
++
++    /// The main search, showing what is chosen in Settings for the page it is opened from.
++    private func openSearch(from origin: SearchOptions.Origin) {
++        ProviderSearch.shared.open(from: origin)
++        selectedTab = .search
++    }
++
++    private func playLiveTVChannel(_ item: IPTVHomeLiveChannelItem) {
++        let profileId = ProfileSettings.activeProfileID ?? ""
++        if let address = IPTVHomeLiveSnapshotStore.address(of: item, profileID: profileId) {
+             var guideProgrammes: [IPTVProgramme] = []
+-            if let source = savedSource,
++            if let source = address.source,
+                let cachedGuide = IPTVLineupDiskCache.shared.loadGuide(
+                 profileID: profileId, source: source, lifetime: LiveTVOptions.current.storedGuideLifetime
+                ) {
+@@ -7397,10 +7404,10 @@ private struct TVMainTabView: View {
+                 country: nil,
+                 released: nil
+             )
+-            onPlayLiveChannel(resolvedURL, meta, headers, guideProgrammes)
++            onPlayLiveChannel(address.url, meta, address.headers, guideProgrammes)
+             return
+         }
+-        IPTVHomeLiveSnapshotStore.shared.setPendingAutoTuneChannelID(channelID)
++        IPTVHomeLiveSnapshotStore.shared.setPendingAutoTuneChannelID(item.id)
+         selectedTab = .liveTV
+     }
+ 
+diff --git a/tvosApp/NuvioTV/Sources/UI/Details/DetailsScreen.swift b/tvosApp/NuvioTV/Sources/UI/Details/DetailsScreen.swift
+index a38a830..8047ccf 100644
+--- a/tvosApp/NuvioTV/Sources/UI/Details/DetailsScreen.swift
++++ b/tvosApp/NuvioTV/Sources/UI/Details/DetailsScreen.swift
+@@ -870,7 +870,7 @@ struct DetailsScreen: View {
+     }
+ 
+     private func startStreamFlow(streamId: String, type: String, reload: Bool, forceManualPicker: Bool = false) {
+-        let picksSource = smartStreamSelection || picksNextSource
++        let picksSource = smartStreamSelection || picksNextSource || playsProviderDirectly
+         picksNextSource = false
+         guard let meta = viewModel.uiState.meta else { return }
+         streamPickerAvailabilityMessage = nil
+@@ -1035,9 +1035,12 @@ struct DetailsScreen: View {
+         }()
+ 
+         let episode = activeRequestedEpisode
+-        let candidateStream = automaticStreamCandidates(meta: meta, episode: episode).first
++        let candidates = automaticStreamCandidates(meta: meta, episode: episode)
++        // Several copies at the provider: the viewer picks the version.
++        let picksVersion = playsProviderDirectly && !smartStreamSelection
++            && candidates.count > 1 && candidates.allSatisfy(OnDemandSettings.isOnDemand)
+ 
+-        if let stream = candidateStream {
++        if let stream = candidates.first, !picksVersion {
+             isSmartPlaybackPending = false
+             isPreparingPlayback = true
+             guard let startupToken = startupBenchmarkToken,
+@@ -1553,7 +1556,7 @@ struct DetailsScreen: View {
+         let preferredTags = LastStreamQualityStore.load(metaId: meta.id, profileId: ProfileSettings.activeProfileID)
+         let subtitleLanguages = smartSubtitleMatching && !smartStreamUseTopResult && !preserveAddonOrder
+             ? subtitleLanguagePreferences : []
+-        return StreamPickerListBuilder.automaticStreams(
++        let ranked = StreamPickerListBuilder.automaticStreams(
+             streams: viewModel.uiState.streams,
+             groups: viewModel.uiState.streamGroups,
+             sortOption: StreamSortOption.configured(in: store),
+@@ -1564,8 +1567,17 @@ struct DetailsScreen: View {
+             episodeTarget: streamEpisodeTarget(for: episode, meta: meta),
+             preferredTags: (preferBingeGroup || reuseBingeGroup) ? preferredTags : nil,
+             subtitleLanguages: subtitleLanguages,
+-            preferAV1Sources: preferAV1Sources
++            preferAV1Sources: preferAV1Sources,
++            allowsOnDemand: playsProviderDirectly || OnDemandSettings.autoPlays
+         )
++        guard playsProviderDirectly else { return ranked }
++        let own = ranked.filter(OnDemandSettings.isOnDemand)
++        return own.isEmpty ? ranked : own
++    }
++
++    /// Play Straight from My Provider, for a title opened from On Demand.
++    private var playsProviderDirectly: Bool {
++        IPTVVODItem.isPortalVODContentID(id) && OnDemandSettings.playsDirect
+     }
+ 
+     /// Plays a chosen stream. Direct URLs go straight to the player; torrent-only
+@@ -4748,6 +4760,7 @@ enum StreamPickerListBuilder {
+         preferredTags: StreamQualityTags? = nil,
+         subtitleLanguages: [String] = [],
+         preferAV1Sources: Bool? = nil,
++        allowsOnDemand: Bool = OnDemandSettings.autoPlays,
+         capability: AppleTVCapability = .current
+     ) -> [NuvioStream] {
+         let source = sourceStreams(streams: streams, groups: groups, selectedAddonId: nil)
+@@ -4766,7 +4779,10 @@ enum StreamPickerListBuilder {
+             preferAV1Sources: preferAV1Sources,
+             capability: capability
+         )
+-        var result = displayed.filter { $0.unavailabilityReason == nil && !$0.isNotPlayable }
++        var result = OnDemandSettings.automaticChoices(
++            displayed.filter { $0.unavailabilityReason == nil && !$0.isNotPlayable },
++            allowed: allowsOnDemand, continuing: preferredTags?.bingeGroup
++        )
+ 
+         if let preferredTags,
+            preferredTags.bingeGroup != nil || preferredTags.releaseFingerprint != nil {
+@@ -5361,6 +5377,7 @@ struct TvDetailsContent: View {
+     @AppStorage(SettingsKey.shuffleAllSeries) private var shuffleAllSeries = false
+     /// Redraws the Shuffle button after it's turned on or off.
+     @State private var shuffleRevision = 0
++    @AppStorage(OnDemandSettings.playDirectKey) private var onDemandPlaysDirect = false
+     @AppStorage(SettingsKey.smartStreamSelection) private var smartStreamSelection = false
+     @AppStorage(SettingsKey.reuseLastLink) private var reuseLastLink = false
+     @AppStorage(SettingsKey.trailersEnabled) private var trailersEnabled = true
+@@ -5820,7 +5837,8 @@ struct TvDetailsContent: View {
+         playTarget: TvDetailsPlayTarget,
+         episodes: [NuvioVideo]
+     ) -> some View {
+-        let canBypassPicker = smartStreamSelection || (reuseLastLink && hasStoredPlaybackStream(for: playTarget))
++        let playsDirect = onDemandPlaysDirect && IPTVVODItem.isPortalVODContentID(meta.id)
++        let canBypassPicker = smartStreamSelection || playsDirect || (reuseLastLink && hasStoredPlaybackStream(for: playTarget))
+         TvDetailsActionRow(
+             isInWatchlist: uiState.isInWatchlist,
+             isWatched: isWatchedForDetails(meta),
+@@ -12421,6 +12439,7 @@ private struct TvDetailsEpisodes: View {
+     @State private var fillerEpisodeIDs: Set<String> = []
+     @State private var recapEpisodeIDs: Set<String> = []
+     @State private var ratingOrderRevision: UInt64 = 0
++    @AppStorage(OnDemandSettings.playDirectKey) private var onDemandPlaysDirect = false
+     @AppStorage(SettingsKey.smartStreamSelection) private var smartStreamSelection = false
+     @AppStorage(SettingsKey.reuseLastLink) private var reuseLastLink = false
+     @AppStorage(SettingsKey.revealNextEpisodeSpoilers) private var revealNextEpisodeSpoilers = false
+@@ -13073,7 +13092,8 @@ private struct TvDetailsEpisodes: View {
+             onPlayManually: onPlayManually != nil ? { onPlayManually?(video) } : nil,
+             // Only the focused card's menu can open, so only it looks for a saved link (a file read
+             // and a decode, which every card used to do on every move).
+-            smartStreamSelection: smartStreamSelection || (reuseLastLink && itemIndex == episodeScrollIndex && LastPlaybackStreamStore.load(metaId: meta.id, season: video.season, episode: video.episode, meta: meta, profileId: ProfileSettings.activeProfileID) != nil),
++            smartStreamSelection: smartStreamSelection || (onDemandPlaysDirect && IPTVVODItem.isPortalVODContentID(meta.id))
++                || (reuseLastLink && itemIndex == episodeScrollIndex && LastPlaybackStreamStore.load(metaId: meta.id, season: video.season, episode: video.episode, meta: meta, profileId: ProfileSettings.activeProfileID) != nil),
+             onBack: onBack,
+             focus: cardFocus,
+             onMoveDown: onMoveDownFromEpisode,
+diff --git a/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVLiveView.swift b/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVLiveView.swift
+index 50e021a..f6d4048 100644
+--- a/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVLiveView.swift
++++ b/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVLiveView.swift
+@@ -122,6 +122,7 @@ struct IPTVLiveView: View {
+     var onOpenMultiview: ((IPTVMultiviewLaunchContext) -> Void)? = nil
+     /// Only the games page, as its own page of the main menu.
+     var isSportsPage = false
++    var onSearch: (() -> Void)?
+     @Environment(\.scenePhase) private var scenePhase
+     @AppStorage(SettingsKey.amoled) private var amoled = false
+     @AppStorage(SettingsKey.amoledSurfaces) private var amoledSurfaces = false
+@@ -1104,6 +1105,7 @@ struct IPTVLiveView: View {
+                 homeGroup = group
+                 recomputeVisibleChannels()
+             },
++            onSearch: onSearch,
+             onPlay: pressChannel,
+             onPlayCatchup: { channel, programme in playCatchup(channel: channel, programme: programme) },
+             onRecord: { channel, programme, toNAS in record(channel: channel, programme: programme, toNAS: toNAS) },
+@@ -7985,7 +7987,7 @@ private struct IPTVInlinePreviewTarget: Equatable {
+ }
+ 
+ @MainActor
+-private final class IPTVInlineAetherPreviewController {
++final class IPTVInlineAetherPreviewController {
+     let engine: AetherEngine
+     let playerView: AetherPlayerView
+ 
+@@ -8182,7 +8184,7 @@ private final class IPTVInlineAetherPreviewController {
+     }
+ }
+ 
+-private struct IPTVAetherVideoSurface: UIViewRepresentable {
++struct IPTVAetherVideoSurface: UIViewRepresentable {
+     let controller: IPTVInlineAetherPreviewController
+ 
+     func makeUIView(context: Context) -> AetherPlayerView {
+diff --git a/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVOneScreenView.swift b/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVOneScreenView.swift
+index 540b227..39279ed 100644
+--- a/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVOneScreenView.swift
++++ b/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVOneScreenView.swift
+@@ -2,7 +2,7 @@ import SwiftUI
+ 
+ /// Where the remote is on the Live TV screen.
+ enum IPTVOneScreenTarget: Hashable {
+-    enum Chip: Hashable { case earlier, now, evening, late, tomorrow, later, retry }
++    enum Chip: Hashable { case earlier, now, evening, late, tomorrow, later, search, retry }
+ 
+     case picture
+     case chip(Chip)
+@@ -56,6 +56,7 @@ struct IPTVOneScreenView<Picture: View>: View {
+     @Binding var focusRequest: UUID?
+     let programmes: (IPTVBaseChannel) -> [IPTVProgramme]
+     let onSelectGroup: (IPTVHomeGroup) -> Void
++    let onSearch: (() -> Void)?
+     let onPlay: (IPTVBaseChannel) -> Void
+     let onPlayCatchup: (IPTVBaseChannel, IPTVProgramme) -> Void
+     let onRecord: (IPTVBaseChannel, IPTVProgramme, _ toNAS: Bool) -> Void
+@@ -105,6 +106,7 @@ struct IPTVOneScreenView<Picture: View>: View {
+         return options.smallHeader ? 152 : 226
+     }
+ 
++    @State private var foundPoster: (title: String, url: URL)?
+     @FocusState private var focus: IPTVOneScreenTarget?
+     @ObservedObject private var reminders = IPTVReminderStore.shared
+     @State private var recordingIDs = DownloadManager.shared.recordingIDs
+@@ -209,7 +211,7 @@ struct IPTVOneScreenView<Picture: View>: View {
+             }
+ 
+             if options.showInfoPanel {
+-                if options.showPosters, let url = shown?.programme?.imageURL.flatMap(URL.init(string:)) {
++                if options.showPosters, let url = programmePicture {
+                     IPTVChannelLogoImage(url: url, maxPixelSize: headerHeight * 2) { Color.clear }
+                         .frame(width: headerHeight, height: headerHeight)
+                         .clipShape(RoundedRectangle(cornerRadius: 12))
+@@ -227,6 +229,34 @@ struct IPTVOneScreenView<Picture: View>: View {
+                 .monospacedDigit()
+                 .foregroundColor(.white.opacity(0.9))
+         }
++        .task(id: wantedPoster) { await findPoster() }
++    }
++
++    /// The guide's own picture, else the title's poster.
++    private var programmePicture: URL? {
++        if let url = shown?.programme?.imageURL.flatMap(URL.init(string:)) { return url }
++        guard let foundPoster, foundPoster.title == wantedPoster else { return nil }
++        return foundPoster.url
++    }
++
++    /// The programme whose poster is looked for: none with a picture of its own, and no games.
++    private var wantedPoster: String? {
++        guard options.showInfoPanel, options.showPosters, let programme = shown?.programme,
++              programme.imageURL.flatMap(URL.init(string:)) == nil,
++              !IPTVChannelFilter.isSportsEventTitle(programme.title),
++              programme.category?.localizedCaseInsensitiveContains("sport") != true else { return nil }
++        return programme.title
++    }
++
++    private func findPoster() async {
++        guard let title = wantedPoster, foundPoster?.title != title else { return }
++        let isEpisode = shown?.programme?.episode != nil
++        // Programmes only passed by with the remote aren't looked up.
++        try? await Task.sleep(nanoseconds: 400_000_000)
++        guard !Task.isCancelled else { return }
++        let url = await TitlePosters.shared.poster(title: title, year: nil, kinds: isEpisode ? [.series] : [.movie, .series])
++        guard !Task.isCancelled, let url else { return }
++        foundPoster = (title, url)
+     }
+ 
+     /// The programme under the remote; without one, the channel in the picture.
+@@ -388,6 +418,9 @@ struct IPTVOneScreenView<Picture: View>: View {
+             chip(.later, L10n.string("iptv_guide_later", fallback: "Later"), icon: "chevron.right", enabled: canGoLater) {
+                 windowOverride = IPTVGuideWindow.clamped(windowStart.addingTimeInterval(IPTVGuideWindow.span), now: now)
+             }
++            if let onSearch {
++                chip(.search, L10n.string("nav_search", fallback: "Search"), icon: "magnifyingglass", action: onSearch)
++            }
+             Spacer(minLength: 12)
+             if isLoadingGuide {
+                 ProgressView()
+diff --git a/tvosApp/NuvioTV/Sources/UI/IPTV/OnDemandView.swift b/tvosApp/NuvioTV/Sources/UI/IPTV/OnDemandView.swift
+index 1c997bb..a53f12f 100644
+--- a/tvosApp/NuvioTV/Sources/UI/IPTV/OnDemandView.swift
++++ b/tvosApp/NuvioTV/Sources/UI/IPTV/OnDemandView.swift
+@@ -8,13 +8,15 @@ struct OnDemandView: View {
+     var detailsClosedGeneration: UInt = 0
+     let onOpen: (String, String) -> Void
+     let onOpenLiveTV: () -> Void
++    let onSearch: () -> Void
+ 
+     @AppStorage(SettingsKey.amoled) private var amoled = false
+     @AppStorage(SettingsKey.bodyColor) private var bodyColor = SettingsBackground.charcoal.rawValue
+     @AppStorage(OnDemandSettings.sortKey) private var sortRaw = OnDemandCatalog.Sort.provider.rawValue
+ 
++    @AppStorage(OnDemandSettings.mergeKey) private var merge = true
++
+     @State private var show = OnDemandCatalog.Show.all
+-    @State private var search = ""
+     @State private var groups: [OnDemandGroup] = []
+     @State private var openGroupID: String?
+     @State private var hasProvider = true
+@@ -35,7 +37,7 @@ struct OnDemandView: View {
+         let revision: Int
+         let show: OnDemandCatalog.Show
+         let sort: OnDemandCatalog.Sort
+-        let search: String
++        let merge: Bool
+     }
+ 
+     var body: some View {
+@@ -57,11 +59,8 @@ struct OnDemandView: View {
+             guard isActive else { return }
+             await load(force: false)
+         }
+-        .task(id: RowsKey(isActive: isActive, revision: revision, show: show, sort: sort, search: search)) {
++        .task(id: RowsKey(isActive: isActive, revision: revision, show: show, sort: sort, merge: merge)) {
+             guard isActive else { return }
+-            // Typing doesn't sort the whole list for every letter.
+-            if !search.isEmpty { try? await Task.sleep(nanoseconds: 250_000_000) }
+-            guard !Task.isCancelled else { return }
+             await buildRows()
+         }
+         .onReceive(NotificationCenter.default.publisher(for: IPTVVODLibraryIndex.changedNotification).receive(on: RunLoop.main)) { _ in
+@@ -99,7 +98,7 @@ struct OnDemandView: View {
+         let scope = IPTVLiveView.combinedCategoryPreferencesID
+         let moviePreferences = IPTVCategoryPreferencesStore.load(defaults: defaults, sourceID: scope, scope: .vodMovies)
+         let seriesPreferences = IPTVCategoryPreferencesStore.load(defaults: defaults, sourceID: scope, scope: .vodSeries)
+-        let (show, sort, search) = (show, sort, search)
++        let (show, sort, merge) = (show, sort, merge)
+         let rule = LiveTVLock.shared.isUnlocked ? LiveTVLock.Rule() : LiveTVLock.rule(defaults)
+         let built = await Task.detached(priority: .userInitiated) {
+             OnDemandCatalog.rows(
+@@ -109,7 +108,7 @@ struct OnDemandView: View {
+                 seriesPreferences: seriesPreferences,
+                 show: show,
+                 sort: sort,
+-                search: search
++                merge: merge
+             )
+         }.value
+         guard !Task.isCancelled else { return }
+@@ -149,9 +148,7 @@ struct OnDemandView: View {
+                     chip(choice.rawValue, isOn: show == choice) { show = choice }
+                         .accessibilityIdentifier("ondemand.show.\(choice.rawValue)")
+                 }
+-                TextField("Search On Demand", text: $search)
+-                    .font(.system(size: 22))
+-                    .frame(width: 330)
++                chip("Search", icon: "magnifyingglass", action: onSearch)
+                     .accessibilityIdentifier("ondemand.search")
+             }
+             chip("Sort: \(sort.rawValue)", icon: "arrow.up.arrow.down") {
+@@ -240,7 +237,7 @@ struct OnDemandView: View {
+         let id = cardID(item, in: group)
+         return Button { open(item, card: id) } label: {
+             VStack(alignment: .leading, spacing: 10) {
+-                poster(item)
++                OnDemandPoster(item: item)
+                     .frame(width: 200, height: 300)
+                     .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                     .overlay(IPTVFocusOutline(shape: RoundedRectangle(cornerRadius: 14, style: .continuous)))
+@@ -257,21 +254,6 @@ struct OnDemandView: View {
+         .accessibilityIdentifier("ondemand.card.\(item.providerID)")
+     }
+ 
+-    private func poster(_ item: IPTVVODItem) -> some View {
+-        ZStack {
+-            Color.white.opacity(0.08)
+-            AsyncImage(url: item.posterURL) { phase in
+-                if let image = phase.image {
+-                    image.resizable().scaledToFill()
+-                } else {
+-                    Image(systemName: item.kind == .movie ? "film" : "play.rectangle.on.rectangle")
+-                        .font(.system(size: 40))
+-                        .foregroundColor(.white.opacity(0.35))
+-                }
+-            }
+-        }
+-    }
+-
+     private func seeAll(_ group: OnDemandGroup) -> some View {
+         Button {
+             openGroupID = group.id
+@@ -308,8 +290,6 @@ struct OnDemandView: View {
+             } else if isLoading || !hasLoaded {
+                 ProgressView()
+                 Text("Getting your provider's movies and series…").font(.system(size: 24, weight: .medium))
+-            } else if !search.isEmpty {
+-                Text("Nothing found for “\(search)”").font(.system(size: 28, weight: .bold))
+             } else {
+                 Text("Your provider sent no movies or series").font(.system(size: 30, weight: .bold))
+                 Text("It may be busy, or your subscription may only have channels.")
+diff --git a/tvosApp/NuvioTV/Sources/UI/Search/NativeSearchView.swift b/tvosApp/NuvioTV/Sources/UI/Search/NativeSearchView.swift
+index d9452b5..bcb4e8e 100644
+--- a/tvosApp/NuvioTV/Sources/UI/Search/NativeSearchView.swift
++++ b/tvosApp/NuvioTV/Sources/UI/Search/NativeSearchView.swift
+@@ -242,6 +242,7 @@ private enum NativeSearchGridMetrics {
+ 
+ struct NativeSearchView: View {
+     @StateObject private var viewModel: SearchViewModel
++    @ObservedObject private var provider = ProviderSearch.shared
+     let showDiscover: Bool
+     let discoverInSidebar: Bool
+     var forcedLayoutMode: TVOSKeyboardLayoutMode? = nil
+@@ -321,6 +322,7 @@ struct NativeSearchView: View {
+     var body: some View {
+         ZStack(alignment: .top) {
+             Color.nuvioBackground(amoled: amoled, body: bodyColor).ignoresSafeArea()
++            SearchPreviewBackground()
+ 
+             TVOSKeyboardLayoutDetector(
+                 layoutMode: $detectedKeyboardMode,
+@@ -346,6 +348,9 @@ struct NativeSearchView: View {
+             EmptyView()
+             #endif
+         }
++        .modifier(ProviderSearchFollower(
++            text: viewModel.searchText, kind: viewModel.selectedType, isActive: isActive, isCovered: isFullScreenOverlayPresented
++        ))
+         .onAppear {
+             viewModel.reloadRecent()
+         }
+@@ -648,6 +653,7 @@ struct NativeSearchView: View {
+               !discoverOverlayTransitionActive,
+               !isShowingBlockingLoading,
+               viewModel.error == nil,
++              provider.sections(above: true).isEmpty,
+               let firstResultID = visibleResults.first?.id else { return }
+ 
+         resultFocusGeneration &+= 1
+@@ -947,17 +953,26 @@ struct NativeSearchView: View {
+     // MARK: - Results
+ 
+     private var visibleResults: [NuvioMeta] {
++        guard provider.scope.catalog else { return [] }
+         resultsMemo.update(viewModel.results, revision: viewModel.resultsRevision, hideUnreleased: hideUnreleased)
+         return resultsMemo.titles
+     }
+ 
+     private var visibleResultIDs: [String] {
++        guard provider.scope.catalog else { return [] }
+         resultsMemo.update(viewModel.results, revision: viewModel.resultsRevision, hideUnreleased: hideUnreleased)
+         return resultsMemo.ids
+     }
+ 
+     private var isShowingBlockingLoading: Bool {
+-        viewModel.isLoading && visibleResults.isEmpty
++        hasNothing && ((provider.scope.catalog && viewModel.isLoading) || provider.isSearching)
++    }
++
++    private var hasNothing: Bool { visibleResults.isEmpty && !provider.hasResults }
++
++    private func openProviderTitle(_ item: IPTVVODItem) {
++        viewModel.commitCurrentSearch()
++        onContentClick(item.id, item.kind == .series ? "series" : "movie")
+     }
+ 
+     private var gridSuggestionTitles: [String] {
+@@ -984,11 +999,11 @@ struct NativeSearchView: View {
+                     .scaleEffect(1.6)
+                     .tint(.white)
+             }
+-        } else if let error = viewModel.error, visibleResults.isEmpty {
++        } else if let error = viewModel.error, hasNothing {
+             centeredState {
+                 messageState(icon: "wifi.exclamationmark", title: error)
+             }
+-        } else if visibleResults.isEmpty {
++        } else if hasNothing {
+             let reason = viewModel.emptyStateReason ?? .noResults
+             centeredState {
+                 messageState(
+@@ -1010,6 +1025,19 @@ struct NativeSearchView: View {
+         return L10n.format("tvos_search_result_count_other", fallback: "%d results", count)
+     }
+ 
++    private func providerRows(above: Bool, isGridMode: Bool) -> some View {
++        ProviderSearchRows(
++            sections: provider.sections(above: above),
++            onFocus: {
++                guard !isGridMode else { return }
++                withAnimation(.easeInOut(duration: 0.25)) { searchPresented = false }
++            },
++            onTop: above ? { if !isGridMode { showKeyboard() } } : nil,
++            onLeading: isGridMode ? { transferFocusToGridKeyboard() } : nil,
++            onOpen: openProviderTitle
++        )
++    }
++
+     private func resultsGrid(isGridMode: Bool) -> some View {
+         let cols = isGridMode ? gridModeColumns : linearModeColumns
+         let colCount = isGridMode ? effectiveGridColumnCount : nativeGridColumnCount
+@@ -1026,6 +1054,8 @@ struct NativeSearchView: View {
+                     .frame(height: 1)
+                     .id("native-search-results-top")
+ 
++                providerRows(above: true, isGridMode: isGridMode)
++
+                 LazyVGrid(columns: cols, alignment: .center, spacing: NativeSearchGridMetrics.linearPosterGap) {
+                     ForEach(Array(visibleResults.enumerated()), id: \.element.id) { index, item in
+                         PosterGridCard(
+@@ -1044,7 +1074,7 @@ struct NativeSearchView: View {
+                                         transferFocusToGridKeyboard()
+                                     }
+                                 } else {
+-                                    if index < colCount, direction == .up {
++                                    if index < colCount, direction == .up, provider.sections(above: true).isEmpty {
+                                         transferFirstRowFocusToKeyboard()
+                                     }
+                                 }
+@@ -1081,6 +1111,8 @@ struct NativeSearchView: View {
+                 .padding(.top, 16)
+                 .padding(.horizontal, NativeSearchGridMetrics.gridContentInset)
+                 .background(TVTopBarScrollAnchor())
++
++                providerRows(above: false, isGridMode: isGridMode)
+             }
+             .onChange(of: resultsScrollTopGeneration) { _, _ in
+                 withAnimation(.easeInOut(duration: 0.2)) {
+@@ -1112,7 +1144,8 @@ struct NativeSearchView: View {
+            visibleResults.contains(where: { $0.id == saved }) {
+             return saved
+         }
+-        return visibleResults.first?.id
++        // With rows above the grid, focus goes into the first of them.
++        return provider.sections(above: true).isEmpty ? visibleResults.first?.id : nil
+     }
+ 
+     private var cardSizeScale: CGFloat { cardAppearance.sizeScale }
+diff --git a/tvosApp/NuvioTV/Sources/UI/Search/NetflixSearchView.swift b/tvosApp/NuvioTV/Sources/UI/Search/NetflixSearchView.swift
+index 500424d..8846147 100644
+--- a/tvosApp/NuvioTV/Sources/UI/Search/NetflixSearchView.swift
++++ b/tvosApp/NuvioTV/Sources/UI/Search/NetflixSearchView.swift
+@@ -68,6 +68,7 @@ private final class NetflixSearchCellFrameCache {
+ 
+ struct NetflixSearchView: View {
+     @StateObject private var viewModel: NetflixSearchViewModel
++    @ObservedObject private var provider = ProviderSearch.shared
+     let showDiscover: Bool
+     let discoverInSidebar: Bool
+     let isFullScreenOverlayPresented: Bool
+@@ -161,6 +162,7 @@ struct NetflixSearchView: View {
+     var body: some View {
+         ZStack(alignment: .top) {
+             Color.nuvioBackground(amoled: amoled, body: bodyColor).ignoresSafeArea()
++            SearchPreviewBackground()
+ 
+             TVOSKeyboardLayoutDetector(
+                 layoutMode: $detectedKeyboardMode,
+@@ -186,6 +188,9 @@ struct NetflixSearchView: View {
+             EmptyView()
+             #endif
+         }
++        .modifier(ProviderSearchFollower(
++            text: viewModel.searchText, kind: viewModel.selectedType, isActive: isActive, isCovered: isFullScreenOverlayPresented
++        ))
+         .onAppear {
+             viewModel.reloadRecent()
+         }
+@@ -456,7 +461,7 @@ struct NetflixSearchView: View {
+                 transferFocusToGridKeyboard()
+             }
+         } else if index < colCount {
+-            if direction == .up {
++            if direction == .up, provider.sections(above: true).isEmpty {
+                 transferFirstRowFocusToAllFilter()
+             }
+         }
+@@ -840,6 +845,7 @@ struct NetflixSearchView: View {
+               !discoverOverlayTransitionActive,
+               !isShowingBlockingLoading,
+               viewModel.error == nil,
++              provider.sections(above: true).isEmpty,
+               let firstResultID = visibleResults.first?.id else { return }
+ 
+         resultFocusGeneration &+= 1
+@@ -933,12 +939,20 @@ struct NetflixSearchView: View {
+     // MARK: - Results: text list + poster grid
+ 
+     private var visibleResults: [NuvioMeta] {
++        guard provider.scope.catalog else { return [] }
+         guard hideUnreleased else { return viewModel.results }
+         return viewModel.results.filter { !ContentReleasePolicy.isUnreleased($0) }
+     }
+ 
+     private var isShowingBlockingLoading: Bool {
+-        viewModel.isLoading && visibleResults.isEmpty
++        hasNothing && ((provider.scope.catalog && viewModel.isLoading) || provider.isSearching)
++    }
++
++    private var hasNothing: Bool { visibleResults.isEmpty && !provider.hasResults }
++
++    private func openProviderTitle(_ item: IPTVVODItem) {
++        viewModel.commitCurrentSearch()
++        onContentClick(item.id, item.kind == .series ? "series" : "movie")
+     }
+ 
+     private var visibleResultIDs: [String] { visibleResults.map(\.id) }
+@@ -959,11 +973,11 @@ struct NetflixSearchView: View {
+                     .scaleEffect(1.6)
+                     .tint(.white)
+             }
+-        } else if let error = viewModel.error, visibleResults.isEmpty {
++        } else if let error = viewModel.error, hasNothing {
+             centeredState {
+                 messageState(icon: "wifi.exclamationmark", title: error)
+             }
+-        } else if visibleResults.isEmpty {
++        } else if hasNothing {
+             let reason = viewModel.emptyStateReason ?? .noResults
+             centeredState {
+                 messageState(
+@@ -985,11 +999,11 @@ struct NetflixSearchView: View {
+                     .scaleEffect(1.6)
+                     .tint(.white)
+             }
+-        } else if let error = viewModel.error, visibleResults.isEmpty {
++        } else if let error = viewModel.error, hasNothing {
+             centeredState {
+                 messageState(icon: "wifi.exclamationmark", title: error)
+             }
+-        } else if visibleResults.isEmpty {
++        } else if hasNothing {
+             let reason = viewModel.emptyStateReason ?? .noResults
+             centeredState {
+                 messageState(
+@@ -1081,6 +1095,20 @@ struct NetflixSearchView: View {
+         .defaultFocusIfAvailable($focusedItemID, defaultItemFocusID)
+     }
+ 
++    private func providerRows(above: Bool) -> some View {
++        let isGridMode = detectedKeyboardMode == .grid
++        return ProviderSearchRows(
++            sections: provider.sections(above: above),
++            onFocus: {
++                guard !isGridMode else { return }
++                withAnimation(.easeInOut(duration: 0.25)) { searchPresented = false }
++            },
++            onTop: above ? { if !isGridMode { showKeyboard() } } : nil,
++            onLeading: isGridMode ? { transferFocusToGridKeyboard() } : nil,
++            onOpen: openProviderTitle
++        )
++    }
++
+     private var resultsGrid: some View {
+         ScrollViewReader { proxy in
+             ScrollView {
+@@ -1088,6 +1116,8 @@ struct NetflixSearchView: View {
+                     .frame(height: 1)
+                     .id("netflix-search-grid-top")
+ 
++                providerRows(above: true)
++
+                 LazyVGrid(columns: gridColumns, alignment: .center, spacing: NetflixSearchMetrics.posterGap) {
+                     ForEach(Array(visibleResults.enumerated()), id: \.element.id) { index, item in
+                         let focusID = "grid:\(item.id)"
+@@ -1136,6 +1166,8 @@ struct NetflixSearchView: View {
+                 .padding(.horizontal, 12)
+                 .padding(.bottom, 40)
+                 .background(TVTopBarScrollAnchor(isActive: focusedItemID?.hasPrefix("list:") != true))
++
++                providerRows(above: false)
+             }
+             .background {
+                 GeometryReader { geometry in
+@@ -1163,7 +1195,8 @@ struct NetflixSearchView: View {
+            visibleResults.contains(where: { "grid:\($0.id)" == saved }) {
+             return saved
+         }
+-        return visibleResults.first.map { "grid:\($0.id)" }
++        // With rows above the grid, focus goes into the first of them.
++        return provider.sections(above: true).isEmpty ? visibleResults.first.map { "grid:\($0.id)" } : nil
+     }
+ 
+     private var defaultItemFocusID: String? {
+diff --git a/tvosApp/NuvioTV/Sources/UI/Search/ProviderSearch.swift b/tvosApp/NuvioTV/Sources/UI/Search/ProviderSearch.swift
+new file mode 100644
+index 0000000..2254bfd
+--- /dev/null
++++ b/tvosApp/NuvioTV/Sources/UI/Search/ProviderSearch.swift
+@@ -0,0 +1,381 @@
++import SwiftUI
++
++/// The TV provider's part of the main search: channels and On Demand titles.
++@MainActor
++final class ProviderSearch: ObservableObject {
++    static let shared = ProviderSearch()
++
++    @Published private(set) var scope = SearchOptions.Scope()
++    @Published private(set) var live: [LiveTVSearch.Hit] = []
++    @Published private(set) var onDemand: [IPTVVODItem] = []
++    @Published private(set) var isSearching = false
++    /// The channel playing behind the results.
++    @Published private(set) var previewing: String?
++    @Published private(set) var previewFailed = false
++    private(set) var preview: IPTVInlineAetherPreviewController?
++
++    /// Plays a channel full screen; set by the main menu.
++    var openChannel: (IPTVHomeLiveChannelItem) -> Void = { _ in }
++
++    private struct Request: Equatable {
++        let words: String
++        let kind: SearchContentType
++        let scope: SearchOptions.Scope
++        let profileID: String
++    }
++
++    private struct Lineup: Sendable {
++        let channels: [IPTVBaseChannel]
++        let guide: [String: [IPTVProgramme]]
++
++        func programmes(_ channel: IPTVBaseChannel) -> [IPTVProgramme] {
++            channel.guideLookupKeys().lazy.compactMap { guide[$0] }.first { !$0.isEmpty } ?? []
++        }
++    }
++
++    private var origin = SearchOptions.Origin.anywhere
++    private var request: Request?
++    private var task: Task<Void, Never>?
++    private var lineup: (profileID: String, task: Task<Lineup, Never>)?
++
++    /// Before the search page is shown.
++    func open(from origin: SearchOptions.Origin) {
++        self.origin = origin
++        readScope()
++    }
++
++    func readScope() {
++        let scope = SearchOptions.scope(from: origin, defaults: ProfileSettings.current)
++        if self.scope != scope { self.scope = scope }
++    }
++
++    /// The search page was left.
++    func close() {
++        stopPreview()
++        origin = .anywhere
++        // Read again next time: channels may have been renamed, hidden or updated meanwhile.
++        lineup = nil
++        request = nil
++    }
++
++    func sections(above: Bool) -> [SearchOptions.Section] {
++        scope.provider(above: above).filter { $0 == .live ? !live.isEmpty : !onDemand.isEmpty }
++    }
++
++    var hasResults: Bool { !live.isEmpty || !onDemand.isEmpty }
++
++    func search(_ text: String, kind: SearchContentType) {
++        let words = text.trimmingCharacters(in: .whitespacesAndNewlines)
++        let request = Request(words: words, kind: kind, scope: scope, profileID: ProfileSettings.activeProfileID ?? "")
++        guard request != self.request else { return }
++        self.request = request
++        task?.cancel()
++        guard words.count >= 2, !request.profileID.isEmpty, scope.live || scope.onDemand else {
++            live = []
++            onDemand = []
++            isSearching = false
++            return
++        }
++        isSearching = true
++        task = Task {
++            try? await Task.sleep(nanoseconds: 300_000_000)
++            guard !Task.isCancelled else { return }
++            async let titlesFound = titles(request)
++            let channelsFound = await channels(request)
++            guard !Task.isCancelled else { return }
++            if live != channelsFound { live = channelsFound }
++            let newTitles = await titlesFound
++            guard !Task.isCancelled else { return }
++            if onDemand != newTitles { onDemand = newTitles }
++            isSearching = false
++        }
++    }
++
++    private func channels(_ request: Request) async -> [LiveTVSearch.Hit] {
++        // A channel is neither a movie nor a series.
++        guard request.scope.live, request.kind == .all else { return [] }
++        if lineup?.profileID != request.profileID {
++            let profileID = request.profileID
++            let isUnlocked = LiveTVLock.shared.isUnlocked
++            lineup = (profileID, Task.detached(priority: .userInitiated) { Self.readLineup(profileID: profileID, isUnlocked: isUnlocked) })
++        }
++        guard let stored = await lineup?.task.value else { return [] }
++        return await Task.detached(priority: .userInitiated) {
++            LiveTVSearch.hits(for: request.words, in: stored.channels, now: Date(), programmes: stored.programmes)
++        }.value
++    }
++
++    private nonisolated static func readLineup(profileID: String, isUnlocked: Bool) -> Lineup {
++        let defaults = ProfileSettings.store(for: profileID)
++        guard let stored = IPTVHomeLiveSnapshotStore.storedLineup(profileID: profileID, defaults: defaults) else {
++            return Lineup(channels: [], guide: [:])
++        }
++        let hiddenChannels = IPTVChannelPreferencesStore.load(defaults: defaults, profileID: profileID).hiddenChannelKeys
++        let enabled = ((try? IPTVSourceStore().load(profileID: profileID)) ?? []).filter(\.isEnabled)
++        let scope = enabled.count == 1 ? enabled[0].id : IPTVLiveView.combinedCategoryPreferencesID
++        let hiddenGroups = IPTVCategoryPreferencesStore.load(defaults: defaults, sourceID: scope).hiddenGroupIDs
++        let rule = isUnlocked ? LiveTVLock.Rule() : LiveTVLock.rule(defaults)
++        let locked = Set(stored.lineup.baseCategoryGroups.filter(rule.locks))
++        let minutes = LiveTVOptions.load(defaults).guideShiftMinutes
++        return Lineup(
++            channels: stored.lineup.baseChannels.filter {
++                $0.streamURL != nil && !hiddenChannels.contains($0.id) && !hiddenGroups.contains($0.group)
++                    && !locked.contains($0.group) && !IPTVNoticeChannel.isNotice(name: $0.name, group: $0.group)
++            },
++            guide: stored.guide.mapValues { LiveTVOptions.shifted($0, minutes: minutes) }
++        )
++    }
++
++    private func titles(_ request: Request) async -> [IPTVVODItem] {
++        guard request.scope.onDemand else { return [] }
++        let index = IPTVVODLibraryIndex.shared
++        let found = await index.searchCatalog(query: request.words, profileID: request.profileID, maxResults: 200)
++            .compactMap { index.item(forContentID: $0.id) }
++        let defaults = ProfileSettings.store(for: request.profileID)
++        func hidden(_ scope: IPTVCategoryScope) -> Set<String> {
++            Set(IPTVCategoryPreferencesStore.load(
++                defaults: defaults, sourceID: IPTVLiveView.combinedCategoryPreferencesID, scope: scope
++            ).hiddenGroupIDs)
++        }
++        let hiddenMovies = hidden(.vodMovies), hiddenSeries = hidden(.vodSeries)
++        let rule = LiveTVLock.shared.isUnlocked ? LiveTVLock.Rule() : LiveTVLock.rule(defaults)
++        let shown = rule.unlocked(found).filter { item in
++            (request.kind == .all || (request.kind == .movie) == (item.kind == .movie))
++                && !(item.category.map((item.kind == .movie ? hiddenMovies : hiddenSeries).contains) ?? false)
++        }
++        return Array((OnDemandSettings.mergesDuplicates(defaults) ? OnDemandCatalog.merged(shown) : shown).prefix(40))
++    }
++
++    // MARK: - Channels
++
++    /// The first OK plays a channel behind the results, the second one full screen.
++    func press(_ hit: LiveTVSearch.Hit) {
++        let item = Self.item(hit)
++        guard previewing != hit.id, SearchOptions.previewsChannels(ProfileSettings.current),
++              let address = IPTVHomeLiveSnapshotStore.address(of: item, profileID: ProfileSettings.activeProfileID ?? ""),
++              let controller = preview ?? IPTVInlineAetherPreviewController() else {
++            stopPreview()
++            openChannel(item)
++            return
++        }
++        preview = controller
++        previewing = hit.id
++        previewFailed = false
++        controller.load(url: address.url, headers: address.headers, channelID: hit.id, onFirstFrame: {}, onError: { [weak self] in
++            guard self?.previewing == hit.id else { return }
++            self?.previewFailed = true
++        })
++    }
++
++    func stopPreview() {
++        preview?.stop()
++        preview = nil
++        if previewing != nil { previewing = nil }
++        previewFailed = false
++    }
++
++    private static func item(_ hit: LiveTVSearch.Hit) -> IPTVHomeLiveChannelItem {
++        let channel = hit.channel, prefix = IPTVPreparedLineup.guidePrefix(for: channel.sourceID)
++        return IPTVHomeLiveChannelItem(
++            id: channel.id, sourceID: channel.sourceID, sourceName: channel.sourceName, rawChannelID: channel.rawChannelID,
++            name: channel.name, logoURL: channel.logoURL?.absoluteString, group: channel.group,
++            streamURL: channel.streamURL?.absoluteString,
++            currentProgrammeTitle: hit.isOn(Date()) ? hit.programme?.title : nil, programmeProgress: nil, isFavorite: false,
++            guideKeys: channel.guideLookupKeys().filter { $0.hasPrefix(prefix) }
++        )
++    }
++}
++
++/// The channel picked in the search, behind the results and dark enough to read them.
++struct SearchPreviewBackground: View {
++    @ObservedObject private var search = ProviderSearch.shared
++
++    var body: some View {
++        if search.previewing != nil, let preview = search.preview {
++            ZStack(alignment: .bottom) {
++                IPTVAetherVideoSurface(controller: preview)
++                Color.black.opacity(0.62)
++                if search.previewFailed {
++                    Text("This channel does not play right now.")
++                        .font(.system(size: 22, weight: .semibold))
++                        .foregroundColor(.white)
++                        .padding(.bottom, 30)
++                }
++            }
++            .ignoresSafeArea()
++            .allowsHitTesting(false)
++            .accessibilityIdentifier("search.preview")
++        }
++    }
++}
++
++/// Keeps the provider's results in step with the search page it is put on.
++struct ProviderSearchFollower: ViewModifier {
++    let text: String
++    let kind: SearchContentType
++    let isActive: Bool
++    let isCovered: Bool
++    @ObservedObject private var search = ProviderSearch.shared
++
++    func body(content: Content) -> some View {
++        content
++            .onChange(of: isActive, initial: true) { _, active in
++                if active {
++                    search.readScope()
++                    search.search(text, kind: kind)
++                } else {
++                    search.close()
++                }
++            }
++            .onChange(of: text) { _, _ in if isActive { search.search(text, kind: kind) } }
++            .onChange(of: kind) { _, _ in if isActive { search.search(text, kind: kind) } }
++            .onChange(of: isCovered) { _, covered in if covered { search.stopPreview() } }
++    }
++}
++
++/// The Live TV and On Demand rows of a search page.
++struct ProviderSearchRows: View {
++    let sections: [SearchOptions.Section]
++    /// Focus came to one of the cards.
++    var onFocus: () -> Void = {}
++    /// Up was pressed in the first row.
++    var onTop: (() -> Void)?
++    /// Left was pressed on the first card of a row.
++    var onLeading: (() -> Void)?
++    let onOpen: (IPTVVODItem) -> Void
++
++    @ObservedObject private var search = ProviderSearch.shared
++    @FocusState private var focused: String?
++
++    var body: some View {
++        VStack(alignment: .leading, spacing: 26) {
++            ForEach(sections, id: \.self) { section in
++                VStack(alignment: .leading, spacing: 10) {
++                    Text(section.title)
++                        .font(.system(size: 27, weight: .bold))
++                        .foregroundColor(.white)
++                        .padding(.leading, 12)
++                    ScrollView(.horizontal, showsIndicators: false) {
++                        LazyHStack(alignment: .top, spacing: 24) {
++                            if section == .live {
++                                ForEach(search.live) { hit in channel(hit) }
++                            } else {
++                                ForEach(search.onDemand) { item in title(item) }
++                            }
++                        }
++                        .padding(.horizontal, 12)
++                        .padding(.vertical, 12)
++                    }
++                    .scrollClipDisabledIfAvailable()
++                    .focusSection()
++                    .onMoveCommand { direction in
++                        if direction == .up, section == sections.first { onTop?() }
++                        if direction == .left, focused == first(of: section) { onLeading?() }
++                    }
++                }
++            }
++        }
++        .frame(maxWidth: .infinity, alignment: .leading)
++        .padding(.bottom, sections.isEmpty ? 0 : 20)
++        .onChange(of: focused) { _, card in if card != nil { onFocus() } }
++    }
++
++    private func first(of section: SearchOptions.Section) -> String? {
++        section == .live ? search.live.first.map { "live|\($0.id)" } : search.onDemand.first?.id
++    }
++
++    private func title(_ item: IPTVVODItem) -> some View {
++        Button { onOpen(item) } label: {
++            VStack(alignment: .leading, spacing: 8) {
++                OnDemandPoster(item: item)
++                    .frame(width: 180, height: 270)
++                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
++                    .overlay(IPTVFocusOutline(shape: RoundedRectangle(cornerRadius: 14, style: .continuous)))
++                Text(item.name)
++                    .font(.system(size: 18, weight: .semibold))
++                    .foregroundColor(.white)
++                    .lineLimit(2)
++                    .multilineTextAlignment(.leading)
++                    .frame(width: 180, height: 48, alignment: .topLeading)
++            }
++        }
++        .buttonStyle(PosterCardButtonStyle())
++        .focusEffectDisabledIfAvailable()
++        .focused($focused, equals: item.id)
++        .accessibilityIdentifier("search.ondemand.\(item.providerID)")
++    }
++
++    private func channel(_ hit: LiveTVSearch.Hit) -> some View {
++        let now = Date(), isPlaying = search.previewing == hit.id, isOn = hit.isOn(now)
++        let tag = isPlaying ? "PLAYING" : isOn ? "LIVE" : hit.programme == nil ? nil : "UPCOMING"
++        return Button { search.press(hit) } label: {
++            VStack(alignment: .leading, spacing: 8) {
++                ZStack(alignment: .topLeading) {
++                    Color.white.opacity(0.1)
++                    IPTVChannelBadgeView(channel: hit.channel, size: CGSize(width: 180, height: 100))
++                        .frame(maxWidth: .infinity, maxHeight: .infinity)
++                    if let tag {
++                        Text(tag)
++                            .font(.system(size: 14, weight: .heavy))
++                            .foregroundColor(.white)
++                            .padding(.horizontal, 8)
++                            .padding(.vertical, 3)
++                            .background(isPlaying || isOn ? Color.red : Color.black.opacity(0.75), in: RoundedRectangle(cornerRadius: 5))
++                            .padding(8)
++                    }
++                }
++                .frame(width: 270, height: 152)
++                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
++                .overlay(IPTVFocusOutline(shape: RoundedRectangle(cornerRadius: 14, style: .continuous)))
++                Text(hit.programme?.title ?? hit.channel.name)
++                    .font(.system(size: 20, weight: .semibold))
++                    .foregroundColor(.white)
++                    .lineLimit(1)
++                Text([subtitleTime(hit, isOn: isOn), hit.channel.name].compactMap { $0 }.joined(separator: " · "))
++                    .font(.system(size: 17, weight: .medium))
++                    .foregroundColor(.white.opacity(0.6))
++                    .lineLimit(1)
++            }
++            .frame(width: 270, alignment: .leading)
++        }
++        .buttonStyle(PosterCardButtonStyle())
++        .focusEffectDisabledIfAvailable()
++        .focused($focused, equals: "live|\(hit.id)")
++        .accessibilityIdentifier("search.live.\(hit.channel.name)")
++    }
++
++    private func subtitleTime(_ hit: LiveTVSearch.Hit, isOn: Bool) -> String? {
++        guard let programme = hit.programme, !isOn else { return nil }
++        return LiveTVOptions.time(programme.start, clock24: LiveTVOptions.current.clock24)
++    }
++}
++
++/// A provider title's poster: the real one where it is found, else what the provider sent.
++struct OnDemandPoster: View {
++    let item: IPTVVODItem
++
++    @AppStorage(OnDemandSettings.postersKey) private var looksUp = true
++    @State private var found: URL?
++
++    var body: some View {
++        ZStack {
++            Color.white.opacity(0.08)
++            AsyncImage(url: found ?? item.posterURL) { phase in
++                if let image = phase.image {
++                    image.resizable().scaledToFill()
++                } else {
++                    Image(systemName: item.kind == .movie ? "film" : "play.rectangle.on.rectangle")
++                        .font(.system(size: 40))
++                        .foregroundColor(.white.opacity(0.35))
++                }
++            }
++        }
++        .task(id: "\(item.id)|\(looksUp)") {
++            guard looksUp else { found = nil; return }
++            // Cards that only fly past aren't looked up.
++            try? await Task.sleep(nanoseconds: 200_000_000)
++            guard !Task.isCancelled else { return }
++            found = await TitlePosters.shared.poster(title: item.name, year: item.year, kinds: [item.kind])
++        }
++    }
++}
+diff --git a/tvosApp/NuvioTV/Sources/UI/Search/SearchView.swift b/tvosApp/NuvioTV/Sources/UI/Search/SearchView.swift
+index 16d8e34..95f093a 100644
+--- a/tvosApp/NuvioTV/Sources/UI/Search/SearchView.swift
++++ b/tvosApp/NuvioTV/Sources/UI/Search/SearchView.swift
+@@ -21,6 +21,7 @@ private enum SearchGridMetrics: ScalablePosterMetrics {
+ 
+ struct SearchView: View {
+     @StateObject private var viewModel: SearchViewModel
++    @ObservedObject private var provider = ProviderSearch.shared
+     let showDiscover: Bool
+     let discoverInSidebar: Bool
+     let isFullScreenOverlayPresented: Bool
+@@ -79,6 +80,7 @@ struct SearchView: View {
+     var body: some View {
+         ZStack(alignment: .top) {
+             Color.nuvioBackground(amoled: amoled, body: bodyColor).ignoresSafeArea()
++            SearchPreviewBackground()
+ 
+             VStack(alignment: .leading, spacing: 24) {
+                 header
+@@ -133,6 +135,9 @@ struct SearchView: View {
+             // area instead of leaving a black bar at the screen edge.
+             .ignoresSafeArea(.container, edges: .bottom)
+         }
++        .modifier(ProviderSearchFollower(
++            text: viewModel.searchText, kind: viewModel.selectedType, isActive: isActive, isCovered: isFullScreenOverlayPresented
++        ))
+         .onAppear {
+             viewModel.reloadRecent()
+         }
+@@ -323,12 +328,20 @@ struct SearchView: View {
+     // MARK: - Results / states
+ 
+     private var visibleResults: [NuvioMeta] {
++        guard provider.scope.catalog else { return [] }
+         guard hideUnreleased else { return viewModel.results }
+         return viewModel.results.filter { !ContentReleasePolicy.isUnreleased($0) }
+     }
+ 
+     private var isShowingBlockingLoading: Bool {
+-        viewModel.isLoading && visibleResults.isEmpty
++        hasNothing && ((provider.scope.catalog && viewModel.isLoading) || provider.isSearching)
++    }
++
++    private var hasNothing: Bool { visibleResults.isEmpty && !provider.hasResults }
++
++    private func openProviderTitle(_ item: IPTVVODItem) {
++        viewModel.commitCurrentSearch()
++        onContentClick(item.id, item.kind == .series ? "series" : "movie")
+     }
+ 
+     @ViewBuilder
+@@ -339,11 +352,11 @@ struct SearchView: View {
+                     .scaleEffect(1.6)
+                     .tint(.white)
+             }
+-        } else if let error = viewModel.error, visibleResults.isEmpty {
++        } else if let error = viewModel.error, hasNothing {
+             centeredState {
+                 messageState(icon: "wifi.exclamationmark", title: error)
+             }
+-        } else if visibleResults.isEmpty {
++        } else if hasNothing {
+             let reason = viewModel.emptyStateReason ?? .noResults
+             centeredState {
+                 messageState(
+@@ -367,6 +380,7 @@ struct SearchView: View {
+ 
+     private var resultsGrid: some View {
+         ScrollView {
++            ProviderSearchRows(sections: provider.sections(above: true), onOpen: openProviderTitle)
+             LazyVGrid(columns: gridColumns, alignment: .center, spacing: SearchGridMetrics.posterGap) {
+                 ForEach(visibleResults) { item in
+                     PosterGridCard(
+@@ -389,6 +403,7 @@ struct SearchView: View {
+             .padding(.top, 16)
+             .padding(.horizontal, SearchGridMetrics.gridContentInset)
+             .background(TVTopBarScrollAnchor())
++            ProviderSearchRows(sections: provider.sections(above: false), onOpen: openProviderTitle)
+         }
+         .focusSection()
+         .defaultFocusIfAvailable($focusedResultID, defaultResultFocusID)
+@@ -402,7 +417,8 @@ struct SearchView: View {
+            visibleResults.contains(where: { $0.id == saved }) {
+             return saved
+         }
+-        return visibleResults.first?.id
++        // With rows above the grid, focus goes into the first of them.
++        return provider.sections(above: true).isEmpty ? visibleResults.first?.id : nil
+     }
+ 
+     private var gridColumns: [GridItem] {
+diff --git a/tvosApp/NuvioTV/Sources/UI/Settings/LiveTVSettingsView.swift b/tvosApp/NuvioTV/Sources/UI/Settings/LiveTVSettingsView.swift
+index 3d206e7..939c6d1 100644
+--- a/tvosApp/NuvioTV/Sources/UI/Settings/LiveTVSettingsView.swift
++++ b/tvosApp/NuvioTV/Sources/UI/Settings/LiveTVSettingsView.swift
+@@ -716,11 +716,25 @@ struct LiveTVSettingsView: View {
+ struct OnDemandSettingsView: View {
+     let accentColor: Color
+ 
+-    static let sections = ["Providers", "Browsing", "Streams List"]
++    static let sections = [
++        "Providers", "Browsing", "Search", "Search from the Guide Shows", "Search from On Demand Shows", "Streams List"
++    ]
+ 
+     @AppStorage(OnDemandSettings.sortKey) private var sort = OnDemandCatalog.Sort.provider.rawValue
+     @AppStorage(OnDemandSettings.streamsKey) private var inStreams = true
+     @AppStorage(OnDemandSettings.positionKey) private var position = OnDemandSettings.Position.last.rawValue
++    @AppStorage(OnDemandSettings.mergeKey) private var merge = true
++    @AppStorage(OnDemandSettings.playDirectKey) private var playDirect = false
++    @AppStorage(OnDemandSettings.postersKey) private var findPosters = true
++    @AppStorage(OnDemandSettings.autoPlayKey) private var autoPlay = false
++    @AppStorage(SearchOptions.orderKey) private var searchOrder = ""
++    @AppStorage(SearchOptions.previewKey) private var previewChannels = true
++    @AppStorage(SearchOptions.guideLiveKey) private var guideLive = true
++    @AppStorage(SearchOptions.guideCatalogKey) private var guideCatalog = false
++    @AppStorage(SearchOptions.guideOnDemandKey) private var guideOnDemand = false
++    @AppStorage(SearchOptions.onDemandLiveKey) private var onDemandLive = false
++    @AppStorage(SearchOptions.onDemandCatalogKey) private var onDemandCatalog = false
++    @AppStorage(SearchOptions.onDemandOnDemandKey) private var onDemandOnDemand = true
+     @State private var isUpdating = false
+     @State private var revision = 0
+ 
+@@ -734,6 +748,12 @@ struct OnDemandSettingsView: View {
+                     value: isUpdating ? "Updating…" : "", accentColor: accentColor
+                 ) { update() }
+                 .settingsEntryAnchor()
++                ForEach(providers) { provider in
++                    toggle(
++                        "Movies & Series from \(provider.name)", "Off: this provider's movies and series are left out",
++                        included(provider.id)
++                    )
++                }
+             }
+             AvonioSettingsSection(leaf: .ondemand, title: "Browsing") {
+                 SettingsChoiceRow(
+@@ -742,12 +762,27 @@ struct OnDemandSettingsView: View {
+                     optionLabels: Dictionary(uniqueKeysWithValues: OnDemandCatalog.Sort.allCases.map { ($0.rawValue, $0.rawValue) }),
+                     accentColor: accentColor
+                 )
++                toggle(
++                    "Merge Duplicates",
++                    "Shows each movie or series once, even when your provider lists several copies. Play lets you pick the version.",
++                    $merge
++                )
++                toggle(
++                    "Play Straight from My Provider",
++                    "Play on a title opened from On Demand starts your provider's copy. Off: Play shows every source. Hold Play to see every source either way.",
++                    $playDirect
++                )
++                toggle(
++                    "Use Posters from My Addons", "The title's own poster where it is found. Off: the provider's images only.",
++                    $findPosters
++                )
+                 SettingsConfirmRow(
+                     title: "Show Hidden Categories", subtitle: "Brings back every On Demand category you hid", value: "\(hiddenCount)",
+                     question: "Show hidden categories?", message: "Every On Demand category you hid comes back.", button: "Show",
+                     accentColor: accentColor
+                 ) { showHidden() }
+             }
++            searchSections
+             AvonioSettingsSection(leaf: .ondemand, title: "Streams List") {
+                 SettingsToggleRow(
+                     title: "On Demand in Streams", subtitle: "Your provider's copy offered with your addon streams for movies and episodes",
+@@ -760,11 +795,70 @@ struct OnDemandSettingsView: View {
+                         optionLabels: Dictionary(uniqueKeysWithValues: OnDemandSettings.Position.allCases.map { ($0.rawValue, $0.rawValue) }),
+                         accentColor: accentColor
+                     )
++                    if position == OnDemandSettings.Position.first.rawValue {
++                        toggle(
++                            "Let Auto-Play Pick On Demand", "Off: automatic playback picks from your addons when they have the title",
++                            $autoPlay
++                        )
++                    }
+                 }
+             }
+         }
+     }
+ 
++    @ViewBuilder
++    private var searchSections: some View {
++        AvonioSettingsSection(
++            leaf: .ondemand, title: "Search", subtitle: "Search from the menu always shows everything, in this order"
++        ) {
++            let order = SearchOptions.order(searchOrder)
++            ForEach(Array(order.enumerated()), id: \.element) { place, section in
++                SettingsActionRow(
++                    title: section.title, subtitle: place == 0 ? "Shown first. Select to move it to the end." : "Select to move it up",
++                    value: "\(place + 1)", accentColor: accentColor
++                ) {
++                    let moved = place == 0
++                        ? Array(order.dropFirst()) + [section] : SearchOptions.moving(section, by: -1, in: order)
++                    searchOrder = moved.map(\.rawValue).joined(separator: ",")
++                }
++            }
++            toggle(
++                "Preview Channels Behind Search",
++                "OK on a channel plays it behind the search results. OK again opens it full screen.", $previewChannels
++            )
++        }
++        AvonioSettingsSection(leaf: .ondemand, title: "Search from the Guide Shows") {
++            toggle("Live TV", "Channels and shows in the guide", $guideLive)
++            toggle("Movies & Series", "Titles from your addons", $guideCatalog)
++            toggle("On Demand", "Your provider's own movies and series", $guideOnDemand)
++        }
++        AvonioSettingsSection(leaf: .ondemand, title: "Search from On Demand Shows") {
++            toggle("Live TV", "Channels and shows in the guide", $onDemandLive)
++            toggle("Movies & Series", "Titles from your addons", $onDemandCatalog)
++            toggle("On Demand", "Your provider's own movies and series", $onDemandOnDemand)
++        }
++    }
++
++    private func toggle(_ title: String, _ subtitle: String, _ isOn: Binding<Bool>) -> some View {
++        SettingsToggleRow(title: title, subtitle: subtitle, isOn: isOn, accentColor: accentColor)
++    }
++
++    private var providers: [IPTVSource] {
++        IPTVVODLibraryIndex.portalSources(profileID: ProfileSettings.activeProfileID ?? "", includingExcluded: true)
++    }
++
++    private func included(_ id: UUID) -> Binding<Bool> {
++        Binding {
++            _ = revision
++            return !OnDemandSettings.excludedPlaylists(ProfileSettings.current).contains(id.uuidString)
++        } set: { isOn in
++            OnDemandSettings.setIncluded(isOn, playlist: id, ProfileSettings.current)
++            revision += 1
++            guard let profileID = ProfileSettings.activeProfileID else { return }
++            Task { await IPTVVODLibraryIndex.shared.syncConfiguredSources(profileID: profileID) }
++        }
++    }
++
+     private func update() {
+         guard !isUpdating, let profileID = ProfileSettings.activeProfileID else { return }
+         isUpdating = true
+diff --git a/tvosApp/NuvioTV/Sources/UI/Settings/SettingsView.swift b/tvosApp/NuvioTV/Sources/UI/Settings/SettingsView.swift
+index 19cf7f7..4347534 100644
+--- a/tvosApp/NuvioTV/Sources/UI/Settings/SettingsView.swift
++++ b/tvosApp/NuvioTV/Sources/UI/Settings/SettingsView.swift
+@@ -993,7 +993,7 @@ enum SettingsKey {
+         streamAddonManifestStates
+     ])
+ 
+-    static let all: [String] = ownKeys + LiveTVOptions.syncedKeys + SportsOptions.syncedKeys
++    static let all: [String] = ownKeys + LiveTVOptions.syncedKeys + SportsOptions.syncedKeys + OnDemandSettings.syncedKeys + SearchOptions.syncedKeys
+ 
+     private static let ownKeys = [
+         profileName, profilePinEnabled, profileAutoSelectLast, profileRequireSelectionAfterBackground,
+@@ -1032,7 +1032,7 @@ enum SettingsKey {
+         mdbListUseTomatoes, mdbListUseMetacritic, mdbListUseTrakt,
+         mdbListUseLetterboxd, mdbListUseAudience,
+         mdbListUseMyAnimeList, mdbListUseTvdb,
+-        debridProvider, debridApiKey, debridEnabled, p2pEnabled, p2pConsentAccepted, nativeIPTVEnabled, showLiveTVHomeRow, AppMenu.orderKey, AppMenu.hiddenKey, AppMenu.sportsKey, AppMenu.openOnKey, OnDemandSettings.menuKey, OnDemandSettings.streamsKey, OnDemandSettings.positionKey, OnDemandSettings.sortKey,
++        debridProvider, debridApiKey, debridEnabled, p2pEnabled, p2pConsentAccepted, nativeIPTVEnabled, showLiveTVHomeRow, AppMenu.orderKey, AppMenu.hiddenKey, AppMenu.sportsKey, AppMenu.openOnKey,
+         p2pHideTorrentStats, p2pCacheLimitGB, cloudLibraryEnabled,
+         torboxAccessToken, premiumizeAccessToken, realDebridAccessToken,
+         aiSubtitlesEnabled, aiSubtitlesProvider, aiSubtitlesGeminiAPIKey, aiSubtitlesGeminiModel,
+diff --git a/tvosApp/NuvioTV/Sources/ViewModels/NetflixSearchViewModel.swift b/tvosApp/NuvioTV/Sources/ViewModels/NetflixSearchViewModel.swift
+index ee281e9..d5f7658 100644
+--- a/tvosApp/NuvioTV/Sources/ViewModels/NetflixSearchViewModel.swift
++++ b/tvosApp/NuvioTV/Sources/ViewModels/NetflixSearchViewModel.swift
+@@ -417,10 +417,12 @@ class NetflixSearchViewModel: ObservableObject {
+     }
+ 
+     private func applyFilter() {
++        // The provider's own titles have a row of their own (see ProviderSearch).
++        let found = allResults.filter { !IPTVVODItem.isPortalVODContentID($0.id) }
+         switch selectedType {
+-        case .all: results = allResults
+-        case .movie: results = allResults.filter { $0.type == "movie" }
+-        case .series: results = allResults.filter { $0.type == "series" }
++        case .all: results = found
++        case .movie: results = found.filter { $0.type == "movie" }
++        case .series: results = found.filter { $0.type == "series" }
+         }
+     }
+ 
+diff --git a/tvosApp/NuvioTV/Sources/ViewModels/SearchViewModel.swift b/tvosApp/NuvioTV/Sources/ViewModels/SearchViewModel.swift
+index 66aae47..cdca52a 100644
+--- a/tvosApp/NuvioTV/Sources/ViewModels/SearchViewModel.swift
++++ b/tvosApp/NuvioTV/Sources/ViewModels/SearchViewModel.swift
+@@ -439,10 +439,12 @@ class SearchViewModel: ObservableObject {
+     }
+ 
+     private func applyFilter() {
++        // The provider's own titles have a row of their own (see ProviderSearch).
++        let found = allResults.filter { !IPTVVODItem.isPortalVODContentID($0.id) }
+         switch selectedType {
+-        case .all: results = allResults
+-        case .movie: results = allResults.filter { $0.type == "movie" }
+-        case .series: results = allResults.filter { $0.type == "series" }
++        case .all: results = found
++        case .movie: results = found.filter { $0.type == "movie" }
++        case .series: results = found.filter { $0.type == "series" }
+         }
+     }
+ 
+diff --git a/tvosApp/NuvioTVTests/ProviderSearchTests.swift b/tvosApp/NuvioTVTests/ProviderSearchTests.swift
+new file mode 100644
+index 0000000..5b6463f
+--- /dev/null
++++ b/tvosApp/NuvioTVTests/ProviderSearchTests.swift
+@@ -0,0 +1,116 @@
++import XCTest
++@testable import NuvioTV
++
++/// Channels and On Demand titles in the main search, and the provider's copy in automatic playback.
++final class ProviderSearchTests: XCTestCase {
++    private var defaults: UserDefaults!
++    private let suite = "ProviderSearchTests"
++
++    override func setUp() {
++        super.setUp()
++        defaults = UserDefaults(suiteName: suite)
++        defaults.removePersistentDomain(forName: suite)
++    }
++
++    override func tearDown() {
++        defaults.removePersistentDomain(forName: suite)
++        super.tearDown()
++    }
++
++    func testTheOrderKeepsEverySection() {
++        XCTAssertEqual(SearchOptions.order(nil), [.live, .onDemand, .catalog])
++        XCTAssertEqual(SearchOptions.order("catalog,nonsense,catalog"), [.catalog, .live, .onDemand])
++        XCTAssertEqual(SearchOptions.moving(.catalog, by: -1, in: [.live, .onDemand, .catalog]), [.live, .catalog, .onDemand])
++        XCTAssertEqual(SearchOptions.moving(.live, by: -1, in: [.live, .onDemand, .catalog]), [.live, .onDemand, .catalog])
++    }
++
++    func testRowsGoAboveOrBelowTheAddonsResults() {
++        defaults.set("live,catalog,ondemand", forKey: SearchOptions.orderKey)
++        let scope = SearchOptions.scope(from: .anywhere, defaults: defaults)
++        XCTAssertEqual(scope.provider(above: true), [.live])
++        XCTAssertEqual(scope.provider(above: false), [.onDemand])
++    }
++
++    func testEachPageSearchesWhatWasChosen() {
++        let guide = SearchOptions.scope(from: .guide, defaults: defaults)
++        XCTAssertTrue(guide.live)
++        XCTAssertFalse(guide.catalog || guide.onDemand)
++        let onDemand = SearchOptions.scope(from: .onDemand, defaults: defaults)
++        XCTAssertTrue(onDemand.onDemand)
++        XCTAssertFalse(onDemand.catalog || onDemand.live)
++        // Everything switched off would find nothing at all.
++        defaults.set(false, forKey: SearchOptions.guideLiveKey)
++        XCTAssertEqual(SearchOptions.scope(from: .guide, defaults: defaults), SearchOptions.Scope())
++        // Without Live TV only the add-ons are left.
++        defaults.set(false, forKey: SettingsKey.nativeIPTVEnabled)
++        let off = SearchOptions.scope(from: .onDemand, defaults: defaults)
++        XCTAssertTrue(off.catalog)
++        XCTAssertFalse(off.live || off.onDemand)
++    }
++
++    func testChannelsAreFoundByNameNumberAndProgramme() {
++        let now = Date(timeIntervalSince1970: 1_800_000_000)
++        func channel(_ name: String, _ number: Int) -> IPTVBaseChannel {
++            var channel = IPTVBaseChannel(
++                id: name, sourceID: UUID(), sourceName: "S", rawChannelID: name, name: name, logoURL: nil,
++                group: "AT", category: "AT", guideID: nil, brandColorIndex: 0, logoText: "X", streamURL: nil
++            )
++            channel.number = number
++            return channel
++        }
++        func programme(_ channel: String, _ title: String, from: Double, to: Double) -> IPTVProgramme {
++            IPTVProgramme(
++                channelID: channel, title: title, start: now.addingTimeInterval(from * 3_600), end: now.addingTimeInterval(to * 3_600)
++            )
++        }
++        let guide = [
++            "ORF 1": [programme("ORF 1", "Küchenschlacht", from: -1, to: 1)],
++            "Arte": [programme("Arte", "Tatort", from: -3, to: -1), programme("Arte", "Tatort: Wien", from: 2, to: 4)],
++            "ZDF": [programme("ZDF", "Tatort", from: 7, to: 8)]
++        ]
++        let channels = [channel("ORF 1", 1), channel("Arte", 12), channel("ZDF", 2)]
++        func find(_ query: String) -> [LiveTVSearch.Hit] {
++            LiveTVSearch.hits(for: query, in: channels, now: now) { guide[$0.id] ?? [] }
++        }
++        XCTAssertEqual(find("orf").map(\.channel.name), ["ORF 1"])
++        XCTAssertEqual(find("orf").first?.isOn(now), true)
++        XCTAssertEqual(find("12").map(\.channel.name), ["Arte"])
++        XCTAssertEqual(find("kuchen").map(\.channel.name), ["ORF 1"])
++        XCTAssertEqual(find("tatort").map { $0.programme?.title }, ["Tatort: Wien"], "neither past nor too far ahead")
++        XCTAssertTrue(find("t").isEmpty)
++    }
++
++    func testOnlyTheVeryTitleGivesAPoster() {
++        func candidate(_ name: String, _ year: String?, poster: String? = "https://example.test/p.jpg") -> TitlePosters.Candidate {
++            TitlePosters.Candidate(name: name, poster: poster, releaseInfo: year)
++        }
++        let all = [candidate("Halloween", "1978"), candidate("Halloween", "2018"), candidate("Halloween Ends", "2022")]
++        XCTAssertEqual(TitlePosters.best(for: "halloween", year: 2018, among: all)?.year, 2018)
++        XCTAssertEqual(TitlePosters.best(for: "halloween", year: 2017, among: all)?.year, 2018)
++        XCTAssertEqual(TitlePosters.best(for: "halloween", year: nil, among: all)?.year, 1978)
++        XCTAssertNil(TitlePosters.best(for: "halloween", year: 2001, among: all))
++        XCTAssertNil(TitlePosters.best(for: "halloween", year: nil, among: [candidate("Halloween", "1978", poster: nil)]))
++    }
++
++    func testAutomaticPlaybackLeavesTheProvidersCopyToTheViewer() {
++        func stream(_ addon: String) -> NuvioStream {
++            NuvioStream(url: "https://example.test/\(addon).mkv", name: addon, description: nil, addonName: addon)
++        }
++        let own = stream(IPTVVODLibraryIndex.onDemandTitle), other = stream("Addon")
++        func choices(_ streams: [NuvioStream], allowed: Bool = false, continuing: String? = nil) -> [String?] {
++            OnDemandSettings.automaticChoices(streams, allowed: allowed, continuing: continuing).map(\.addonName)
++        }
++        XCTAssertEqual(choices([own, other]), ["Addon"])
++        XCTAssertEqual(choices([own]), [own.addonName], "nothing else is there")
++        XCTAssertEqual(choices([own, other], allowed: true), [own.addonName, "Addon"])
++        XCTAssertEqual(choices([own, other], continuing: OnDemandSettings.bingePrefix + "x"), [own.addonName, "Addon"])
++    }
++
++    func testAPlaylistCanBeLeftOut() {
++        let id = UUID()
++        OnDemandSettings.setIncluded(false, playlist: id, defaults)
++        XCTAssertEqual(OnDemandSettings.excludedPlaylists(defaults), [id.uuidString])
++        OnDemandSettings.setIncluded(true, playlist: id, defaults)
++        XCTAssertTrue(OnDemandSettings.excludedPlaylists(defaults).isEmpty)
++    }
++}
