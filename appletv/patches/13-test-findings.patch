@@ -1,0 +1,270 @@
+diff --git a/tvosApp/NuvioTV/Resources/SettingsGuides/appearance.md b/tvosApp/NuvioTV/Resources/SettingsGuides/appearance.md
+index dcd2fbf..6dffe33 100644
+--- a/tvosApp/NuvioTV/Resources/SettingsGuides/appearance.md
++++ b/tvosApp/NuvioTV/Resources/SettingsGuides/appearance.md
+@@ -15,10 +15,8 @@ Where: Settings › Appearance. How Nuvio looks: cards, sidebar, colors, font, l
+ ![Settings › Appearance › Sidebar › Top Navigation Bar](images/appearance-sidebar-top-navigation-bar.jpg)
+ 
+ - [Top Navigation Bar](setting:settings_top_navigation) (off by default): the Apple TV top tab bar instead of the sidebar.
+-- [Calendar](setting:nav_calendar) (on): shows the Calendar section (the episodes, anime and movies coming out for the titles you follow; see the calendar guide).
+-- [Downloads](setting:nav_downloads) (on): shows the Downloads section (films, episodes and TV recordings saved on this Apple TV). When hidden, the progress in the corner still opens it.
+-- [Live TV](setting:nav_live_tv) (off): shows Live TV in the navigation. [Show Live TV Row on Home](setting:iptv_show_home_row;group=settings_sidebar_tabs) (on, only with Live TV set up) pins favourite and recent channels on Home.
+-  To set up Live TV (IPTV): turn on Live TV here, open Live TV in the navigation and add a source: an **M3U playlist** (its URL), **Xtream Codes** or a **Stalker Portal** (address and login), or import channels from an installed add-on that has Live TV. With Xtream Codes or a Stalker portal, the portal's Movies and Series can be browsed too. Everything about it is in the Live TV guide.
++- Which pages are in the menu, and which one the app opens on, is in Settings › Menu & Features: [Live TV](setting:=Live%20TV;group==Pages), [Calendar](setting:=Calendar;group==Pages) and [Recordings](setting:=Recordings;group==Pages) (your recordings and downloads) can each be turned off there. [Show Live TV on Home](setting:iptv_show_home_row;group=nav_live_tv) (on, only with Live TV set up) pins favourite and recent channels on Home.
++  To set up Live TV (IPTV): open Settings › Live TV and add a source: an **M3U playlist** (its URL), **Xtream Codes** or a **Stalker Portal** (address and login), or import channels from an installed add-on that has Live TV. With Xtream Codes or a Stalker portal, the portal's Movies and Series can be browsed too. Everything about it is in the Live TV guide.
+ - [Press Back Twice to Exit](setting:tvos_settings_double_back_to_exit) (off): when Back would leave Nuvio, the first press shows a reminder and a second press within 3 seconds leaves.
+ 
+ ## Styling
+diff --git a/tvosApp/NuvioTV/Resources/SettingsGuides/calendar.md b/tvosApp/NuvioTV/Resources/SettingsGuides/calendar.md
+index c05357c..212ae03 100644
+--- a/tvosApp/NuvioTV/Resources/SettingsGuides/calendar.md
++++ b/tvosApp/NuvioTV/Resources/SettingsGuides/calendar.md
+@@ -1,6 +1,6 @@
+ # Calendar
+ 
+-Where: Calendar in the navigation (Settings › Appearance › Sidebar › [Calendar](setting:nav_calendar), on by default). A month view of the episodes, anime and movies that come out for the titles you follow, with exact air times. Home's [Today Row](setting:settings_calendar_today_row) (Settings › Layout & Discovery › Calendar) shows today's part of it on Home.
++Where: Calendar in the navigation (Settings › Menu & Features › [Calendar](setting:=Calendar;group==Pages), on by default). A month view of the episodes, anime and movies that come out for the titles you follow, with exact air times. Home's [Today Row](setting:settings_calendar_today_row) (Settings › Layout & Discovery › Calendar) shows today's part of it on Home.
+ 
+ The calendar needs TMDB: turn on [Enable TMDB](setting:settings_tmdb_enable) and add your [TMDB API Key](setting:settings_tmdb_api_key) in Settings › Integrations › Metadata Providers › TMDB. Without it the calendar says so and offers **Settings**.
+ 
+diff --git a/tvosApp/NuvioTV/Resources/SettingsGuides/downloads.md b/tvosApp/NuvioTV/Resources/SettingsGuides/downloads.md
+index 5a30318..4e1bcfa 100644
+--- a/tvosApp/NuvioTV/Resources/SettingsGuides/downloads.md
++++ b/tvosApp/NuvioTV/Resources/SettingsGuides/downloads.md
+@@ -1,6 +1,6 @@
+ # Downloads and recordings
+ 
+-Where: Downloads in the navigation (Settings › Appearance › Sidebar › [Downloads](setting:nav_downloads), on by default). Movies, episodes and TV programs saved on the Apple TV, to watch later without waiting for a source.
++Where: Recordings in the navigation (Settings › Menu & Features › [Recordings](setting:=Recordings;group==Pages), on by default). Movies, episodes and TV programs saved on the Apple TV, to watch later without waiting for a source.
+ 
+ tvOS does the downloading, not Nuvio. So a download goes on when you close Nuvio, open another app or put the Apple TV to sleep.
+ 
+@@ -80,7 +80,7 @@ Downloads can go to a NAS or a computer at home over **WebDAV**. A shared folder
+ - An http:// address sends the password unencrypted. Use it only in your home network. An https:// address needs a trusted certificate.
+ 
+ ## Record TV programs (IPTV)
+-Needs [Live TV](setting:nav_live_tv) with a TV guide (see the guide Live TV). Nuvio can be closed and the Apple TV can sleep while it records.
++Needs [Live TV](setting:=Live%20TV;group==Pages) with a TV guide (see the guide Live TV). Nuvio can be closed and the Apple TV can sleep while it records.
+ 
+ ### Record what is on, or something later
+ 1. Open **Live TV** › **TV guide**.
+@@ -122,6 +122,4 @@ In English, from anywhere in Nuvio: "open downloads", "pause downloads", "resume
+ - **"WebDAV isn't turned on at this address"** or **"The folder isn't on the NAS"**: check the port and the folder in the NAS's own settings.
+ - **"The NAS wants another kind of sign-in"**: allow Basic authentication for WebDAV on the NAS.
+ - **"Nothing came from the channel"** or **"The provider refused it"**: often too many connections at once. Stop playing the provider's channels elsewhere.
+-- **The Downloads section is gone**: turn on [Downloads](setting:nav_downloads) in Settings › Appearance › Sidebar. While something is downloading, the corner opens it too.
+-
+-![Settings › Appearance › Sidebar › Downloads](images/appearance-sidebar-downloads.jpg)
++- **The Recordings page is gone**: turn on [Recordings](setting:=Recordings;group==Pages) in Settings › Menu & Features. While something is downloading, the corner opens it too.
+diff --git a/tvosApp/NuvioTV/Resources/SettingsGuides/live-tv.md b/tvosApp/NuvioTV/Resources/SettingsGuides/live-tv.md
+index 0271485..bf68448 100644
+--- a/tvosApp/NuvioTV/Resources/SettingsGuides/live-tv.md
++++ b/tvosApp/NuvioTV/Resources/SettingsGuides/live-tv.md
+@@ -1,11 +1,11 @@
+ # Live TV (IPTV)
+ 
+-Where: Live TV in the navigation. Turn it on first in Settings › Appearance › Sidebar › [Live TV](setting:nav_live_tv) (it's off by default). Everything else (sources, guide, channels) is set inside Live TV itself, on its **Settings** tab, not in Nuvio's Settings.
++Where: Live TV in the navigation (Settings › Menu & Features › [Live TV](setting:=Live%20TV;group==Pages), on by default). Your playlists, the guide, channels, watching and recording are set in Settings › Live TV.
+ 
+ Live TV plays channels from your own IPTV provider or from a Live TV add-on, with a TV guide (EPG), catch-up, favourites, Multiview and a Sports Hub. Nuvio doesn't provide channels: you need a source.
+ 
+ ## Sources you can add
+-Live TV › Settings › **Add new**. Choose the **Source type**:
++Settings › Live TV › Playlists › add a playlist. Choose the **Source type**:
+ - **M3U Playlist**: the playlist's URL (e.g. https://…/playlist.m3u). The playlist's own guide link (url-tvg / x-tvg-url) is used when it has one.
+ - **Xtream Codes**: **Server URL** (e.g. http://server.com:8080), **Username** and **Password** from your provider. Adds the provider's Movies and Series too.
+ - **Stalker Portal**: **Portal URL** and the **MAC address** your provider registered (e.g. 00:1A:79:…). Adds the portal's Movies and Series too.
+@@ -27,7 +27,7 @@ Typing a long URL with the remote is slow. Choose **Add from phone (QR)**: scan
+ **Configured sources** lists every source; each can be turned on or off, edited or deleted. Several sources (and add-on channel lists) can be on at the same time: their channels are shown together. **Refresh channels** loads the lists again.
+ 
+ ## Lineup Preferences
+-Also on Live TV's Settings tab, for all sources together:
++For all sources together:
+ - **Group duplicate channels**: the same channel from several sources or in several qualities (HD, FHD, 4K, "backup"…) becomes one channel with backups. If the main link fails, Nuvio switches to a backup by itself; you can also pick one in the player (see below).
+ - **Channel sort order** (Default, A–Z, Z–A).
+ 
+@@ -44,7 +44,6 @@ The Live TV screen has tabs along the top:
+ - **Sports Hub** (see below).
+ - **TV guide**: the programme grid (Earlier, Now, Later). Choose a past programme on a channel with catch-up and **Watch Catch-Up**.
+ - **Channel list**, **Favorites**, **Categories**, **Recently watched**.
+-- **Settings**: sources and the preferences above.
+ 
+ Hold Select on a channel for **Add favorite** / **Remove favorite**, **Move up** / **Move down**, **Rename channel**, **Add to Multiview**, **Hide channel** / **Show channel**. Hold Select on a category to **Rename** it, move it, or hide it (**Show hidden** lists hidden ones).
+ 
+@@ -74,7 +73,7 @@ Live and upcoming games with scores, matched to your channels, so you can find w
+ - "No matched channel in your Live TV sources": the broadcaster is known, but none of your channels has that name.
+ 
+ ## Problems
+-- **"No IPTV source configured" / nothing in Live TV**: add a source on the Settings tab, or turn on a disabled one ("All IPTV sources are disabled").
++- **"No IPTV source configured" / nothing in Live TV**: add a source in Settings › Live TV, or turn on a disabled one ("All IPTV sources are disabled").
+ - **"This channel has no stream available right now" / "Could not open this channel"**: the provider's link is down. Try a backup (Live Channels in the player), **Refresh channels**, or change **Stream transport** to HLS or MPEG-TS.
+ - **Channels buffer or stop**: try the other **Stream transport**; many providers allow only one or two streams at a time per account, so stop playback on other devices. In Multiview each tile is a stream of its own.
+ - **The provider only works in one particular app**: set its **Custom User-Agent**.
+diff --git a/tvosApp/NuvioTV/Resources/SettingsGuides/playback.md b/tvosApp/NuvioTV/Resources/SettingsGuides/playback.md
+index 3e7a407..65fe5b8 100644
+--- a/tvosApp/NuvioTV/Resources/SettingsGuides/playback.md
++++ b/tvosApp/NuvioTV/Resources/SettingsGuides/playback.md
+@@ -69,7 +69,7 @@ Where: Playback › Player Buttons (Manage), Transport Controls. Turn on or off
+ 
+ ![Settings › Playback › InSight Sections › Enable InSight](images/playback-insight-sections-insight-sections-enable-insight.jpg)
+ 
+-Where: Playback › InSight Sections (Manage). The InSight panel opens during playback with tabs: Chapters, AutoSubSync, Info, Scene (what's on screen), Up Next, Watch Party. [Enable InSight](setting:tvos_settings_enable_insight) allows the panel; the tabs can be turned off and reordered. [Reset](setting:action_reset;group=tvos_settings_insight_sections) restores the default order and turns InSight on.
++Where: Playback › InSight Sections (Manage). The InSight panel opens during playback with tabs: Chapters, AutoSubSync, Info, Scene (what's on screen), Up Next. [Enable InSight](setting:tvos_settings_enable_insight) allows the panel; the tabs can be turned off and reordered. [Reset](setting:action_reset;group=tvos_settings_insight_sections) restores the default order and turns InSight on.
+ 
+ ## Problems
+ - **A file won't play or stutters**: try the other Player Engine, a larger Buffer Profile, or another stream. 4K AV1 can be heavy for older Apple TVs (see Prefer Hardware Decoded Streams in the streams guide).
+diff --git a/tvosApp/NuvioTV/Resources/SettingsGuides/player.md b/tvosApp/NuvioTV/Resources/SettingsGuides/player.md
+index 67e73f7..6ef13de 100644
+--- a/tvosApp/NuvioTV/Resources/SettingsGuides/player.md
++++ b/tvosApp/NuvioTV/Resources/SettingsGuides/player.md
+@@ -28,7 +28,6 @@ With [Enable InSight](setting:tvos_settings_enable_insight) on (Settings › Pla
+ - **AutoSubSync**: **Sync Now** compares an add-on subtitle's timing with the subtitles inside the video (MKV or MP4) and switches to a synced copy; **Sync by Audio** listens to the speech and follows it (AetherEngine only, with optional automatic fallback and alternative testing; it can also hear Japanese, Korean and other speech, see Sync by Non-English Audio in the subtitles guide). Shows what was heard, the delay found and the result.
+ - **Info**: details about what's playing.
+ - **Up Next**: the next episode, **Play Next Episode** or **Not Yet**.
+-- **Watch Party**: the room, when you're in one.
+ 
+ ## Picture in Picture
+ 
+diff --git a/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVSportsHubService.swift b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVSportsHubService.swift
+index 0fa8da4..80b82ba 100644
+--- a/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVSportsHubService.swift
++++ b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVSportsHubService.swift
+@@ -3601,23 +3601,38 @@ actor IPTVSportsHubService {
+         return teams
+     }
+ 
++    private static let weekLength: TimeInterval = 8 * 24 * 3_600
++
++    /// The one or two months that hold these days. The feed takes a day or a month, but refuses a range of days.
++    static func feedMonths(from start: Date, to end: Date) -> [String] {
++        let month = DateFormatter()
++        month.locale = Locale(identifier: "en_US_POSIX")
++        // The feed's own days.
++        month.timeZone = TimeZone(identifier: "America/New_York")
++        month.dateFormat = "yyyyMM"
++        let first = month.string(from: start), last = month.string(from: end)
++        return first == last ? [first] : [first, last]
++    }
++
+     /// The coming week of these leagues, with what is on now as `fetchEvents` has it.
+     func fetchWeek(for leagues: [IPTVSportsLeague], pdcDartsAPIKey: String? = nil, now: Date = Date()) async -> [IPTVSportsEvent] {
+         let current = await fetchEvents(for: leagues, pdcDartsAPIKey: pdcDartsAPIKey)
+-        let day = DateFormatter()
+-        day.locale = Locale(identifier: "en_US_POSIX")
+-        day.dateFormat = "yyyyMMdd"
+-        let range = "\(day.string(from: now))-\(day.string(from: now.addingTimeInterval(8 * 24 * 3_600)))"
++        let end = now.addingTimeInterval(Self.weekLength)
++        let months = Self.feedMonths(from: now, to: end)
+         // One at a time: nobody waits for these.
+         for league in leagues where league.espnPath != nil && !league.isCombat {
+             if let cached = weekByLeague[league], now.timeIntervalSince(cached.fetchedAt) < Self.weekLifetime { continue }
+             guard !Task.isCancelled else { break }
+-            guard let path = league.espnPath, let data = await load(
+-                "https://site.api.espn.com/apis/site/v2/sports/\(path)/scoreboard?dates=\(range)&limit=300"
+-            ) else { continue }
+-            weekByLeague[league] = CachedLeagueEvents(
+-                fetchedAt: now, events: IPTVSportsChannelMatcher.parseESPNScoreboard(data: data, league: league)
+-            )
++            guard let path = league.espnPath else { continue }
++            var events: [IPTVSportsEvent]? = []
++            for month in months {
++                guard let data = await load(
++                    "https://site.api.espn.com/apis/site/v2/sports/\(path)/scoreboard?dates=\(month)&limit=300"
++                ) else { events = nil; break }
++                events?.append(contentsOf: IPTVSportsChannelMatcher.parseESPNScoreboard(data: data, league: league))
++            }
++            guard let events else { continue }
++            weekByLeague[league] = CachedLeagueEvents(fetchedAt: now, events: events.filter { $0.startDate <= end })
+         }
+         var seen = Set(current.map(\.id))
+         let coming = leagues.flatMap { weekByLeague[$0]?.events ?? [] }
+diff --git a/tvosApp/NuvioTV/Sources/UI/Details/DetailsScreen.swift b/tvosApp/NuvioTV/Sources/UI/Details/DetailsScreen.swift
+index 8047ccf..19bf8bd 100644
+--- a/tvosApp/NuvioTV/Sources/UI/Details/DetailsScreen.swift
++++ b/tvosApp/NuvioTV/Sources/UI/Details/DetailsScreen.swift
+@@ -4160,7 +4160,11 @@ enum SmartPlaybackSelector {
+         }
+         guard !valid.isEmpty else { return result }
+         let validIDs = Set(valid.map(\.id))
+-        return result.filter { $0.unavailabilityReason != nil || $0.isNotPlayable || validIDs.contains($0.id) }
++        return result.filter {
++            $0.unavailabilityReason != nil || $0.isNotPlayable || validIDs.contains($0.id)
++                // TV providers seldom say how sharp a film is. In the list to choose from, their copies stay.
++                || (!filterPromotional && $0.addonName == IPTVVODLibraryIndex.onDemandTitle)
++        }
+     }
+ 
+     /// Prefer DV / HDR / Atmos when aiming for highest quality.
+diff --git a/tvosApp/NuvioTVTests/OnDemandTests.swift b/tvosApp/NuvioTVTests/OnDemandTests.swift
+index 3cb93f5..e3878bd 100644
+--- a/tvosApp/NuvioTVTests/OnDemandTests.swift
++++ b/tvosApp/NuvioTVTests/OnDemandTests.swift
+@@ -102,6 +102,24 @@ final class OnDemandTests: XCTestCase {
+         XCTAssertTrue(OnDemandCatalog.rows(movies: movies, series: series, moviePreferences: preferences, search: "secret").isEmpty)
+     }
+ 
++    func testCopiesWithoutAQualityStayAmongTheChoices() {
++        func stream(_ name: String, _ addon: String) -> NuvioStream {
++            NuvioStream(url: "https://example.test/\(name).mkv", name: name, description: name, addonName: addon)
++        }
++        let streams = [
++            stream("Film 1080p", "Add-on"), stream("Film CAM", "Add-on"),
++            stream("On Demand", IPTVVODLibraryIndex.onDemandTitle)
++        ]
++        XCTAssertEqual(
++            SmartPlaybackSelector.playableStreams(from: streams, filterPromotional: false).map(\.name),
++            ["Film 1080p", "On Demand"]
++        )
++        XCTAssertEqual(
++            SmartPlaybackSelector.playableStreams(from: streams).map(\.name), ["Film 1080p"],
++            "Playing by itself still takes a copy that is known to be sharp"
++        )
++    }
++
+     func testPlaceAmongTheChoices() {
+         let groups = ["local.downloads", "addon.a", "addon.b"].map { AddonStreamGroup(addonId: $0, displayName: $0) }
+         let mine = AddonStreamGroup(addonId: "local.iptv.vod", displayName: "On Demand")
+diff --git a/tvosApp/NuvioTVTests/SportsFollowsTests.swift b/tvosApp/NuvioTVTests/SportsFollowsTests.swift
+index 353ff40..1b0be57 100644
+--- a/tvosApp/NuvioTVTests/SportsFollowsTests.swift
++++ b/tvosApp/NuvioTVTests/SportsFollowsTests.swift
+@@ -23,6 +23,17 @@ final class SportsFollowsTests: XCTestCase {
+         )
+     }
+ 
++    func testTheMonthsAskedForHoldTheWholeWeek() {
++        let read = ISO8601DateFormatter()
++        func months(_ start: String) -> [String] {
++            let start = read.date(from: start)!
++            return IPTVSportsHubService.feedMonths(from: start, to: start.addingTimeInterval(8 * 24 * 3_600))
++        }
++        XCTAssertEqual(months("2027-01-10T12:00:00Z"), ["202701"])
++        XCTAssertEqual(months("2026-12-31T12:00:00Z"), ["202612", "202701"])
++        XCTAssertEqual(months("2027-01-01T01:00:00Z"), ["202612", "202701"], "Still the old year where the feed is made")
++    }
++
+     func testAClubIsFollowedInEveryCompetitionOfItsSport() {
+         var follows = SportsFollows()
+         follows.toggle(SportsTeam(league: .bundesliga, name: "Bayern Munich"))
+diff --git a/tvosApp/NuvioTVTests/StreamsDiscoveryTests.swift b/tvosApp/NuvioTVTests/StreamsDiscoveryTests.swift
+index b76c65c..9d8ba34 100644
+--- a/tvosApp/NuvioTVTests/StreamsDiscoveryTests.swift
++++ b/tvosApp/NuvioTVTests/StreamsDiscoveryTests.swift
+@@ -2874,7 +2874,7 @@ final class StreamsDiscoveryTests: XCTestCase {
+         let elapsed = Date().timeIntervalSince(started)
+ 
+         XCTAssertGreaterThanOrEqual(elapsed, 3.0, "collectStreams must not cut off a slow add-on after the 2.5 s grace period on an IPTV Portal copy")
+-        XCTAssertEqual(collected.map(\.name), ["addon 2160p", "addon 1080p", "Portal Prime (VOD)"])
++        XCTAssertEqual(collected.map(\.name), ["addon 2160p", "addon 1080p", "On Demand"])
+         XCTAssertEqual(
+             StreamsRepository.shared.state.groups.map(\.addonId),
+             [
+@@ -2966,7 +2966,7 @@ final class StreamsDiscoveryTests: XCTestCase {
+             forceRefresh: true
+         )
+ 
+-        XCTAssertEqual(collected.map(\.name), ["Portal Prime (VOD)"])
++        XCTAssertEqual(collected.map(\.name), ["On Demand"])
+         XCTAssertNil(StreamsRepository.shared.state.emptyStateReason)
+         XCTAssertEqual(
+             StreamsRepository.shared.state.groups.map(\.addonId),
