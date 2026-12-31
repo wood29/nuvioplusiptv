@@ -1,0 +1,779 @@
+diff --git a/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVAccountInfo.swift b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVAccountInfo.swift
+new file mode 100644
+index 0000000..c9d1f01
+--- /dev/null
++++ b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVAccountInfo.swift
+@@ -0,0 +1,178 @@
++import Foundation
++
++/// What an Xtream provider says about the subscription (`user_info`).
++struct IPTVAccountInfo: Codable, Equatable, Sendable {
++    var status: String?
++    var expires: Date?
++    var created: Date?
++    var isTrial: Bool
++    var activeConnections: Int?
++    var maxConnections: Int?
++    var checkedAt: Date
++
++    /// Providers send numbers as text or as numbers, and leave out what they don't use.
++    static func parse(_ data: Data, now: Date = Date()) -> IPTVAccountInfo? {
++        guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
++              let user = root["user_info"] as? [String: Any] else { return nil }
++        func text(_ key: String) -> String? {
++            let raw: String?
++            switch user[key] {
++            case let value as String: raw = value
++            case let value as NSNumber: raw = value.stringValue
++            default: raw = nil
++            }
++            guard let trimmed = raw?.trimmingCharacters(in: .whitespacesAndNewlines),
++                  !trimmed.isEmpty, trimmed.lowercased() != "null" else { return nil }
++            return trimmed
++        }
++        func date(_ key: String) -> Date? {
++            guard let value = text(key), let seconds = TimeInterval(value), seconds > 0 else { return nil }
++            return Date(timeIntervalSince1970: seconds)
++        }
++        func count(_ key: String) -> Int? { text(key).flatMap { Int($0) }.flatMap { $0 >= 0 ? $0 : nil } }
++        let max = count("max_connections")
++        return IPTVAccountInfo(
++            status: text("status") ?? (text("auth") == "0" ? "Refused" : nil),
++            expires: date("exp_date"),
++            created: date("created_at"),
++            isTrial: ["1", "true"].contains(text("is_trial")?.lowercased() ?? ""),
++            activeConnections: count("active_cons"),
++            maxConnections: max == 0 ? nil : max,
++            checkedAt: now
++        )
++    }
++
++    enum State: Equatable { case active, endsSoon, ended, blocked(String), unknown }
++
++    func state(now: Date = Date()) -> State {
++        if let expires, expires <= now { return .ended }
++        switch status?.lowercased() {
++        case "expired": return .ended
++        case "active": break
++        case nil: if expires == nil { return .unknown }
++        default: return .blocked(status ?? "")
++        }
++        if let expires, expires.timeIntervalSince(now) < 14 * 86_400 { return .endsSoon }
++        return .active
++    }
++
++    func daysLeft(now: Date = Date()) -> Int? {
++        guard let expires, expires > now else { return nil }
++        let calendar = Calendar.current
++        return calendar.dateComponents([.day], from: calendar.startOfDay(for: now), to: calendar.startOfDay(for: expires)).day
++    }
++
++    func stateText(now: Date = Date()) -> String {
++        switch state(now: now) {
++        case .active: return "Active"
++        case .endsSoon: return "Ends soon"
++        case .ended: return "Expired"
++        case .blocked(let word): return word.capitalized
++        case .unknown: return "Unknown"
++        }
++    }
++
++    static func day(_ date: Date) -> String {
++        date.formatted(.dateTime.day().month(.wide).year().locale(AppLocaleManager.shared.locale))
++    }
++
++    /// One line for the Home card, for example "Active · until 3 March 2027 · 1 of 2 connections".
++    func summary(now: Date = Date()) -> String {
++        var parts = [stateText(now: now)]
++        if let expires { parts.append((expires <= now ? "since " : "until ") + Self.day(expires)) }
++        if let maxConnections { parts.append("\(activeConnections ?? 0) of \(maxConnections) connections") }
++        return parts.joined(separator: " · ")
++    }
++}
++
++/// The last answer of each provider, kept per profile. Holds no address, name or password.
++final class IPTVAccountInfoStore: @unchecked Sendable {
++    static let shared = IPTVAccountInfoStore()
++    static let changedNotification = Notification.Name("IPTVAccountInfoDidChange")
++    static let storageKey = "iptv.accountInfo.v1"
++    static let maxAge: TimeInterval = 6 * 3_600
++    private static let retryAfter: TimeInterval = 15 * 60
++
++    private let lock = NSLock()
++    private var lastAttempt: [String: Date] = [:]
++
++    private init() {}
++
++    static func accountSources(profileID: String) -> [IPTVSource] {
++        ((try? IPTVSourceStore().load(profileID: profileID)) ?? []).filter { $0.isEnabled && $0.kind == .xtream }
++    }
++
++    func all(profileID: String) -> [String: IPTVAccountInfo] {
++        guard !profileID.isEmpty,
++              let data = ProfileSettings.store(for: profileID).data(forKey: Self.storageKey) else { return [:] }
++        return (try? JSONDecoder().decode([String: IPTVAccountInfo].self, from: data)) ?? [:]
++    }
++
++    /// Asks each provider when its last answer is old. Safe to call often.
++    func refreshIfStale(profileID: String) {
++        guard !profileID.isEmpty else { return }
++        let now = Date()
++        let known = all(profileID: profileID)
++        let due = Self.accountSources(profileID: profileID).filter { source in
++            if let info = known[source.id.uuidString], now.timeIntervalSince(info.checkedAt) < Self.maxAge { return false }
++            return lock.withLock {
++                let key = profileID + source.id.uuidString
++                if let last = lastAttempt[key], now.timeIntervalSince(last) < Self.retryAfter { return false }
++                lastAttempt[key] = now
++                return true
++            }
++        }
++        guard !due.isEmpty else { return }
++        Task { await refresh(profileID: profileID, sources: due) }
++    }
++
++    /// Returns the sources that gave no answer.
++    @discardableResult
++    func refresh(profileID: String, sources: [IPTVSource]) async -> Set<UUID> {
++        var failed = Set<UUID>()
++        for source in sources {
++            guard let server = URL(string: source.playlistURL),
++                  let username = source.username, let password = source.password,
++                  let info = try? await IPTVXtreamClient().accountInfo(credentials: IPTVXtreamCredentials(
++                    server: server, username: username, password: password,
++                    output: source.xtreamOutput, userAgent: source.customUserAgent
++                  )) else {
++                failed.insert(source.id)
++                continue
++            }
++            save(info, sourceID: source.id, profileID: profileID)
++        }
++        return failed
++    }
++
++    private func save(_ info: IPTVAccountInfo, sourceID: UUID, profileID: String) {
++        // A provider removed while it was being asked must not come back.
++        let current = Set(Self.accountSources(profileID: profileID).map(\.id.uuidString))
++        guard current.contains(sourceID.uuidString) else { return }
++        lock.withLock {
++            var known = all(profileID: profileID).filter { current.contains($0.key) }
++            known[sourceID.uuidString] = info
++            if let data = try? JSONEncoder().encode(known) {
++                ProfileSettings.store(for: profileID).set(data, forKey: Self.storageKey)
++            }
++        }
++        DispatchQueue.main.async {
++            NotificationCenter.default.post(name: Self.changedNotification, object: nil)
++            // Home reads its account card with the rest of the Live TV row.
++            NotificationCenter.default.post(name: IPTVHomeLiveSnapshotStore.changedNotification, object: nil)
++        }
++    }
++}
++
++/// Providers put notes such as "Account Information" in the channel list. They play nothing.
++enum IPTVNoticeChannel {
++    static func isNotice(name: String, group: String) -> Bool {
++        matches(name) || matches(group)
++    }
++
++    private static func matches(_ text: String) -> Bool {
++        let words = text.lowercased().split { !$0.isLetter }.joined(separator: " ")
++        return words.range(of: #"^(my )?acc?ou?n?t (info|infos|information|informations|details|status|expiry)$"#,
++                           options: .regularExpression) != nil
++    }
++}
+diff --git a/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVHomeLiveSnapshotStore.swift b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVHomeLiveSnapshotStore.swift
+index a499a47..6df246d 100644
+--- a/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVHomeLiveSnapshotStore.swift
++++ b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVHomeLiveSnapshotStore.swift
+@@ -24,6 +24,8 @@ final class IPTVHomeLiveSnapshotStore: @unchecked Sendable {
+     static let changedNotification = Notification.Name("IPTVHomeLiveSnapshotDidChange")
+     static let maxItems = 24
+     static let homeMetaIDPrefix = "iptv_home:"
++    /// The card in the Live TV row that opens Live TV › Account.
++    static let accountCardID = "avonio-account"
+ 
+     private static let storageKey = "iptv.homeLiveSnapshot.v1"
+     private let lock = NSLock()
+@@ -75,8 +77,9 @@ final class IPTVHomeLiveSnapshotStore: @unchecked Sendable {
+ 
+     func homeSection(for profileID: String) -> TVHomeSection? {
+         let items = self.items(for: profileID)
++            .filter { !IPTVNoticeChannel.isNotice(name: $0.name, group: $0.group) }
+         guard !items.isEmpty else { return nil }
+-        let metas: [NuvioMeta] = items.map { item in
++        let metas: [NuvioMeta] = accountCards(profileID: profileID) + items.map { item in
+             let subtitle: String?
+             if let prog = item.currentProgrammeTitle, !prog.isEmpty {
+                 if let progress = item.programmeProgress, progress > 0, progress <= 1 {
+@@ -121,6 +124,38 @@ final class IPTVHomeLiveSnapshotStore: @unchecked Sendable {
+         )
+     }
+ 
++    private func accountCards(profileID: String) -> [NuvioMeta] {
++        let known = IPTVAccountInfoStore.shared.all(profileID: profileID)
++        let infos = IPTVAccountInfoStore.accountSources(profileID: profileID).compactMap { known[$0.id.uuidString] }
++        // With several providers, the one that ends first is the one to know about.
++        guard let info = infos.min(by: { ($0.expires ?? .distantFuture) < ($1.expires ?? .distantFuture) }) else { return [] }
++        let summary = info.summary()
++        return [NuvioMeta(
++            id: "\(Self.homeMetaIDPrefix)\(Self.accountCardID)",
++            name: "TV account",
++            description: summary,
++            posterUrl: nil,
++            backgroundUrl: nil,
++            logoUrl: nil,
++            imdbId: nil,
++            tmdbId: nil,
++            type: "channel",
++            year: nil,
++            genres: nil,
++            rating: nil,
++            releaseInfo: summary,
++            runtime: nil,
++            cast: nil,
++            director: nil,
++            writer: nil,
++            certification: nil,
++            country: nil,
++            released: nil,
++            posterShape: "landscape",
++            landscapePosterUrl: nil
++        )]
++    }
++
+     func removeProfile(_ profileID: String, defaults: UserDefaults? = nil) {
+         guard !profileID.isEmpty else { return }
+         let store = defaults ?? ProfileSettings.store(for: profileID)
+@@ -249,7 +284,9 @@ final class IPTVHomeLiveSnapshotStore: @unchecked Sendable {
+ 
+         // 3. Fallback top channels if no favorites or recents exist yet
+         if result.isEmpty {
+-            for channel in lineup.baseChannels.prefix(Self.maxItems) {
++            for channel in lineup.baseChannels.lazy
++                .filter({ !IPTVNoticeChannel.isNotice(name: $0.name, group: $0.group) })
++                .prefix(Self.maxItems) {
+                 if seen.insert(channel.id).inserted {
+                     result.append(makeItem(channel, isFavorite: false))
+                 }
+diff --git a/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVSourceStore.swift b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVSourceStore.swift
+index cec9503..62f1713 100644
+--- a/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVSourceStore.swift
++++ b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVSourceStore.swift
+@@ -185,6 +185,7 @@ struct IPTVSourceStore {
+         IPTVChannelPreferencesStore.removeAll(defaults: settings, profileID: profileID)
+         IPTVSportsPreferencesStore.removeAll(defaults: settings, profileID: profileID)
+         IPTVPDCDartsAPIKeyStore.remove(profileID: profileID)
++        settings.removeObject(forKey: IPTVAccountInfoStore.storageKey)
+         IPTVHomeLiveSnapshotStore.shared.removeProfile(profileID, defaults: settings)
+         IPTVVODLibraryIndex.shared.removeProfile(profileID)
+         IPTVLineupDiskCache.shared.removeProfile(profileID)
+diff --git a/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVXtreamClient.swift b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVXtreamClient.swift
+index cde1bf1..de1df8a 100644
+--- a/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVXtreamClient.swift
++++ b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVXtreamClient.swift
+@@ -126,6 +126,13 @@ struct IPTVXtreamClient {
+ 
+     init(session: URLSession = IPTVAuthenticatedSession.shared) { self.session = session }
+ 
++    /// The subscription as the provider reports it: status, end date and connections.
++    func accountInfo(credentials: IPTVXtreamCredentials) async throws -> IPTVAccountInfo {
++        let data = try await request(credentials: credentials, action: nil, step: "Account")
++        guard let info = IPTVAccountInfo.parse(data) else { throw IPTVXtreamError.invalidResponse }
++        return info
++    }
++
+     func loadChannels(credentials: IPTVXtreamCredentials, sourceID: String, diagnostic: IPTVXtreamLoadDiagnostic? = nil) async throws -> [IPTVChannel] {
+         guard !sourceID.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+             diagnostic?.record(step: "Configuration", result: "invalid source identifier")
+diff --git a/tvosApp/NuvioTV/Sources/Data/Repository/CollectionSourceResolver.swift b/tvosApp/NuvioTV/Sources/Data/Repository/CollectionSourceResolver.swift
+index 95d4ec1..3123a65 100644
+--- a/tvosApp/NuvioTV/Sources/Data/Repository/CollectionSourceResolver.swift
++++ b/tvosApp/NuvioTV/Sources/Data/Repository/CollectionSourceResolver.swift
+@@ -19,11 +19,11 @@ enum CollectionSourceError: LocalizedError {
+         case .invalidAddonSource:
+             return "This add-on catalog source is incomplete."
+         case .missingTmdbAPIKey:
+-            return "Enter a TMDB API key in Settings to load this folder."
++            return "This list needs a TMDB API key. Add yours in Settings > Integrations > Metadata Providers > TMDB."
+         case .missingTmdbID(let sourceType):
+             return "This TMDB \(sourceType.lowercased()) source has no ID."
+         case .missingTraktClientID:
+-            return "Enter a Trakt Client ID in Settings to load this folder."
++            return "This list needs a Trakt Client ID. Add yours in Settings > Integrations."
+         case .missingTraktListID:
+             return "This Trakt source has no public list ID."
+         case .missingMdbListSource:
+diff --git a/tvosApp/NuvioTV/Sources/Models/CatalogModels.swift b/tvosApp/NuvioTV/Sources/Models/CatalogModels.swift
+index 069e8c4..b909516 100644
+--- a/tvosApp/NuvioTV/Sources/Models/CatalogModels.swift
++++ b/tvosApp/NuvioTV/Sources/Models/CatalogModels.swift
+@@ -464,7 +464,8 @@ struct NuvioMeta: Identifiable, Codable, Equatable, Hashable, Sendable {
+                 return status.uppercased()
+             }
+         }
+-        if !isSeries && (released != nil || year != nil || releaseInfo != nil) {
++        // A TV channel is never "released".
++        if type != "channel", !isSeries && (released != nil || year != nil || releaseInfo != nil) {
+             return L10n.string("tvos_status_released", fallback: "RELEASED")
+         }
+         return nil
+diff --git a/tvosApp/NuvioTV/Sources/NuvioTVApp.swift b/tvosApp/NuvioTV/Sources/NuvioTVApp.swift
+index 88c045d..1fcc3a5 100644
+--- a/tvosApp/NuvioTV/Sources/NuvioTVApp.swift
++++ b/tvosApp/NuvioTV/Sources/NuvioTVApp.swift
+@@ -7253,6 +7253,11 @@ private struct TVMainTabView: View {
+ 
+     private func openLiveTVChannelFromHome(_ channelID: String) {
+         let profileId = activeProfile?.id ?? ""
++        if channelID == IPTVHomeLiveSnapshotStore.accountCardID {
++            IPTVHomeLiveSnapshotStore.shared.setPendingAutoTuneChannelID(channelID)
++            selectedTab = .liveTV
++            return
++        }
+         guard let item = IPTVHomeLiveSnapshotStore.shared.item(for: profileId, channelID: channelID) else {
+             selectedTab = .liveTV
+             return
+@@ -14440,6 +14445,8 @@ struct TVHomeView: View {
+         fallbackHero: NuvioMeta?,
+         deferringPosterFallbackForMetaID: String?
+     ) -> String? {
++        // A channel has a logo, not a scene: show neither the logo blown up nor another title's picture.
++        if focusedMeta?.id.hasPrefix(IPTVHomeLiveSnapshotStore.homeMetaIDPrefix) == true { return nil }
+         if let focusedMeta,
+            deferringPosterFallbackForMetaID == focusedMeta.id,
+            !hasDedicatedBackdrop(for: focusedMeta) {
+@@ -16896,6 +16903,7 @@ extension TVHomeView {
+             }
+             return
+         }
++        IPTVAccountInfoStore.shared.refreshIfStale(profileID: profileId)
+         let nextSection = IPTVHomeLiveSnapshotStore.shared.homeSection(for: profileId)
+         focusWork.cachedVisibleSections = nil
+         iptvLiveHomeSection = nextSection
+diff --git a/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVAccountView.swift b/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVAccountView.swift
+new file mode 100644
+index 0000000..4b89f75
+--- /dev/null
++++ b/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVAccountView.swift
+@@ -0,0 +1,162 @@
++import SwiftUI
++
++/// Live TV › Account: the subscription of each Xtream provider.
++struct IPTVAccountView: View {
++    let profileID: String
++    let cardSurfaceFill: Color
++    let focusRequestID: UUID
++    let onOpenSettings: () -> Void
++    let onExitToSidebar: () -> Void
++
++    @State private var sources: [IPTVSource] = []
++    @State private var infos: [String: IPTVAccountInfo] = [:]
++    @State private var failed = Set<UUID>()
++    @State private var isChecking = false
++    @FocusState private var refreshFocused: Bool
++
++    var body: some View {
++        VStack(alignment: .leading, spacing: 24) {
++            HStack(spacing: 18) {
++                Text("Account")
++                    .font(.system(size: 34, weight: .bold))
++                    .foregroundColor(.white)
++                if isChecking { ProgressView() }
++                Spacer(minLength: 12)
++                button("Check again", icon: "arrow.clockwise") { Task { await check() } }
++                    .focused($refreshFocused)
++                button("TV providers", icon: "gearshape", action: onOpenSettings)
++            }
++            .focusSection()
++
++            ScrollView(.vertical, showsIndicators: false) {
++                VStack(alignment: .leading, spacing: 20) {
++                    if sources.isEmpty {
++                        Text("Only Xtream Codes providers share account details. Playlists and portals don't.")
++                            .font(.system(size: 22, weight: .medium))
++                            .foregroundColor(.white.opacity(0.7))
++                            .padding(.top, 40)
++                    }
++                    ForEach(sources) { source in card(source) }
++                }
++            }
++            Spacer(minLength: 0)
++        }
++        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
++        .onExitCommand(perform: onExitToSidebar)
++        .task(id: profileID) {
++            reload()
++            await check()
++        }
++        .onReceive(NotificationCenter.default.publisher(for: IPTVAccountInfoStore.changedNotification).receive(on: RunLoop.main)) { _ in
++            reload()
++        }
++        .onChange(of: focusRequestID, initial: true) { _, _ in
++            Task { @MainActor in
++                await Task.yield()
++                refreshFocused = true
++            }
++        }
++    }
++
++    private func reload() {
++        sources = IPTVAccountInfoStore.accountSources(profileID: profileID)
++        infos = IPTVAccountInfoStore.shared.all(profileID: profileID)
++    }
++
++    private func check() async {
++        guard !isChecking else { return }
++        isChecking = true
++        failed = await IPTVAccountInfoStore.shared.refresh(profileID: profileID, sources: sources)
++        reload()
++        isChecking = false
++    }
++
++    private func card(_ source: IPTVSource) -> some View {
++        let info = infos[source.id.uuidString]
++        return VStack(alignment: .leading, spacing: 20) {
++            HStack(spacing: 14) {
++                Text(source.name)
++                    .font(.system(size: 28, weight: .bold))
++                    .foregroundColor(.white)
++                    .lineLimit(1)
++                if let info {
++                    Text(info.stateText())
++                        .font(.system(size: 18, weight: .bold))
++                        .foregroundColor(.white)
++                        .padding(.horizontal, 14)
++                        .padding(.vertical, 6)
++                        .background(Capsule().fill(color(info.state())))
++                }
++                if info?.isTrial == true {
++                    Text("Trial").font(.system(size: 18, weight: .semibold)).foregroundColor(.white.opacity(0.7))
++                }
++            }
++            if let info {
++                HStack(alignment: .top, spacing: 60) {
++                    fact("Expires", expiry(info))
++                    fact("Connections", connections(info))
++                    if let created = info.created { fact("Customer since", IPTVAccountInfo.day(created)) }
++                    fact("Last checked", info.checkedAt.formatted(date: .omitted, time: .shortened))
++                }
++            }
++            if failed.contains(source.id) {
++                Text("Your provider didn't answer just now." + (info == nil ? "" : " This is its last answer."))
++                    .font(.system(size: 20, weight: .medium))
++                    .foregroundColor(Color(red: 1, green: 0.72, blue: 0.4))
++            } else if info == nil {
++                Text(isChecking ? "Asking your provider…" : "No account details yet.")
++                    .font(.system(size: 20, weight: .medium))
++                    .foregroundColor(.white.opacity(0.7))
++            }
++        }
++        .padding(28)
++        .frame(maxWidth: .infinity, alignment: .leading)
++        .background(RoundedRectangle(cornerRadius: 22).fill(cardSurfaceFill))
++        .overlay(RoundedRectangle(cornerRadius: 22).stroke(Color.white.opacity(0.08), lineWidth: 1))
++        .accessibilityElement(children: .combine)
++    }
++
++    private func expiry(_ info: IPTVAccountInfo) -> String {
++        guard let expires = info.expires else { return "No end date given" }
++        guard let days = info.daysLeft() else { return IPTVAccountInfo.day(expires) }
++        return IPTVAccountInfo.day(expires) + (days == 0 ? "\nToday" : days == 1 ? "\n1 day left" : "\n\(days) days left")
++    }
++
++    private func connections(_ info: IPTVAccountInfo) -> String {
++        switch (info.activeConnections, info.maxConnections) {
++        case let (active?, max?): return "\(active) of \(max) in use"
++        case let (nil, max?): return "Up to \(max)"
++        case let (active?, nil): return "\(active) in use"
++        default: return "Not given"
++        }
++    }
++
++    private func fact(_ title: String, _ value: String) -> some View {
++        VStack(alignment: .leading, spacing: 6) {
++            Text(title).font(.system(size: 18, weight: .medium)).foregroundColor(.white.opacity(0.6))
++            Text(value).font(.system(size: 23, weight: .semibold)).foregroundColor(.white)
++        }
++    }
++
++    private func color(_ state: IPTVAccountInfo.State) -> Color {
++        switch state {
++        case .active: return Color(red: 0.13, green: 0.55, blue: 0.33)
++        case .endsSoon: return Color(red: 0.72, green: 0.42, blue: 0.05)
++        case .ended, .blocked: return Color(red: 0.72, green: 0.16, blue: 0.22)
++        case .unknown: return Color.white.opacity(0.2)
++        }
++    }
++
++    private func button(_ title: String, icon: String, action: @escaping () -> Void) -> some View {
++        Button(action: action) {
++            Label(title, systemImage: icon)
++                .font(.system(size: 20, weight: .semibold))
++                .foregroundColor(.white)
++                .padding(.horizontal, 20)
++                .frame(height: 52)
++                .background(Capsule().fill(Color.white.opacity(0.1)))
++                .overlay(IPTVFocusOutline(shape: Capsule()))
++        }
++        .buttonStyle(PosterCardButtonStyle())
++    }
++}
+diff --git a/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVLiveView.swift b/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVLiveView.swift
+index 185a5a3..7673f59 100644
+--- a/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVLiveView.swift
++++ b/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVLiveView.swift
+@@ -140,6 +140,7 @@ struct IPTVLiveView: View {
+     @State private var vodFocusRequestID = UUID()
+     @State private var sportsFocusRequestID = UUID()
+     @State private var sourceLoadFocusRequestID = UUID()
++    @State private var accountFocusRequestID = UUID()
+     @State private var categoryFocusRequest: IPTVCategoryFocusRequest?
+     @State private var favoriteFocusMemory = IPTVFavoriteFocusMemory()
+     @State private var channelFocusRequest: IPTVChannelFocusRequest?
+@@ -555,6 +556,17 @@ struct IPTVLiveView: View {
+                             },
+                             onExitToSidebar: returnToSidebarCurrentTab
+                         )
++                    } else if activeSidebarItem == .account {
++                        IPTVAccountView(
++                            profileID: profileID,
++                            cardSurfaceFill: cardSurfaceFill,
++                            focusRequestID: accountFocusRequestID,
++                            onOpenSettings: {
++                                resetSourceEditor()
++                                showingCredentialsModal = true
++                            },
++                            onExitToSidebar: returnToSidebarCurrentTab
++                        )
+                     } else if activeSidebarItem == .sportsNow {
+                         IPTVSportsHubView(
+                             profileID: profileID,
+@@ -766,7 +778,7 @@ struct IPTVLiveView: View {
+                 }
+                 .frame(maxHeight: .infinity, alignment: .top)
+                 .focusSection()
+-                .onExitCommand(perform: (activeSidebarItem == .guide || activeSidebarItem == .movies || activeSidebarItem == .series || activeSidebarItem == .sportsNow || activeSidebarItem == .sourceLoad) ? nil : returnToSidebarCurrentTab)
++                .onExitCommand(perform: (activeSidebarItem == .guide || activeSidebarItem == .movies || activeSidebarItem == .series || activeSidebarItem == .sportsNow || activeSidebarItem == .account || activeSidebarItem == .sourceLoad) ? nil : returnToSidebarCurrentTab)
+             }
+             .frame(maxHeight: .infinity, alignment: .top)
+             .padding(.leading, 48)
+@@ -963,6 +975,7 @@ struct IPTVLiveView: View {
+         case favorites
+         case categories
+         case recent
++        case account
+         case sourceLoad
+         case settings
+ 
+@@ -978,6 +991,7 @@ struct IPTVLiveView: View {
+             case .favorites: return L10n.string("iptv_nav_favorites", fallback: "Favorites")
+             case .categories: return L10n.string("iptv_nav_categories", fallback: "Categories")
+             case .recent: return L10n.string("iptv_nav_recent", fallback: "Recently watched")
++            case .account: return "Account"
+             case .sourceLoad: return L10n.string("iptv_nav_source_load", fallback: "Source status")
+             case .settings: return L10n.string("nav_settings", fallback: "Settings")
+             }
+@@ -995,6 +1009,7 @@ struct IPTVLiveView: View {
+             case .favorites: return "heart"
+             case .categories: return "square.grid.2x2"
+             case .recent: return "clock"
++            case .account: return "person.crop.circle"
+             case .sourceLoad: return "arrow.triangle.2.circlepath"
+             case .settings: return "gearshape"
+             }
+@@ -1108,6 +1123,12 @@ struct IPTVLiveView: View {
+             if moveFocusToContent {
+                 focusChannelListAfterPanelSelection(for: .recent)
+             }
++        case .account:
++            inlinePreviewChannelID = nil
++            stopInlinePreview(releaseAetherEngine: true)
++            if moveFocusToContent {
++                accountFocusRequestID = UUID()
++            }
+         case .sourceLoad:
+             inlinePreviewChannelID = nil
+             stopInlinePreview(releaseAetherEngine: true)
+@@ -3803,8 +3824,12 @@ struct IPTVLiveView: View {
+ 
+     private func consumePendingAutoTuneIfNeeded() {
+         guard isActive, scenePhase == .active, !loading,
+-              let pendingID = IPTVHomeLiveSnapshotStore.shared.consumePendingAutoTuneChannelID(),
+-              let targetChannel = preparedLineup.channel(matchingID: pendingID) else { return }
++              let pendingID = IPTVHomeLiveSnapshotStore.shared.consumePendingAutoTuneChannelID() else { return }
++        if pendingID == IPTVHomeLiveSnapshotStore.accountCardID {
++            handleSidebarSelection(.account, moveFocusToContent: true)
++            return
++        }
++        guard let targetChannel = preparedLineup.channel(matchingID: pendingID) else { return }
+         playChannel(targetChannel)
+     }
+ 
+@@ -5195,7 +5220,7 @@ enum IPTVLiveFocusPolicy {
+ 
+     static func showsInlinePreview(for tab: IPTVLiveView.IPTVNavTab) -> Bool {
+         switch tab {
+-        case .movies, .series, .sportsNow, .guide, .sourceLoad, .settings:
++        case .movies, .series, .sportsNow, .guide, .account, .sourceLoad, .settings:
+             return false
+         case .search, .liveTV, .channels, .favorites, .categories, .recent:
+             return true
+@@ -6628,9 +6653,10 @@ private struct IPTVTimeGuideView: View {
+         var rows: [IPTVGuideDisplayRow] = []
+         for indexed in visibleChannels {
+             let channel = indexed.channel
+-            guard let programmes = channel.guideLookupKeys().lazy.compactMap({ guideByChannel[$0] }).first(where: { !$0.isEmpty }) else { continue }
++            // A channel without programme data still has a row: you can watch it.
++            let programmes = channel.guideLookupKeys().lazy.compactMap({ guideByChannel[$0] }).first(where: { !$0.isEmpty }) ?? []
+             let visibleProgrammes = programmes.filter { $0.start < end && $0.end > start }
+-            guard !visibleProgrammes.isEmpty else { continue }
++            if visibleProgrammes.isEmpty, IPTVNoticeChannel.isNotice(name: channel.name, group: channel.group) { continue }
+             rows.append(IPTVGuideDisplayRow(channel: channel, programmes: visibleProgrammes))
+         }
+         cachedRows = rows
+@@ -6795,6 +6821,9 @@ private struct IPTVTimeGuideView: View {
+             ZStack(alignment: .leading) {
+                 RoundedRectangle(cornerRadius: 10)
+                     .fill(Color.white.opacity(0.035))
++                if spans.isEmpty {
++                    guideNoDataTile(row: row, width: timelineWidth)
++                }
+                 HStack(spacing: 0) {
+                     ForEach(spans) { span in
+                         if span.leadingGap > 0 {
+@@ -6827,6 +6856,29 @@ private struct IPTVTimeGuideView: View {
+         .background(RoundedRectangle(cornerRadius: 12).fill(Color.white.opacity(0.035)))
+     }
+ 
++    /// Stands in for a start time on rows without programme data.
++    private static let noDataStart = Date.distantPast
++
++    private func guideNoDataTile(row: IPTVGuideDisplayRow, width: CGFloat) -> some View {
++        let shape = RoundedRectangle(cornerRadius: 9)
++        return Button {
++            guard row.channel.streamURL != nil else { return }
++            onTuneChannel(row.channel)
++        } label: {
++            Text(isLoadingGuide ? "Loading the guide…" : "No programme information")
++                .font(.system(size: 18, weight: .medium))
++                .foregroundColor(.white.opacity(0.55))
++                .padding(.horizontal, 10)
++                .frame(width: width, height: 68, alignment: .leading)
++                .background(shape.fill(Color.white.opacity(0.05)))
++                .overlay(IPTVFocusOutline(shape: shape))
++        }
++        .frame(width: width, height: 74)
++        .buttonStyle(PosterCardButtonStyle())
++        .focused($guideFocusTarget, equals: .programme(channelID: row.channel.id, start: Self.noDataStart))
++        .accessibilityLabel("\(row.channel.name), no programme information")
++    }
++
+     private func guideProgrammeTile(
+         _ programme: IPTVProgramme,
+         row: IPTVGuideDisplayRow,
+@@ -6937,6 +6989,9 @@ private struct IPTVTimeGuideView: View {
+     private func guideProgrammeFocusIsAvailable(channelID: String, start: Date, timelineWidth: CGFloat) -> Bool {
+         let pageStart = guidePageStart
+         let pageEnd = guidePageEnd
++        if start == Self.noDataStart {
++            return cachedRows.contains { $0.id == channelID && $0.programmes.isEmpty }
++        }
+         guard let channel = baseChannelsByID[channelID],
+               selectedCategory == IPTVLiveView.allCategoriesID || channel.group == selectedCategory,
+               !hiddenGroupIDs.contains(channel.group),
+diff --git a/tvosApp/NuvioTV/Sources/ViewModels/CollectionHomeModel.swift b/tvosApp/NuvioTV/Sources/ViewModels/CollectionHomeModel.swift
+index bf89480..095d283 100644
+--- a/tvosApp/NuvioTV/Sources/ViewModels/CollectionHomeModel.swift
++++ b/tvosApp/NuvioTV/Sources/ViewModels/CollectionHomeModel.swift
+@@ -417,7 +417,8 @@ final class CollectionHomeModel: ObservableObject {
+         for (index, source) in indexedSources {
+             let rowID = "platform:\(destination.id.key):\(index)"
+             guard let page = pages[index] else {
+-                errors[rowID] = L10n.string("catalog_load_failed", fallback: "Catalog failed")
++                errors[rowID] = batch.errorMessages[index]
++                    ?? L10n.string("catalog_load_failed", fallback: "Catalog failed")
+                 continue
+             }
+             let pagination = Self.calculatePagination(
+@@ -454,7 +455,7 @@ final class CollectionHomeModel: ObservableObject {
+         if rows.allSatisfy({ $0.items.isEmpty }) {
+             return errors.isEmpty
+                 ? L10n.string("collection_folder_empty", fallback: "No titles found in this folder")
+-                : L10n.string("account_error_generic_retry", fallback: "Something went wrong. Please try again.")
++                : batch.errorMessages.min { $0.key < $1.key }?.value ?? L10n.string("account_error_generic_retry", fallback: "Something went wrong. Please try again.")
+         }
+         return nil
+     }
+diff --git a/tvosApp/NuvioTVTests/IPTVAccountInfoTests.swift b/tvosApp/NuvioTVTests/IPTVAccountInfoTests.swift
+new file mode 100644
+index 0000000..f7dbf55
+--- /dev/null
++++ b/tvosApp/NuvioTVTests/IPTVAccountInfoTests.swift
+@@ -0,0 +1,66 @@
++import XCTest
++@testable import NuvioTV
++
++final class IPTVAccountInfoTests: XCTestCase {
++    private let now = Date(timeIntervalSince1970: 1_800_000_000)
++
++    private func parse(_ json: String) -> IPTVAccountInfo? {
++        IPTVAccountInfo.parse(Data(json.utf8), now: now)
++    }
++
++    func testReadsNumbersSentAsText() throws {
++        let info = try XCTUnwrap(parse(#"{"user_info":{"auth":1,"status":"Active","exp_date":"1810000000","is_trial":"0","active_cons":"1","created_at":"1700000000","max_connections":"2"}}"#))
++        XCTAssertEqual(info.expires, Date(timeIntervalSince1970: 1_810_000_000))
++        XCTAssertEqual(info.activeConnections, 1)
++        XCTAssertEqual(info.maxConnections, 2)
++        XCTAssertFalse(info.isTrial)
++        XCTAssertEqual(info.state(now: now), .active)
++        XCTAssertTrue(info.summary(now: now).hasSuffix("1 of 2 connections"))
++    }
++
++    func testReadsNumbersSentAsNumbers() throws {
++        let info = try XCTUnwrap(parse(#"{"user_info":{"auth":1,"status":"Active","exp_date":1800400000,"active_cons":0,"max_connections":1}}"#))
++        XCTAssertEqual(info.maxConnections, 1)
++        XCTAssertEqual(info.state(now: now), .endsSoon)
++    }
++
++    func testAccountWithoutAnEndDateIsActive() throws {
++        let info = try XCTUnwrap(parse(#"{"user_info":{"auth":1,"status":"Active","exp_date":null}}"#))
++        XCTAssertNil(info.expires)
++        XCTAssertEqual(info.state(now: now), .active)
++    }
++
++    func testPastEndDateWinsOverStatus() throws {
++        let info = try XCTUnwrap(parse(#"{"user_info":{"status":"Active","exp_date":"1700000000"}}"#))
++        XCTAssertEqual(info.state(now: now), .ended)
++        XCTAssertNil(info.daysLeft(now: now))
++    }
++
++    func testBannedAccountIsNotShownAsActive() throws {
++        let info = try XCTUnwrap(parse(#"{"user_info":{"status":"Banned"}}"#))
++        XCTAssertEqual(info.state(now: now), .blocked("Banned"))
++    }
++
++    func testAnswerWithoutAccountIsRefused() {
++        XCTAssertNil(parse("[]"))
++        XCTAssertNil(parse("<html></html>"))
++    }
++
++    func testProviderNoticesAreRecognised() {
++        XCTAssertTrue(IPTVNoticeChannel.isNotice(name: "Account Information", group: "UK"))
++        XCTAssertTrue(IPTVNoticeChannel.isNotice(name: "x", group: "Accout Information"))
++        XCTAssertTrue(IPTVNoticeChannel.isNotice(name: "## ACCOUNT INFO ##", group: ""))
++        XCTAssertFalse(IPTVNoticeChannel.isNotice(name: "The Accountant", group: "Movies"))
++        XCTAssertFalse(IPTVNoticeChannel.isNotice(name: "UFC 312", group: "PPV"))
++    }
++
++    func testChannelsHaveNoReleasedLabel() {
++        func meta(_ type: String) -> NuvioMeta {
++            NuvioMeta(id: "x", name: "x", description: nil, posterUrl: nil, backgroundUrl: nil, logoUrl: nil,
++                      imdbId: nil, tmdbId: nil, type: type, year: nil, genres: nil, rating: nil, releaseInfo: "News",
++                      runtime: nil, cast: nil, director: nil, writer: nil, certification: nil, country: nil, released: nil)
++        }
++        XCTAssertNil(meta("channel").statusBadgeLabel)
++        XCTAssertNotNil(meta("movie").statusBadgeLabel)
++    }
++}
