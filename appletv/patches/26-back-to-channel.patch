@@ -1,0 +1,56 @@
+diff --git a/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVLiveView.swift b/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVLiveView.swift
+index 10b4433..039f8eb 100644
+--- a/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVLiveView.swift
++++ b/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVLiveView.swift
+@@ -224,6 +224,8 @@ struct IPTVLiveView: View {
+     @State private var isGuideScan = false
+     @AppStorage(SettingsKey.theme) private var accentName = SettingsAccent.white.rawValue
+     @State private var homeFocusRequest: UUID?
++    /// A page about a channel closed: the remote goes back to that channel.
++    @State private var homeReturnRequest: UUID?
+     /// The icon menu is open. The page then moves aside: with the picture under the menu,
+     /// Down would go to the picture instead of the next line of the menu.
+     @State private var homeMenuIsOpen = false
+@@ -1111,6 +1113,7 @@ struct IPTVLiveView: View {
+             lockRule: lockRule,
+             isUnlocked: isTVUnlocked,
+             focusRequest: $homeFocusRequest,
++            returnRequest: homeReturnRequest,
+             programmes: { programmes(for: $0) },
+             onSelectGroup: { group in
+                 if case .category(let name) = group, lockedGroups.contains(name) {
+@@ -1180,8 +1183,8 @@ struct IPTVLiveView: View {
+             Text("Leave it empty to go back to your playlist's own.")
+         }
+         .fullScreenCover(item: $homeList) { list in homeListSheet(list) }
+-        .fullScreenCover(item: $channelSheet) { sheet in channelPage(sheet) }
+-        .fullScreenCover(item: $groupingChannel) { channel in
++        .fullScreenCover(item: $channelSheet, onDismiss: { homeReturnRequest = UUID() }) { sheet in channelPage(sheet) }
++        .fullScreenCover(item: $groupingChannel, onDismiss: { homeReturnRequest = UUID() }) { channel in
+             LiveTVGroupPicker(
+                 channelName: channel.name, groups: ownGroups, channelKey: favoriteKeys[channel.id] ?? channel.id
+             ) { id in
+diff --git a/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVOneScreenView.swift b/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVOneScreenView.swift
+index 216ce71..49d5f56 100644
+--- a/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVOneScreenView.swift
++++ b/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVOneScreenView.swift
+@@ -54,6 +54,8 @@ struct IPTVOneScreenView<Picture: View>: View {
+     let isUnlocked: Bool
+     /// Set to move focus into the guide; cleared once that is done.
+     @Binding var focusRequest: UUID?
++    /// Asks for the tile the remote was on last.
++    let returnRequest: UUID?
+     let programmes: (IPTVBaseChannel) -> [IPTVProgramme]
+     let onSelectGroup: (IPTVHomeGroup) -> Void
+     let onSearch: (() -> Void)?
+@@ -184,6 +186,10 @@ struct IPTVOneScreenView<Picture: View>: View {
+                 enterGuide(at: playingChannel?.id)
+             }
+         }
++        .onChange(of: returnRequest) { _, _ in
++            guard isActive, let lastSlot else { return }
++            enterGuide(at: lastSlot.channelID, time: options.landsOnNames ? nil : lastSlot.start)
++        }
+         .onChange(of: listKey) { _, _ in
+             renderLimit = Self.firstBatch
+             if entersGuide {
