@@ -1,0 +1,1885 @@
+diff --git a/tvosApp/NuvioTV/Resources/SettingsSearchIndex.json b/tvosApp/NuvioTV/Resources/SettingsSearchIndex.json
+index b84eb33..0dc4944 100644
+--- a/tvosApp/NuvioTV/Resources/SettingsSearchIndex.json
++++ b/tvosApp/NuvioTV/Resources/SettingsSearchIndex.json
+@@ -11916,6 +11916,16 @@
+    "subtitleText": "Downloads the latest channels and listings the next time you open Live TV",
+    "titleText": "Update Everything Now"
+   },
++  {
++   "category": "Live TV",
++   "groupText": "Playlists & Guides",
++   "kind": "action",
++   "leaf": "livetv",
++   "pages": [],
++   "section": "Playlists & Guides",
++   "subtitleText": "Playlists, favorites, groups and Live TV settings from the avonioTV Android app",
++   "titleText": "Bring Over from Android TV"
++  },
+   {
+    "category": "Live TV",
+    "groupText": "Channels",
+diff --git a/tvosApp/NuvioTV/Sources/Core/Calendar/CalendarLive.swift b/tvosApp/NuvioTV/Sources/Core/Calendar/CalendarLive.swift
+index 190f595..d709f07 100644
+--- a/tvosApp/NuvioTV/Sources/Core/Calendar/CalendarLive.swift
++++ b/tvosApp/NuvioTV/Sources/Core/Calendar/CalendarLive.swift
+@@ -182,7 +182,10 @@ final class CalendarLive: ObservableObject {
+     // MARK: - Channels
+ 
+     func readLineup() async -> LiveTVLineup {
+-        if let lineup, Date().timeIntervalSince(lineup.readAt) < Self.lineupLifetime { return lineup.value }
++        // On a first start the guide may not be saved yet: an answer without one is asked for again soon.
++        if let lineup, Date().timeIntervalSince(lineup.readAt) < (lineup.value.guide.isEmpty ? 20 : Self.lineupLifetime) {
++            return lineup.value
++        }
+         let profileID = profileID, isUnlocked = LiveTVLock.shared.isUnlocked
+         guard usesLiveTV else { return LiveTVLineup(channels: [], guide: [:]) }
+         let value = await Task.detached(priority: .utility) { LiveTVLineup.read(profileID: profileID, isUnlocked: isUnlocked) }.value
+diff --git a/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVChannelFilter.swift b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVChannelFilter.swift
+index cd75a7a..5cca92e 100644
+--- a/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVChannelFilter.swift
++++ b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVChannelFilter.swift
+@@ -214,7 +214,7 @@ enum IPTVCategoryPreferencesStore {
+         }
+     }
+ 
+-    private static func save(
++    static func save(
+         _ preferences: IPTVCategoryPreferences,
+         defaults: UserDefaults,
+         sourceID: UUID,
+diff --git a/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVXtreamClient.swift b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVXtreamClient.swift
+index 28d81be..72f6e2f 100644
+--- a/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVXtreamClient.swift
++++ b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVXtreamClient.swift
+@@ -609,6 +609,19 @@ struct IPTVXtreamClient {
+         struct UserInfo: Decodable { let auth: FlexibleValue }
+     }
+ 
++    /// The provider's names for its film or series categories, by their number.
++    func categoryNames(credentials: IPTVXtreamCredentials, action: String) async throws -> [String: String] {
++        let data = try await request(credentials: credentials, action: action)
++        let decoded = try JSONDecoder().decode(BoundedArray<Lossy<Category>>.self, from: data).values
++        var names: [String: String] = [:]
++        for category in decoded.compactMap(\.value) {
++            if let id = category.id.value, let name = category.name?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty {
++                names[id] = name
++            }
++        }
++        return names
++    }
++
+     private struct FlexibleValue: Decodable {
+         let value: String?
+         init(from decoder: Decoder) throws {
+diff --git a/tvosApp/NuvioTV/Sources/Core/Sync/AndroidAccountSettings.swift b/tvosApp/NuvioTV/Sources/Core/Sync/AndroidAccountSettings.swift
+new file mode 100644
+index 0000000..e270709
+--- /dev/null
++++ b/tvosApp/NuvioTV/Sources/Core/Sync/AndroidAccountSettings.swift
+@@ -0,0 +1,225 @@
++import Foundation
++
++/// The settings the Android TV app keeps in the Nuvio account (playback, subtitles, layout, trailers,
++/// tracking). They are taken over once, when the viewer asks. Afterwards each app has its own.
++struct AndroidAccountSettings {
++    private let features: [String: Any]
++
++    init(_ features: [String: Any]) { self.features = features }
++
++    private func value(_ feature: String, _ key: String) -> Any? {
++        ((features[feature] as? [String: Any])?[key] as? [String: Any])?["value"]
++    }
++
++    private func bool(_ feature: String, _ key: String) -> Bool? { value(feature, key) as? Bool }
++
++    private func text(_ feature: String, _ key: String) -> String? { value(feature, key) as? String }
++
++    private func number(_ feature: String, _ key: String) -> Double? { (value(feature, key) as? NSNumber)?.doubleValue }
++
++    private func list(_ feature: String, _ key: String) -> Set<String>? { (value(feature, key) as? [String]).map(Set.init) }
++
++    private static let player = "player_settings", layout = "layout_settings", trailers = "trailer_settings", tracking = "trakt_settings"
++
++    static let switches: [(feature: String, android: String, key: String)] = [
++        (player, "subtitle_show_only_preferred_languages", PlaybackChoices.onlyPreferredSubtitlesKey),
++        (player, "subtitle_strip_sdh", PlaybackChoices.stripSDHKey),
++        (player, "stream_auto_play_fallback_on_failure", PlaybackChoices.nextSourceKey),
++        (player, "still_watching_enabled", SettingsKey.stillWatchingPromptEnabled),
++        (player, "post_play_recommendations_enabled", SettingsKey.postPlayRecommendationsEnabled),
++        (player, "stream_auto_play_prefer_bingegroup_next_episode", SettingsKey.streamAutoPlayPreferBingeGroup),
++        (player, "stream_auto_play_reuse_binge_group", SettingsKey.streamAutoPlayReuseBingeGroup),
++        (player, "stream_auto_play_next_episode_enabled", SettingsKey.autoPlayNext),
++        (player, "parental_guide_enabled", SettingsKey.playerShowParentalGuide),
++        (player, "osd_clock_enabled", SettingsKey.playerShowCurrentTime),
++        (player, "subtitle_bold", SubtitleStyleKey.bold),
++        (player, "subtitle_outline_enabled", SubtitleStyleKey.outlineEnabled),
++        (player, "subtitle_hdr_style_enabled", HDRSubtitles.enabledKey),
++        (trailers, "trailer_enabled", SettingsKey.trailersEnabled),
++        (trailers, "trailer_play_in_background", SettingsKey.backgroundTrailersEnabled),
++        (trailers, "trailer_pause_on_scroll", HomeDetailChoices.trailerPauseOnScrollKey),
++        (trailers, "trailer_allow_4k", HomeDetailChoices.trailer4KKey),
++        (trailers, "trailer_subtitles_enabled", HomeDetailChoices.trailerSubtitlesKey),
++        (layout, "hero_section_enabled", SettingsKey.heroEnabled),
++        (layout, "modern_hero_full_screen_backdrop", SettingsKey.fullscreenHeroBackdrop),
++        (layout, "poster_labels_enabled", SettingsKey.posterLabels),
++        (layout, "catalog_addon_name_enabled", SettingsKey.catalogAddonNames),
++        (layout, "catalog_type_suffix_enabled", SettingsKey.homeCatalogShowType),
++        (layout, "modern_landscape_posters_enabled", SettingsKey.landscapePosters),
++        (layout, "focused_poster_backdrop_expand_enabled", SettingsKey.focusedPosterBackdropEnabled),
++        (layout, "blur_unwatched_episodes", SettingsKey.blurUnwatchedEpisodes),
++        (layout, "blur_continue_watching_next_up", SettingsKey.continueWatchingBlurNextUp),
++        (layout, "continue_watching_enabled", SettingsKey.continueWatchingVisible),
++        (layout, "show_unaired_next_up", SettingsKey.showUnairedNextUp),
++        (layout, "next_up_from_furthest_episode", SettingsKey.upNextFromFurthestEpisode),
++        (layout, "show_premieres_in_cw", HomeDetailChoices.premieresKey),
++        (layout, "show_library_badge", HomeDetailChoices.libraryBadgeKey),
++        (layout, "hero_description_auto_scroll_enabled", HomeDetailChoices.autoScrollDescriptionKey),
++        (layout, "hide_unreleased_content", SettingsKey.hideUnreleased),
++        (layout, "show_full_release_date", SettingsKey.showFullDates),
++        (layout, "follow_addons_order", SettingsKey.followAddonCatalogOrder),
++        (tracking, "show_meta_comments", SettingsKey.traktShowMetaComments)
++    ]
++
++    static let numbers: [(feature: String, android: String, key: String, range: ClosedRange<Int>)] = [
++        (player, "stream_auto_play_fallback_max_sources", PlaybackChoices.sourceCountKey, PlaybackChoices.sourceCounts),
++        (player, "stream_auto_play_fallback_startup_timeout_seconds", PlaybackChoices.startSecondsKey, 5...120),
++        (player, "still_watching_episode_threshold", PlaybackChoices.stillWatchingKey, PlaybackChoices.stillWatchingEpisodes),
++        (player, "post_play_movie_threshold_percent", PlaybackChoices.moviePercentKey, PlaybackChoices.moviePercents),
++        (player, "subtitle_size", SubtitleStyleKey.textSize, 5...220),
++        (player, "subtitle_outline_width", SubtitleStyleKey.outlineWidth, 1...8),
++        (player, "subtitle_hdr_brightness", HDRSubtitles.brightnessKey, 0...100),
++        (trailers, "trailer_delay_seconds", SettingsKey.trailerDelay, 0...60),
++        (layout, "focused_poster_backdrop_expand_delay_seconds", SettingsKey.focusedPosterBackdropDelay, 0...10),
++        (tracking, "continue_watching_days_cap", SettingsKey.traktContinueWatchingDaysCap, 0...3_650),
++        (tracking, "simkl_watched_threshold_percent", TrackingChoices.simklPercentKey, TrackingChoices.percents),
++        (tracking, "mdblist_watched_threshold_percent", TrackingChoices.mdbListPercentKey, TrackingChoices.percents)
++    ]
++
++    static let choices: [(feature: String, android: String, key: String, values: [String: String])] = [
++        (player, "stream_auto_play_source", PlaybackChoices.scopeKey, [
++            "ALL_SOURCES": PlaybackChoices.Scope.all.rawValue, "INSTALLED_ADDONS_ONLY": PlaybackChoices.Scope.addons.rawValue,
++            "ENABLED_PLUGINS_ONLY": PlaybackChoices.Scope.plugins.rawValue
++        ]),
++        (player, "next_episode_threshold_mode", PlaybackChoices.nextModeKey, [
++            "PERCENTAGE": PlaybackChoices.NextEpisode.percent.rawValue,
++            "MINUTES_BEFORE_END": PlaybackChoices.NextEpisode.minutes.rawValue
++        ]),
++        (layout, "selected_layout", SettingsKey.homeLayout, ["CLASSIC": "Modern", "MODERN": "Modern", "GRID": "Grid View"]),
++        (layout, "continue_watching_sort_mode", SettingsKey.continueWatchingSort, [
++            "DEFAULT": "Default", "STREAMING_STYLE": "Streaming Style", "SPLIT_UPCOMING": "Separate Upcoming Row"
++        ]),
++        (layout, "continue_watching_click_action", SettingsKey.continueWatchingSelectAction, [
++            "STREAM": ContinueWatchingSelectAction.stream.rawValue, "DETAILS": ContinueWatchingSelectAction.details.rawValue,
++            "DETAILS_FOR_UPCOMING": ContinueWatchingSelectAction.detailsForUpcoming.rawValue
++        ]),
++        (layout, "discover_location", SettingsKey.discoverLocation, [
++            "OFF": "Off", "IN_SEARCH": "Search", "IN_SIDEBAR": "Sidebar"
++        ]),
++        (tracking, "more_like_this_source", SettingsKey.traktMoreLikeThisSource, [
++            "TRAKT": TraktMoreLikeThisSource.trakt.rawValue, "TMDB": TraktMoreLikeThisSource.tmdb.rawValue,
++            "SIMKL": TraktMoreLikeThisSource.simkl.rawValue
++        ]),
++        (tracking, "simkl_anime_id_preference", TrackingChoices.animeIDKey, [
++            "IMDB": TrackingChoices.AnimeID.imdb.rawValue, "MAL": TrackingChoices.AnimeID.mal.rawValue,
++            "KITSU": TrackingChoices.AnimeID.kitsu.rawValue, "TVDB": TrackingChoices.AnimeID.tvdb.rawValue
++        ])
++    ]
++
++    /// How many settings were taken over. What Android never saved stays as it is here.
++    @discardableResult
++    func apply(to defaults: UserDefaults) -> Int {
++        var count = 0
++        func set(_ value: Any, _ key: String) {
++            defaults.set(value, forKey: key)
++            count += 1
++        }
++        for (feature, android, key) in Self.switches {
++            if let value = bool(feature, android) { set(value, key) }
++        }
++        for (feature, android, key, range) in Self.numbers {
++            if let value = number(feature, android) { set(min(max(Int(value), range.lowerBound), range.upperBound), key) }
++        }
++        for (feature, android, key, values) in Self.choices {
++            if let value = text(feature, android).flatMap({ values[$0.uppercased()] }) { set(value, key) }
++        }
++        applyLanguages(set)
++        applyPlayback(set)
++        applySubtitleStyle(set)
++        applyLayout(set)
++        return count
++    }
++
++    /// The language's name as this app lists it.
++    static func language(_ code: String?) -> String? {
++        guard let code, !code.isEmpty else { return nil }
++        let name = SubtitleLanguagePreferences.humanLanguageName(from: code)
++        return SubtitleLanguagePreferences.supportedLanguages.contains(name) ? name : nil
++    }
++
++    private func applyLanguages(_ set: (Any, String) -> Void) {
++        let first = text(Self.player, "subtitle_preferred_language"), second = text(Self.player, "subtitle_secondary_language")
++        var languages: [String] = []
++        for name in [first, second].compactMap(Self.language) where !languages.contains(name) { languages.append(name) }
++        if !languages.isEmpty {
++            set(SubtitleLanguagePreferences.encode(languages), SettingsKey.subtitleLanguages)
++            set(languages[0], SettingsKey.subtitleLanguage)
++            set(languages.count > 1 ? languages[1] : "None", SettingsKey.subtitleLanguageSecondary)
++        }
++        switch text(Self.player, "preferred_audio_language")?.lowercased() {
++        case nil: break
++        case "default", "device": set("System", SettingsKey.audioLanguage)
++        case "original": set("Original", SettingsKey.audioLanguage)
++        case let code: if let name = Self.language(code) { set(name, SettingsKey.audioLanguage) }
++        }
++        if let name = Self.language(text(Self.player, "secondary_preferred_audio_language")) {
++            set(name, SettingsKey.secondaryAudioLanguage)
++        }
++    }
++
++    private func applyPlayback(_ set: (Any, String) -> Void) {
++        if let mode = text(Self.player, "stream_auto_play_mode") {
++            set(mode == "REGEX_MATCH" ? text(Self.player, "stream_auto_play_regex") ?? "" : "", PlaybackChoices.regexKey)
++        }
++        if let names = list(Self.player, "stream_auto_play_selected_addons") { set(PlaybackChoices.text(names), PlaybackChoices.addonsKey) }
++        if let names = list(Self.player, "stream_auto_play_selected_plugins") { set(PlaybackChoices.text(names), PlaybackChoices.pluginsKey) }
++        if let seconds = number(Self.player, "stream_auto_play_timeout_seconds") {
++            // 11 and more: Android waits for all of them.
++            let wait = seconds >= 11 ? 0 : PlaybackChoices.waits.filter { $0 > 0 }.min { abs(Double($0) - seconds) < abs(Double($1) - seconds) }
++            set(wait ?? 0, PlaybackChoices.waitKey)
++        }
++        if let percent = number(Self.player, "next_episode_threshold_percent_v2") {
++            set(min(max(percent, 97), 100), PlaybackChoices.nextPercentKey)
++        }
++        if let minutes = number(Self.player, "next_episode_threshold_minutes_before_end_v2") {
++            set(min(max(minutes, 0), 3.5), PlaybackChoices.nextMinutesKey)
++        }
++        if let kinds = list(Self.player, "auto_skip_segment_types") {
++            let isOn = bool(Self.player, "skip_intro_enabled") ?? true
++            set(isOn && kinds.contains("intro"), SettingsKey.autoSkipIntro)
++            set(isOn && kinds.contains("recap"), SettingsKey.autoSkipRecap)
++            set(isOn && kinds.contains("outro"), SettingsKey.autoSkipOutro)
++            set(isOn && kinds.contains("movie-credits"), SettingsKey.autoSkipMovieCredits)
++        }
++    }
++
++    /// Android keeps a color as one number: alpha, red, green, blue.
++    static func color(_ value: Double) -> (hex: String, opacity: Int) {
++        let bits = UInt32(truncatingIfNeeded: Int64(value))
++        return (String(format: "#%06X", bits & 0xFF_FFFF), Int((Double(bits >> 24) / 255 * 100).rounded()))
++    }
++
++    private func applySubtitleStyle(_ set: (Any, String) -> Void) {
++        if let place = number(Self.player, "subtitle_vertical_offset") {
++            // Android's usual 5% from the bottom is this app's usual 20 points.
++            let range = SubtitleStyleDefaults.bottomOffsetRange
++            let points = SubtitleStyleDefaults.bottomOffset + (Int(place) - 5) * 7
++            set(min(max(points, range.lowerBound), range.upperBound), SubtitleStyleKey.bottomOffset)
++        }
++        if let color = number(Self.player, "subtitle_text_color").map(Self.color) {
++            set(color.hex, SubtitleStyleKey.textColor)
++            set(max(color.opacity, 20), SubtitleStyleKey.textOpacity)
++        }
++        if let color = number(Self.player, "subtitle_background_color").map(Self.color) {
++            set(color.opacity > 0, SubtitleStyleKey.backgroundEnabled)
++            if color.opacity > 0 {
++                set(color.hex, SubtitleStyleKey.backgroundColor)
++                set(color.opacity, SubtitleStyleKey.backgroundOpacity)
++            }
++        }
++        if let color = number(Self.player, "subtitle_outline_color").map(Self.color) { set(color.hex, SubtitleStyleKey.outlineColor) }
++        if let color = number(Self.player, "subtitle_hdr_text_color").map(Self.color) { set(color.hex, HDRSubtitles.colorKey) }
++    }
++
++    private func applyLayout(_ set: (Any, String) -> Void) {
++        if let isMuted = bool(Self.layout, "focused_poster_backdrop_trailer_muted") { set(!isMuted, SettingsKey.trailerPreviewSound) }
++        if let style = text(Self.layout, "continue_watching_card_style") { set(style != "POSTER", SettingsKey.continueWatchingLandscape) }
++        if let width = number(Self.layout, "poster_card_width_dp") {
++            set(PosterCardStyleSyncMapper.cardSizeOption(for: Int(width)).rawValue, SettingsKey.cardSize)
++        }
++        if let radius = number(Self.layout, "poster_card_corner_radius_dp") {
++            set(PosterCardStyleSyncMapper.cornerRadiusOption(for: Int(radius)).rawValue, SettingsKey.cardCornerRadius)
++        }
++        if let mode = text(Self.tracking, "simkl_rewatch_mode") { set(mode == "AUTOMATIC", TrackingChoices.rewatchKey) }
++    }
++}
+diff --git a/tvosApp/NuvioTV/Sources/Core/Sync/AndroidSetup.swift b/tvosApp/NuvioTV/Sources/Core/Sync/AndroidSetup.swift
+new file mode 100644
+index 0000000..a292348
+--- /dev/null
++++ b/tvosApp/NuvioTV/Sources/Core/Sync/AndroidSetup.swift
+@@ -0,0 +1,933 @@
++import Foundation
++
++/// The Live TV setup of the Android TV app, as its avonioTV Studio page gives it: playlists with
++/// their logins, favorites, groups, channels and settings. It is read once, when the viewer asks.
++struct AndroidSetup {
++    enum Value: Equatable {
++        case bool(Bool)
++        case number(Int)
++        case text(String)
++        case list([String])
++    }
++
++    enum Problem: LocalizedError {
++        case notASetup
++
++        var errorDescription: String? { "This isn't a Live TV setup of the avonioTV Android app." }
++    }
++
++    struct Playlist: Equatable {
++        var id: String
++        var name: String
++        var url: String
++        var isEnabled = true
++        var userAgent = ""
++        var server = ""
++        var username = ""
++        var password = ""
++        var hasFilms = false
++        var streamFormat = "auto"
++        var logoSource = "playlist"
++
++        var isXtream: Bool { !server.isEmpty && !username.isEmpty && !password.isEmpty }
++    }
++
++    struct Group: Equatable {
++        var id: String
++        var name: String
++        var keys: [String]
++    }
++
++    static let kind = "live-tv-setup"
++    static let noGuide = "__none__"
++
++    let values: [String: Value]
++    /// The number of the Nuvio profile: each has favorites and hidden groups of its own.
++    let profile: Int
++
++    init(values: [String: Value], profile: Int = 1) {
++        self.values = values
++        self.profile = profile
++    }
++
++    static func isSetup(_ data: Data) -> Bool {
++        ((try? JSONSerialization.jsonObject(with: data)) as? [String: Any])?["kind"] as? String == kind
++    }
++
++    init(data: Data, profile: Int = 1) throws {
++        guard let file = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
++              file["kind"] as? String == Self.kind, let setup = file["setup"] as? [String: Any] else { throw Problem.notASetup }
++        var values: [String: Value] = [:]
++        for (key, raw) in setup {
++            guard let entry = raw as? [String: Any], let type = entry["t"] as? String, let value = entry["v"] else { continue }
++            switch type {
++            case "b": values[key] = (value as? Bool).map { .bool($0) }
++            case "i", "l": values[key] = (value as? NSNumber).map { .number($0.intValue) }
++            case "str": values[key] = (value as? String).map { .text($0) }
++            case "s": values[key] = (value as? [String]).map { .list($0) }
++            default: break
++            }
++        }
++        self.init(values: values, profile: profile)
++    }
++
++    // MARK: - Reading
++
++    func bool(_ key: String) -> Bool? {
++        if case .bool(let value)? = values[key] { return value }
++        return nil
++    }
++
++    func number(_ key: String) -> Int? {
++        if case .number(let value)? = values[key] { return value }
++        return nil
++    }
++
++    func text(_ key: String) -> String? {
++        if case .text(let value)? = values[key] { return value }
++        return nil
++    }
++
++    func list(_ key: String) -> [String] {
++        if case .list(let value)? = values[key] { return value }
++        return []
++    }
++
++    /// The key a personal value is kept under for this profile. A profile that was never opened there has the first one's.
++    func personal(_ key: String) -> String {
++        guard profile > 1 else { return key }
++        let own = "\(key)_p\(profile)"
++        return values[own] != nil || bool("profile_seeded_p\(profile)") == true ? own : key
++    }
++
++    /// Kept per profile there too, but without a copy of the first one's.
++    private func personalOrShared(_ key: String) -> String {
++        let own = "\(key)_p\(profile)"
++        return profile > 1 && values[own] != nil ? own : key
++    }
++
++    private func json(_ key: String) -> Any? {
++        text(key).flatMap { try? JSONSerialization.jsonObject(with: Data($0.utf8)) }
++    }
++
++    private func words(_ key: String) -> [String] { json(key) as? [String] ?? [] }
++
++    private func map(_ key: String) -> [String: String] {
++        (json(key) as? [String: Any] ?? [:]).compactMapValues { value in
++            (value as? String) ?? (value as? NSNumber)?.stringValue
++        }
++    }
++
++    private func objects(_ key: String) -> [[String: Any]] { json(key) as? [[String: Any]] ?? [] }
++
++    private static func parts(_ text: String?) -> [String] {
++        (text ?? "").split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
++    }
++
++    var playlists: [Playlist] {
++        objects("playlists").compactMap { object in
++            func text(_ key: String) -> String {
++                (object[key] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
++            }
++            guard !text("id").isEmpty else { return nil }
++            return Playlist(
++                id: text("id"), name: text("name"), url: text("url"), isEnabled: object["enabled"] as? Bool ?? true,
++                userAgent: text("userAgent"), server: text("xtreamServer"), username: text("xtreamUsername"),
++                password: text("xtreamPassword"), hasFilms: object["importVod"] as? Bool ?? false,
++                streamFormat: text("streamFormat"), logoSource: text("logoSource")
++            )
++        }
++    }
++
++    /// The addresses of the guides added there, the preferred one first.
++    var guides: [String] {
++        let shown = objects("epg_sources").filter { $0["enabled"] as? Bool ?? true }
++        let sorted = shown.filter { $0["preferred"] as? Bool == true } + shown.filter { $0["preferred"] as? Bool != true }
++        return sorted.compactMap { $0["url"] as? String }.filter { Self.webAddress($0) != nil }
++    }
++
++    var favorites: [String] { words(personal("favorites")) }
++    var hiddenChannels: [String] { list(personal("hidden_channels")) }
++    var hiddenGroups: [String] { list(personal("hidden_groups")) }
++    var groupOrder: [String] { words(personal("group_order")) }
++    var groupNames: [String: String] { map("group_names") }
++    var channelNames: [String: String] { map("channel_names") }
++    var channelLogos: [String: String] { map("channel_logos") }
++    var channelNumbers: [String: Int] { map("channel_numbers").compactMapValues { Int($0) } }
++    var channelOrders: [String: [String]] { json(personal("channel_order")) as? [String: [String]] ?? [:] }
++    var hiddenCategories: [String] { list(personal("vod_hidden_categories")) }
++    var categoryOrder: [String] { words(personal("vod_group_order")) }
++    var categoryNames: [String: String] { map("vod_group_names") }
++
++    /// The guide channel by channel; empty: none at all.
++    var channelGuides: [String: String] {
++        map("epg_overrides").compactMapValues { value in
++            guard let guide = value.components(separatedBy: "\u{1}").last, !guide.isEmpty else { return nil }
++            return value.contains(Self.noGuide) ? "" : guide
++        }
++    }
++
++    /// The viewer's own groups, in the order they stand in there.
++    var ownGroups: [Group] {
++        let groups = objects(personal("custom_groups")).compactMap { object -> Group? in
++            guard let id = object["id"] as? String, let name = object["name"] as? String, !id.isEmpty, !name.isEmpty else { return nil }
++            return Group(id: id, name: name, keys: object["keys"] as? [String] ?? [])
++        }
++        let order = groupOrder
++        return groups.enumerated().sorted { left, right in
++            let first = order.firstIndex(of: left.element.id) ?? .max, second = order.firstIndex(of: right.element.id) ?? .max
++            return first == second ? left.offset < right.offset : first < second
++        }.map(\.element)
++    }
++
++    static func webAddress(_ text: String) -> URL? {
++        guard let url = URL(string: text), let scheme = url.scheme?.lowercased(), ["http", "https"].contains(scheme),
++              url.host?.isEmpty == false else { return nil }
++        return url
++    }
++
++    /// The group's own name, without the playlist Android puts in front when there are several.
++    static func groupTitle(_ id: String) -> (playlist: String?, title: String) {
++        guard let mark = id.range(of: "::"), UUID(uuidString: String(id[..<mark.lowerBound])) != nil else { return (nil, id) }
++        return (String(id[..<mark.lowerBound]), String(id[mark.upperBound...]))
++    }
++
++    // MARK: - Playlists
++
++    /// Puts the playlists next to the ones this app has. A playlist that is here already keeps its id, so
++    /// that nothing kept for it is lost. `ids` says which one each became.
++    func sources(adding current: [IPTVSource]) -> (sources: [IPTVSource], ids: [String: UUID]) {
++        var sources = current
++        var ids: [String: UUID] = [:]
++        let guide = guides.first
++        for playlist in playlists {
++            var address = playlist.isXtream ? playlist.server : playlist.url
++            if playlist.isXtream, !address.contains("://") { address = "http://" + address }
++            guard Self.webAddress(address) != nil else { continue }
++            let wanted = UUID(uuidString: playlist.id)
++            let place = sources.firstIndex { source in
++                if source.id == wanted { return true }
++                guard source.playlistURL == address || Self.isSameServer(source.playlistURL, address) else { return false }
++                return playlist.isXtream ? source.kind == .xtream && source.username == playlist.username
++                    : source.kind == .m3u && source.playlistURL == address
++            }
++            let known = place.map { sources[$0] }
++            let id = known?.id ?? wanted ?? UUID()
++            let transport: IPTVTransportPreference
++            switch playlist.streamFormat {
++            case "ts": transport = .mpegTS
++            case "m3u8": transport = .hls
++            default: transport = .automatic
++            }
++            let source = IPTVSource(
++                id: id, name: playlist.name.isEmpty ? known?.name ?? "Playlist" : playlist.name, playlistURL: address,
++                kind: playlist.isXtream ? .xtream : .m3u,
++                username: playlist.isXtream ? playlist.username : nil, password: playlist.isXtream ? playlist.password : nil,
++                transportPreference: transport, isEnabled: playlist.isEnabled,
++                customEPGURL: guide ?? known?.customEPGURL, epgTimeOffsetHours: known?.epgTimeOffsetHours,
++                customUserAgent: playlist.userAgent.isEmpty ? known?.customUserAgent : playlist.userAgent,
++                epgNameMatchingEnabled: known?.epgNameMatchingEnabled ?? true
++            )
++            if let place { sources[place] = source } else { sources.append(source) }
++            ids[playlist.id] = id
++        }
++        return (sources, ids)
++    }
++
++    private static func isSameServer(_ left: String, _ right: String) -> Bool {
++        guard let left = URL(string: left), let right = URL(string: right), let host = left.host else { return false }
++        return host.caseInsensitiveCompare(right.host ?? "") == .orderedSame && left.port == right.port
++    }
++
++    // MARK: - Settings
++
++    /// Switches with the same meaning on both.
++    static let switches: [(android: String, key: String)] = [
++        ("show_in_sidebar", SettingsKey.nativeIPTVEnabled),
++        ("show_channel_names", LiveTVOptions.namesKey),
++        ("show_channel_numbers", LiveTVOptions.numbersKey),
++        ("mark_playing_channel", LiveTVOptions.markPlayingKey),
++        ("show_channel_logos", LiveTVOptions.logosKey),
++        ("show_preview", LiveTVOptions.previewKey),
++        ("show_program_details", LiveTVOptions.infoPanelKey),
++        ("show_favorites_group", LiveTVOptions.favoritesGroupKey),
++        ("show_recent_group", LiveTVOptions.recentGroupKey),
++        ("show_all_group", LiveTVOptions.allGroupKey),
++        ("show_group_counts", LiveTVOptions.groupCountsKey),
++        ("show_program_times", LiveTVOptions.timesKey),
++        ("show_episode_numbers", LiveTVOptions.episodesKey),
++        ("reverse_zap", LiveTVOptions.reverseZapKey),
++        ("auto_play_last", LiveTVOptions.startFullScreenKey),
++        ("remember_group", LiveTVOptions.rememberGroupKey),
++        ("fullscreen_on_select", LiveTVOptions.okFullScreenKey),
++        ("clock_24h", LiveTVOptions.clock24Key),
++        ("auto_reconnect", LiveTVOptions.autoReconnectKey),
++        ("auto_backup_channel", LiveTVOptions.backupChannelKey),
++        ("resume_in_preview", LiveTVOptions.resumePreviewKey),
++        ("small_header", LiveTVOptions.smallHeaderKey),
++        ("sequential_numbers", LiveTVOptions.sequentialNumbersKey),
++        ("overlay_mode", LiveTVOptions.overlayModeKey),
++        ("catchup_prefer_hls", LiveTVOptions.hlsCatchupKey),
++        ("lock_adult_content", LiveTVOptions.lockAdultKey),
++        ("show_quality_badges", LiveTVOptions.qualityBadgesKey),
++        ("show_frame_rate", LiveTVOptions.frameRateKey),
++        ("group_playlist_headings", LiveTVOptions.playlistHeadingsKey),
++        ("browse_by_channel_name", LiveTVOptions.landsOnNamesKey),
++        ("show_playlist_in_info", LiveTVOptions.infoPlaylistKey),
++        ("show_now_line", LiveTVOptions.nowLineKey),
++        ("show_posters", LiveTVOptions.postersKey),
++        ("channel_surf", LiveTVOptions.channelSurfKey),
++        ("captions_by_default", LiveTVOptions.captionsKey),
++        ("clock_background", LiveTVOptions.clockBackgroundKey),
++        ("timeshift_enabled", LiveTVOptions.pausesLiveKey),
++        ("home_row_hide_placeholders", LiveTVOptions.homeRowHideEmptyKey),
++        ("home_row_opens_guide", LiveTVOptions.homeRowOpensGuideKey),
++        ("home_row_show_next", LiveTVOptions.homeRowShowsNextKey),
++        ("home_row_compact", LiveTVOptions.homeRowCompactKey),
++        ("guide_search_live", SearchOptions.guideLiveKey),
++        ("guide_search_catalog", SearchOptions.guideCatalogKey),
++        ("guide_search_ondemand", SearchOptions.guideOnDemandKey),
++        ("vod_search_live", SearchOptions.onDemandLiveKey),
++        ("vod_search_catalog", SearchOptions.onDemandCatalogKey),
++        ("vod_search_ondemand", SearchOptions.onDemandOnDemandKey),
++        ("search_preview", SearchOptions.previewKey),
++        ("on_demand_in_sidebar", OnDemandSettings.menuKey),
++        ("on_demand_in_streams", OnDemandSettings.streamsKey),
++        ("on_demand_auto_play", OnDemandSettings.autoPlayKey),
++        ("on_demand_play_direct", OnDemandSettings.playDirectKey),
++        ("on_demand_addon_posters", OnDemandSettings.postersKey),
++        ("vod_merge_duplicates", OnDemandSettings.mergeKey),
++        ("calendar_upcoming_row", CalendarChoices.upcomingRowKey),
++        ("calendar_new_episode_cards", CalendarChoices.newEpisodesKey),
++        ("calendar_skip_news_talk", CalendarChoices.skipTalkKey),
++        ("calendar_hide_watched", CalendarChoices.hideWatchedKey),
++        ("calendar_sports", CalendarChoices.gamesKey),
++        ("calendar_hide_spoilers", SettingsKey.calendarHideSpoilers),
++        ("recordings_in_sidebar", SettingsKey.showDownloadsTab)
++    ]
++
++    /// Numbers, with the range this app allows. They are kept as text.
++    static let numbers: [(android: String, key: String, range: ClosedRange<Int>)] = [
++        ("epg_offset_minutes", LiveTVOptions.guideShiftKey, -720...720),
++        ("catchup_shift_minutes", LiveTVOptions.catchupShiftKey, -720...720),
++        ("banner_seconds", LiveTVOptions.infoBarSecondsKey, 2...30),
++        ("playlist_refresh_hours", LiveTVOptions.playlistHoursKey, 0...168),
++        ("epg_refresh_hours", LiveTVOptions.guideHoursKey, 0...168),
++        ("epg_past_hours", LiveTVOptions.pastHoursKey, 6...72),
++        ("epg_future_days", LiveTVOptions.daysAheadKey, 1...7),
++        ("timeshift_minutes", LiveTVOptions.rewindMinutesKey, 5...60),
++        ("record_pre_minutes", LiveTVOptions.recordEarlyKey, 0...60),
++        ("record_post_minutes", LiveTVOptions.recordLateKey, 0...180),
++        ("home_row_limit", LiveTVOptions.homeRowCountKey, 0...200),
++        ("clock_opacity", LiveTVOptions.clockOpacityKey, 10...100)
++    ]
++
++    private static let darkness = [
++        "standard": LiveTVOptions.Darkness.lightest.rawValue,
++        "darker": LiveTVOptions.Darkness.standard.rawValue,
++        "solid": LiveTVOptions.Darkness.darkest.rawValue
++    ]
++
++    /// Choices from a list, by Android's names for them.
++    static let choices: [(android: String, key: String, values: [String: String])] = [
++        ("guide_size", LiveTVOptions.guideSizeKey, [
++            "COMPACT": LiveTVOptions.GuideSize.compact.rawValue, "STANDARD": LiveTVOptions.GuideSize.standard.rawValue,
++            "LARGE": LiveTVOptions.GuideSize.large.rawValue, "XLARGE": LiveTVOptions.GuideSize.extraLarge.rawValue
++        ]),
++        ("zap_mode", LiveTVOptions.zapScopeKey, [
++            "GROUP": LiveTVOptions.ZapScope.group.rawValue, "ALL": LiveTVOptions.ZapScope.all.rawValue
++        ]),
++        ("buffer_size", LiveTVOptions.bufferSizeKey, [
++            "none": LiveTVOptions.BufferSize.none.rawValue, "small": LiveTVOptions.BufferSize.small.rawValue,
++            "normal": LiveTVOptions.BufferSize.normal.rawValue, "large": LiveTVOptions.BufferSize.large.rawValue,
++            "xlarge": LiveTVOptions.BufferSize.extraLarge.rawValue
++        ]),
++        ("group_sort", LiveTVOptions.groupOrderKey, [
++            "custom": LiveTVOptions.GroupOrder.yours.rawValue, "playlist": LiveTVOptions.GroupOrder.playlist.rawValue,
++            "name": LiveTVOptions.GroupOrder.name.rawValue
++        ]),
++        ("clock_mode", LiveTVOptions.clockModeKey, [
++            "always": LiveTVOptions.ClockMode.always.rawValue, "panel": LiveTVOptions.ClockMode.controls.rawValue,
++            "never": LiveTVOptions.ClockMode.never.rawValue
++        ]),
++        ("clock_position", LiveTVOptions.clockPositionKey, [
++            "top_left": LiveTVOptions.ClockPosition.topLeft.rawValue, "top_right": LiveTVOptions.ClockPosition.topRight.rawValue,
++            "bottom_left": LiveTVOptions.ClockPosition.bottomLeft.rawValue,
++            "bottom_right": LiveTVOptions.ClockPosition.bottomRight.rawValue
++        ]),
++        ("clock_size", LiveTVOptions.clockSizeKey, [
++            "small": LiveTVOptions.ClockSize.small.rawValue, "medium": LiveTVOptions.ClockSize.medium.rawValue,
++            "large": LiveTVOptions.ClockSize.large.rawValue
++        ]),
++        ("panel_background", LiveTVOptions.playBarDarknessKey, darkness),
++        ("guide_info_background", LiveTVOptions.guideDarknessKey, darkness),
++        ("guide_backdrop", LiveTVOptions.backdropKey, [
++            "auto": LiveTVOptions.Backdrop.theme.rawValue, "oled": LiveTVOptions.Backdrop.theme.rawValue,
++            "onyx": LiveTVOptions.Backdrop.onyx.rawValue, "original": LiveTVOptions.Backdrop.original.rawValue,
++            "arctic": LiveTVOptions.Backdrop.arctic.rawValue, "midnight": LiveTVOptions.Backdrop.arctic.rawValue,
++            "emerald": LiveTVOptions.Backdrop.emerald.rawValue, "rose": LiveTVOptions.Backdrop.rose.rawValue,
++            "red": LiveTVOptions.Backdrop.rose.rawValue, "copper": LiveTVOptions.Backdrop.copper.rawValue,
++            "graphite": LiveTVOptions.Backdrop.graphite.rawValue
++        ]),
++        ("panel_row", LiveTVOptions.panelRowKey, [
++            "RECENT": LiveTVOptions.PanelRow.recent.rawValue, "FAVORITES": LiveTVOptions.PanelRow.favorites.rawValue,
++            "OFF": LiveTVOptions.PanelRow.off.rawValue
++        ]),
++        ("home_row_sort", LiveTVOptions.homeRowOrderKey, [
++            "yours": LiveTVOptions.HomeRowOrder.yours.rawValue, "number": LiveTVOptions.HomeRowOrder.number.rawValue,
++            "ending": LiveTVOptions.HomeRowOrder.ending.rawValue
++        ]),
++        ("recording_space_rule", RecordingStorage.ruleKey, [
++            "STOP": RecordingStorage.stop, "DELETE_OLDEST": RecordingStorage.deleteOldest
++        ]),
++        ("on_demand_streams_position", OnDemandSettings.positionKey, [
++            "FIRST": OnDemandSettings.Position.first.rawValue, "AFTER_FIRST": OnDemandSettings.Position.afterFirst.rawValue,
++            "LAST": OnDemandSettings.Position.last.rawValue
++        ]),
++        ("vod_default_sort", OnDemandSettings.sortKey, [
++            "DEFAULT": OnDemandCatalog.Sort.provider.rawValue, "NAME_AZ": OnDemandCatalog.Sort.name.rawValue,
++            "NEWEST": OnDemandCatalog.Sort.year.rawValue, "RECENTLY_ADDED": OnDemandCatalog.Sort.added.rawValue,
++            "RATING": OnDemandCatalog.Sort.rating.rawValue
++        ]),
++        ("np_calendar_view", CalendarChoices.viewKey, [
++            "SIMPLE": CalendarViewStyle.simple.rawValue, "LIST": CalendarViewStyle.list.rawValue,
++            "WEEK": CalendarViewStyle.week.rawValue, "MONTH": CalendarViewStyle.month.rawValue
++        ]),
++        ("calendar_ok_action", CalendarChoices.pressKey, [
++            "LIVE": CalendarChoices.liveOptions, "PAGE": CalendarChoices.showPage
++        ])
++    ]
++
++    /// Parts of the guide's info panel that are off there.
++    private static let infoParts = [
++        "channel": LiveTVOptions.infoChannelKey, "tags": LiveTVOptions.infoTagsKey, "title": LiveTVOptions.infoTitleKey,
++        "time": LiveTVOptions.infoTimeKey, "left": LiveTVOptions.infoLeftKey, "category": LiveTVOptions.infoCategoryKey,
++        "progress": LiveTVOptions.infoProgressKey, "description": LiveTVOptions.infoSummaryKey
++    ]
++
++    /// Takes over the settings and says how many there were. Whatever Android never saved stays as it is here.
++    @discardableResult
++    func applySettings(to defaults: UserDefaults) -> Int {
++        var count = 0
++        func set(_ value: Any, _ key: String) {
++            defaults.set(value, forKey: key)
++            count += 1
++        }
++        for (android, key) in Self.switches {
++            if let value = bool(android) { set(value, key) }
++        }
++        for (android, key, range) in Self.numbers {
++            if let value = number(android) { set(String(min(max(value, range.lowerBound), range.upperBound)), key) }
++        }
++        for (android, key, values) in Self.choices {
++            if let value = text(android).flatMap({ values[$0] }) { set(value, key) }
++        }
++        if let value = bool("solid_highlight") {
++            set((value ? LiveTVOptions.Highlight.solid : .outline).rawValue, LiveTVOptions.highlightKey)
++        }
++        if let value = text("np_frame_rate_mode") { set(value != "OFF", LiveTVOptions.matchFrameRateKey) }
++        if let value = text("name_removals") { set(value, LiveTVOptions.nameRemovalsKey) }
++        if let value = text("logo_sources_off") { set(value, LiveTVOptions.logoSourcesOffKey) }
++        if let value = text("search_order") {
++            set(SearchOptions.order(value).map(\.rawValue).joined(separator: ","), SearchOptions.orderKey)
++        }
++        if let value = text("guide_info_hidden") {
++            let hidden = Set(Self.parts(value))
++            for (part, key) in Self.infoParts { set(!hidden.contains(part), key) }
++        }
++        if bool("on_demand_enabled") == false {
++            set(false, OnDemandSettings.menuKey)
++            set(false, OnDemandSettings.streamsKey)
++        }
++        if playlists.contains(where: { $0.logoSource == "epg" }) { set(true, LiveTVOptions.guideLogosKey) }
++        if let value = text("calendar_country"), CalendarChoices.countries.contains(where: { $0.code == value }) {
++            set(value, CalendarChoices.countryKey)
++        }
++        applyHomeRow(set)
++        applyMenu(set)
++        return count
++    }
++
++    private func applyHomeRow(_ set: (Any, String) -> Void) {
++        if let isOn = bool("home_row_enabled") {
++            set(isOn && !list("home_row_hidden_profiles").contains(String(profile)), SettingsKey.showLiveTVHomeRow)
++        }
++        if let title = text("home_row_title") { set(title, LiveTVOptions.homeRowTitleKey) }
++        switch text("home_row_source") {
++        case nil: break
++        case "", "favorites": set(LiveTVOptions.HomeRowSource.favorites.rawValue, LiveTVOptions.homeRowSourceKey)
++        case "recent": set(LiveTVOptions.HomeRowSource.recent.rawValue, LiveTVOptions.homeRowSourceKey)
++        case let group?:
++            if ownGroups.contains(where: { $0.id == group }) {
++                set(LiveTVOptions.homeRowSource(ownGroup: group), LiveTVOptions.homeRowSourceKey)
++            }
++        }
++    }
++
++    private func applyMenu(_ set: (Any, String) -> Void) {
++        if let order = text("side_menu_order") { set(AppMenu.stored(AppMenu.order(from: order)), AppMenu.orderKey) }
++        let hiddenKey = personalOrShared("side_menu_hidden")
++        if let value = text(hiddenKey) {
++            let hidden = Set(Self.parts(value))
++            let pages: [AppMenuPage] = [.search, .library]
++            set(pages.map(\.rawValue).filter(hidden.contains).joined(separator: ","), AppMenu.hiddenKey)
++            set(!hidden.contains(AppMenuPage.sports.rawValue), AppMenu.sportsKey)
++            set(!hidden.contains(AppMenuPage.calendar.rawValue), SettingsKey.showCalendarTab)
++        }
++        if let always = bool("calendar_in_menu") {
++            set(always ? CalendarChoices.menuAlways : CalendarChoices.menuFollowing, CalendarChoices.menuKey)
++        }
++        if let style = text("np_menu_style_v2") { set(style == "TOP", SettingsKey.useTopNavigation) }
++        let starts: [String: AppMenuPage] = ["HOME": .home, "LIVE_TV": .livetv, "ON_DEMAND": .ondemand, "SPORTS": .sports]
++        if let page = text("open_on").flatMap({ starts[$0] }) { set(page.rawValue, AppMenu.openOnKey) }
++    }
++
++    // MARK: - Calendar
++
++    var follows: [CalendarSuggestionItem] {
++        objects(personalOrShared("calendar_follows")).compactMap { object in
++            guard let id = object["id"] as? String, let type = object["type"] as? String, let name = object["name"] as? String,
++                  let kind = CalendarMediaKind(rawValue: type) else { return nil }
++            let imdb = NuvioMeta.canonicalImdbID(from: object["imdb"] as? String ?? "") ?? NuvioMeta.canonicalImdbID(from: id)
++            let tmdb = id.hasPrefix("tmdb:") ? Int(id.dropFirst(5)) : nil
++            return CalendarSuggestionItem(
++                key: "\(type):\(id)", kind: kind, tmdbId: tmdb, imdbId: imdb, title: name,
++                posterURL: (object["poster"] as? String).flatMap(URL.init(string:)), year: nil
++            )
++        }
++        .filter(\.isAddable)
++    }
++
++    var hiddenTitles: [CalendarTitleRef] {
++        objects(personalOrShared("calendar_hidden_shows")).compactMap { object in
++            guard let id = object["id"] as? String, let name = object["name"] as? String, !id.isEmpty else { return nil }
++            let plain = id.hasPrefix("tmdb:") ? String(id.dropFirst(5)) : id
++            return CalendarTitleRef(title: name, ids: ["series:\(id)", "series:\(plain)"])
++        }
++    }
++}
++
++/// Finds this app's channels by the keys the Android app has for them.
++struct AndroidChannelIndex {
++    private var byKey: [String: IPTVChannel] = [:]
++    private var byName: [String: IPTVChannel] = [:]
++    /// The groups of each playlist, by Android's id for the playlist.
++    private(set) var groups: [String: Set<String>] = [:]
++
++    init(_ channels: [String: [IPTVChannel]]) {
++        var used = Set<String>()
++        for playlist in channels.keys.sorted() {
++            for channel in channels[playlist] ?? [] {
++                // The key as Android makes it: a repeated one gets a number.
++                let base = "\(playlist)|\(channel.guideID ?? "")|\(channel.name)"
++                var key = base, number = 2
++                while !used.insert(key).inserted {
++                    key = "\(base)#\(number)"
++                    number += 1
++                }
++                byKey[key] = channel
++                let name = Self.nameKey(playlist, channel.name)
++                if byName[name] == nil { byName[name] = channel }
++                if let group = channel.group { groups[playlist, default: []].insert(group) }
++            }
++        }
++    }
++
++    private static func nameKey(_ playlist: String, _ name: String) -> String {
++        "\(playlist)|\(name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased())"
++    }
++
++    /// By the whole key, or else by the playlist and the name: a provider may have changed the guide's name for it.
++    func channel(_ key: String) -> IPTVChannel? {
++        if let channel = byKey[key] { return channel }
++        let parts = key.split(separator: "|", maxSplits: 2, omittingEmptySubsequences: false).map(String.init)
++        guard parts.count == 3 else { return nil }
++        return byName[Self.nameKey(parts[0], parts[2])]
++            ?? byName[Self.nameKey(parts[0], parts[2].replacingOccurrences(of: #"#\d+$"#, with: "", options: .regularExpression))]
++    }
++
++    /// Whether the group is only in this playlist. Android hides and names a group per playlist, this app for all of them.
++    func isOnly(in playlist: String, group: String) -> Bool {
++        !groups.contains { $0.key != playlist && $0.value.contains(group) }
++    }
++}
++
++extension AndroidSetup {
++    /// What came along, for the page that shows it.
++    struct Result: Equatable {
++        var playlists = 0
++        var settings = 0
++        var favorites = 0
++        var groups = 0
++        var changedChannels = 0
++        var follows = 0
++        var missingChannels = 0
++        var notes: [String] = []
++    }
++
++    /// More names than this don't fit into the settings of tvOS.
++    private static let hiddenNameLimit = 1_500
++    private static let hiddenLimit = 6_000
++
++    /// Favorites, own groups, hidden, renamed and moved channels.
++    func applyChannels(_ index: AndroidChannelIndex, ids: [String: UUID], defaults: UserDefaults, profileID: String, result: inout Result) {
++        var missing = Set<String>()
++        func found(_ key: String) -> IPTVChannel? {
++            if let channel = index.channel(key) { return channel }
++            // Its playlist may have been removed there long ago.
++            if ids.keys.contains(where: { key.hasPrefix("\($0)|") }) { missing.insert(key) }
++            return nil
++        }
++        func favoriteKey(_ channel: IPTVChannel) -> String? {
++            UUID(uuidString: channel.sourceID).map { IPTVFavoritesStore.key(sourceID: $0, channelID: channel.id) }
++        }
++        func keys(_ android: [String]) -> [String] {
++            var seen = Set<String>()
++            return android.compactMap { found($0).flatMap(favoriteKey) }.filter { seen.insert($0).inserted }
++        }
++
++        let favorites = keys(self.favorites)
++        if !favorites.isEmpty {
++            let store = IPTVFavoritesStore(defaults: defaults)
++            let order = favorites + store.loadOrder().filter { !favorites.contains($0) }
++            store.save(store.load().union(favorites))
++            store.saveOrder(order)
++            result.favorites = favorites.count
++        }
++
++        let brought = ownGroups.map { LiveTVOwnGroup(id: $0.id, name: $0.name, channels: keys($0.keys)) }
++        if !brought.isEmpty {
++            let names = Set(brought.map { $0.name.lowercased() }), known = Set(brought.map(\.id))
++            let others = LiveTVOwnGroups.load(defaults).filter { !known.contains($0.id) && !names.contains($0.name.lowercased()) }
++            LiveTVOwnGroups.save(brought + others, defaults)
++            result.groups = brought.count
++        }
++
++        var preferences = IPTVChannelPreferencesStore.load(defaults: defaults, profileID: profileID)
++        var changed = Set<String>()
++        let hidden = hiddenChannels.compactMap { found($0) }
++        for channel in hidden.prefix(Self.hiddenLimit) {
++            preferences.hiddenChannelKeys.insert(channel.id)
++            if hidden.count <= Self.hiddenNameLimit { preferences.hiddenNames[channel.id] = channel.name }
++            changed.insert(channel.id)
++        }
++        if hidden.count > Self.hiddenLimit {
++            result.notes.append("Only \(Self.hiddenLimit) of \(hidden.count) hidden channels fit. Hiding their groups works for the rest.")
++        }
++        for (key, name) in channelNames where !name.isEmpty {
++            guard let channel = found(key) else { continue }
++            preferences.customNames[channel.id] = name
++            changed.insert(channel.id)
++        }
++        for (key, number) in channelNumbers {
++            guard let channel = found(key) else { continue }
++            preferences.customNumbers[channel.id] = number
++            changed.insert(channel.id)
++        }
++        for (key, logo) in channelLogos where Self.webAddress(logo) != nil {
++            guard let channel = found(key) else { continue }
++            preferences.customLogos[channel.id] = logo
++            changed.insert(channel.id)
++        }
++        for (key, guide) in channelGuides {
++            guard let channel = found(key), let source = UUID(uuidString: channel.sourceID) else { continue }
++            preferences.customGuides[channel.id] = guide.isEmpty ? "" : IPTVPreparedLineup.scopedGuideID(sourceID: source, rawGuideID: guide)
++            changed.insert(channel.id)
++        }
++        for (group, order) in channelOrders where !group.hasPrefix("custom:") && !group.hasPrefix("__") {
++            let channels = order.compactMap { found($0)?.id }
++            guard !channels.isEmpty else { continue }
++            preferences.groupOrders[IPTVHomeGroup.category(Self.groupTitle(group).title).stored] = channels
++        }
++        let sorts: [String: IPTVChannelSortOrder] = ["PLAYLIST": .default, "NUMBER": .number, "NAME": .nameAscending]
++        if let sort = text("channel_sort").flatMap({ sorts[$0] }) { preferences.sortOrder = sort }
++        IPTVChannelPreferencesStore.save(preferences, defaults: defaults, profileID: profileID)
++
++        result.changedChannels = changed.count
++        result.missingChannels = missing.count
++    }
++
++    /// Hidden, renamed and moved groups of the playlists. They are kept once for each playlist and once for all together.
++    func applyGroups(_ index: AndroidChannelIndex, ids: [String: UUID], defaults: UserDefaults, result: inout Result) {
++        let only = ids.count == 1 ? ids.keys.first : nil
++        var preferences: [UUID: IPTVCategoryPreferences] = [:]
++        let combined = IPTVLiveView.combinedCategoryPreferencesID
++        for scope in [combined] + Array(ids.values) {
++            preferences[scope] = IPTVCategoryPreferencesStore.load(defaults: defaults, sourceID: scope)
++        }
++        /// Changes the group for its playlist, and for all of them when no other playlist has one of that name.
++        func change(_ id: String, _ action: (inout IPTVCategoryPreferences, String) -> Void) -> Bool {
++            let (named, title) = Self.groupTitle(id)
++            guard !title.hasPrefix("__"), !title.hasPrefix("custom:") else { return true }
++            var scopes: [UUID] = []
++            var isWhole = true
++            if let playlist = named ?? only {
++                if let scope = ids[playlist] { scopes.append(scope) }
++                isWhole = index.isOnly(in: playlist, group: title)
++            } else {
++                scopes += ids.values
++            }
++            if isWhole { scopes.append(combined) }
++            for scope in scopes { action(&preferences[scope, default: .empty], title) }
++            return isWhole
++        }
++
++        var split = 0
++        let hidden = Set(hiddenGroups)
++        for group in hidden where !change(group, { $0.hiddenGroupIDs.insert($1) }) {
++            // Hidden in every playlist that has it: then it is hidden for all of them.
++            let title = Self.groupTitle(group).title
++            let isHiddenEverywhere = index.groups.allSatisfy { !$0.value.contains(title) || hidden.contains("\($0.key)::\(title)") }
++            if isHiddenEverywhere { preferences[combined, default: .empty].hiddenGroupIDs.insert(title) } else { split += 1 }
++        }
++        if split > 0 {
++            result.notes.append("\(split) hidden groups have the same name in another playlist, so they still show when all playlists are listed together.")
++        }
++        for (group, name) in groupNames where !name.isEmpty {
++            _ = change(group) { $0.customNames[$1] = name }
++        }
++        let order = groupOrder.filter { !$0.hasPrefix("__") && !$0.hasPrefix("custom:") }.map(Self.groupTitle)
++        if !order.isEmpty {
++            var seen = Set<String>()
++            preferences[combined, default: .empty].order = order.map(\.title).filter { seen.insert($0).inserted }
++            for (playlist, scope) in ids {
++                var own = Set<String>()
++                preferences[scope, default: .empty].order = order.filter { ($0.playlist ?? playlist) == playlist }.map(\.title)
++                    .filter { own.insert($0).inserted }
++            }
++        }
++        for (scope, value) in preferences { IPTVCategoryPreferencesStore.save(value, defaults: defaults, sourceID: scope, scope: .live) }
++    }
++
++    /// On Demand's categories. Android knows them by number; `names` has the provider's name for each ("movie:playlist:12").
++    func applyCategories(_ names: [String: String], defaults: UserDefaults) {
++        let scopes: [(prefix: String, scope: IPTVCategoryScope)] = [("movie:", .vodMovies), ("series:", .vodSeries)]
++        let combined = IPTVLiveView.combinedCategoryPreferencesID
++        let hidden = Set(hiddenCategories)
++        for (prefix, scope) in scopes {
++            var preferences = IPTVCategoryPreferencesStore.load(defaults: defaults, sourceID: combined, scope: scope)
++            // The same name in two playlists is one category here: it goes only when it is hidden in both.
++            let shown = Set(names.filter { $0.key.hasPrefix(prefix) && !hidden.contains($0.key) }.values)
++            for id in hidden where id.hasPrefix(prefix) {
++                if let name = names[id], !shown.contains(name) { preferences.hiddenGroupIDs.insert(name) }
++            }
++            for (id, name) in categoryNames where id.hasPrefix(prefix) && !name.isEmpty {
++                if let original = names[id] { preferences.customNames[original] = name }
++            }
++            var seen = Set<String>()
++            let order = categoryOrder.filter { $0.hasPrefix(prefix) }.compactMap { names[$0] }.filter { seen.insert($0).inserted }
++            if !order.isEmpty { preferences.order = order }
++            IPTVCategoryPreferencesStore.save(preferences, defaults: defaults, sourceID: combined, scope: scope)
++        }
++    }
++
++    /// The PIN and the locked groups. Main thread only.
++    func applyLock(_ names: [String: String], defaults: UserDefaults) {
++        for id in list("locked_groups") {
++            let title = id.hasPrefix("vod:") ? names[String(id.dropFirst(4))] : Self.groupTitle(id).title
++            if let title, !title.hasPrefix("__"), !title.hasPrefix("custom:") {
++                LiveTVLock.shared.setLocked(true, group: title, defaults)
++            }
++        }
++        if let pin = text("parental_pin"), pin.count == LiveTVLock.pinLength, pin.allSatisfy(\.isNumber) {
++            LiveTVLock.shared.setPIN(pin, defaults)
++            LiveTVLock.shared.lock()
++        }
++    }
++
++    /// Everything, in the order it depends on: the playlists first, then what hangs on their channels.
++    @MainActor
++    func apply(profileID: String, progress: @escaping (String) -> Void) async throws -> Result {
++        let defaults = ProfileSettings.store(for: profileID)
++        let store = IPTVSourceStore()
++        var result = Result()
++
++        progress("Playlists and settings")
++        let current = try store.load(profileID: profileID)
++        let (sources, ids) = self.sources(adding: current)
++        if !ids.isEmpty { try store.save(sources, profileID: profileID) }
++        result.playlists = ids.count
++        for playlist in playlists where playlist.isXtream {
++            if let id = ids[playlist.id] { OnDemandSettings.setIncluded(playlist.hasFilms, playlist: id, defaults) }
++        }
++        if guides.count > 1 { result.notes.append("There are \(guides.count) extra guides. A playlist can have one here: the first was taken.") }
++        if playlists.count > ids.count {
++            result.notes.append("\(playlists.count - ids.count) playlists have no web address (a file on the box, for example) and couldn't come along.")
++        }
++        result.settings = applySettings(to: defaults)
++
++        let added = CalendarManualFollowStore.add(follows, profileID: profileID)
++        result.follows = added.count
++        let hiddenNow = CalendarHidden.load(defaults)
++        let hiddenIDs = hiddenNow.reduce(into: Set<String>()) { $0.formUnion($1.ids) }
++        CalendarHidden.save(hiddenNow + hiddenTitles.filter { $0.ids.isDisjoint(with: hiddenIDs) }, defaults)
++
++        // Android's own ids of the playlists that could be read, with their channels.
++        var channels: [String: [IPTVChannel]] = [:]
++        var categories: [String: String] = [:]
++        for (playlist, id) in ids {
++            guard let source = sources.first(where: { $0.id == id }), source.isEnabled else { continue }
++            progress("Channels of \(source.name)")
++            do {
++                channels[playlist] = try await Self.channels(of: source)
++            } catch is CancellationError {
++                throw CancellationError()
++            } catch {
++                result.notes.append("\(source.name) couldn't be read now, so its favorites and groups are missing. Bring the setup over again later.")
++            }
++            for (key, name) in await Self.categories(of: source) {
++                let parts = key.components(separatedBy: ":")
++                if parts.count == 2 { categories["\(parts[0]):\(playlist):\(parts[1])"] = name }
++            }
++        }
++        progress("Favorites and groups")
++        let readable = ids.filter { channels[$0.key] != nil }
++        let index = await Task.detached(priority: .userInitiated) { [channels] in AndroidChannelIndex(channels) }.value
++        if !readable.isEmpty {
++            applyChannels(index, ids: readable, defaults: defaults, profileID: profileID, result: &result)
++            applyGroups(index, ids: readable, defaults: defaults, result: &result)
++        }
++        applyCategories(categories, defaults: defaults)
++        applyLock(categories, defaults: defaults)
++        defaults.set(Date(), forKey: LiveTVOptions.updateRequestedKey)
++        return result
++    }
++
++    private static func credentials(_ source: IPTVSource) -> IPTVXtreamCredentials? {
++        guard source.kind == .xtream, let url = URL(string: source.playlistURL), let username = source.username,
++              let password = source.password else { return nil }
++        return IPTVXtreamCredentials(
++            server: url, username: username, password: password, output: source.xtreamOutput, userAgent: source.customUserAgent
++        )
++    }
++
++    private static func channels(of source: IPTVSource) async throws -> [IPTVChannel] {
++        if let credentials = credentials(source) {
++            return try await IPTVXtreamClient().loadChannels(credentials: credentials, sourceID: source.id.uuidString)
++        }
++        guard let url = URL(string: source.playlistURL) else { throw IPTVSourceStoreError.invalidSource }
++        return try await IPTVPlaylistLoader().loadPlaylist(url: url, sourceID: source.id.uuidString, userAgent: source.customUserAgent).channels
++    }
++
++    /// "movie:12" and "series:7" with the provider's names. Nothing when it doesn't answer.
++    private static func categories(of source: IPTVSource) async -> [String: String] {
++        guard let credentials = credentials(source) else { return [:] }
++        let client = IPTVXtreamClient()
++        var names: [String: String] = [:]
++        for (kind, action) in [("movie", "get_vod_categories"), ("series", "get_series_categories")] {
++            for (id, name) in (try? await client.categoryNames(credentials: credentials, action: action)) ?? [:] {
++                names["\(kind):\(id)"] = name
++            }
++        }
++        return names
++    }
++}
++
++/// Looks for the Android box on the home network. Its avonioTV Studio page answers there.
++enum AndroidBoxFinder {
++    struct Box: Identifiable, Equatable, Sendable {
++        let name: String
++        let address: String
++        var id: String { address }
++    }
++
++    enum Problem: LocalizedError {
++        case noAnswer, tooLarge
++
++        var errorDescription: String? {
++            switch self {
++            case .noAnswer: return "The Android box didn't answer. Open avonioTV Studio on it and leave it open."
++            case .tooLarge: return "The setup is too large to bring over."
++            }
++        }
++    }
++
++    /// The page takes the next free one of these.
++    static let ports = 8096...8105
++    static let maximumBytes = 40 * 1024 * 1024
++    private static let atOnce = 48
++
++    /// "192.168.1.20", with or without a port and "http://", as the viewer reads it on the TV.
++    static func address(_ typed: String) -> String? {
++        var text = typed.trimmingCharacters(in: .whitespacesAndNewlines)
++        if !text.contains("://") { text = "http://" + text }
++        guard let parts = URLComponents(string: text), let host = parts.host, !host.isEmpty, !host.contains(" ") else { return nil }
++        return "http://\(host):\(parts.port ?? ports.lowerBound)"
++    }
++
++    /// The other addresses of the home network.
++    static func neighbors(of address: String) -> [String] {
++        let parts = address.split(separator: ".")
++        guard parts.count == 4 else { return [] }
++        let network = parts.prefix(3).joined(separator: ".")
++        return (1...254).map { "\(network).\($0)" }.filter { $0 != address }
++    }
++
++    static func search() async -> [Box] {
++        guard let own = AIOStreamsHost.localIPv4Address() else { return [] }
++        let hosts = neighbors(of: own)
++        // Nearly always the first port. The others only when nothing answered there.
++        for group in [[ports.lowerBound], Array(ports.dropFirst().prefix(2))] {
++            let found = await boxes(at: group.flatMap { port in hosts.map { "http://\($0):\(port)" } })
++            if !found.isEmpty || Task.isCancelled { return found }
++        }
++        return []
++    }
++
++    private static func boxes(at addresses: [String]) async -> [Box] {
++        let session = session(timeout: 2)
++        defer { session.finishTasksAndInvalidate() }
++        return await withTaskGroup(of: Box?.self) { group in
++            var waiting = addresses.makeIterator()
++            for _ in 0..<atOnce {
++                guard let next = waiting.next() else { break }
++                group.addTask { await box(at: next, session: session) }
++            }
++            var found: [Box] = []
++            while let answer = await group.next() {
++                if let answer { found.append(answer) }
++                if !Task.isCancelled, let next = waiting.next() {
++                    group.addTask { await box(at: next, session: session) }
++                }
++            }
++            return found.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
++        }
++    }
++
++    static func box(at address: String) async -> Box? {
++        let session = session(timeout: 6)
++        defer { session.finishTasksAndInvalidate() }
++        return await box(at: address, session: session)
++    }
++
++    private static func box(at address: String, session: URLSession) async -> Box? {
++        guard let url = URL(string: address + "/api/hello"), let (data, _) = try? await session.data(from: url) else { return nil }
++        return name(fromHello: data).map { Box(name: $0, address: address) }
++    }
++
++    static func name(fromHello data: Data) -> String? {
++        guard let object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any], object["app"] as? String == "avonioTV" else {
++            return nil
++        }
++        return (object["device"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? "Android TV"
++    }
++
++    static func setup(from box: Box) async throws -> Data {
++        // With many channels the box needs a while to write it all down.
++        let session = session(timeout: 90)
++        defer { session.finishTasksAndInvalidate() }
++        guard let url = URL(string: box.address + "/api/backup"), let (data, response) = try? await session.data(from: url),
++              (response as? HTTPURLResponse)?.statusCode == 200 else { throw Problem.noAnswer }
++        guard data.count <= maximumBytes else { throw Problem.tooLarge }
++        return data
++    }
++
++    private static func session(timeout: TimeInterval) -> URLSession {
++        let configuration = URLSessionConfiguration.ephemeral
++        configuration.timeoutIntervalForRequest = timeout
++        configuration.waitsForConnectivity = false
++        configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
++        configuration.httpMaximumConnectionsPerHost = 2
++        return URLSession(configuration: configuration)
++    }
++}
+diff --git a/tvosApp/NuvioTV/Sources/Core/Sync/NuvioSyncService.swift b/tvosApp/NuvioTV/Sources/Core/Sync/NuvioSyncService.swift
+index 0ce149e..c6f8b31 100644
+--- a/tvosApp/NuvioTV/Sources/Core/Sync/NuvioSyncService.swift
++++ b/tvosApp/NuvioTV/Sources/Core/Sync/NuvioSyncService.swift
+@@ -1103,6 +1103,22 @@ final class NuvioSyncManager: ObservableObject {
+ 
+     /// Session and remote profile id for a one-off account write, or nil when the
+     /// account is not in a state to accept one.
++    /// The number the profile in use has in the account, and so on Android.
++    var androidProfile: Int {
++        guard let profileViewModel, let profile = profileViewModel.activeProfile ?? profileViewModel.profiles.first else { return 1 }
++        return ProfileSyncIndexStore.remoteId(for: profile, in: profileViewModel.profiles)
++    }
++
++    func isReadyForAndroidSettings() async -> Bool { await currentSyncTarget() != nil }
++
++    /// Takes over the settings the Android TV app keeps in the account. Returns how many there were.
++    func bringAndroidSettings() async throws -> Int {
++        guard let target = await currentSyncTarget(), let profileID = ProfileSettings.activeProfileID else { return 0 }
++        let features = try await client.androidTVFeatures(session: target.session, remoteProfileId: target.remoteProfileId)
++        guard ProfileSettings.activeProfileID == profileID else { return 0 }
++        return AndroidAccountSettings(features).apply(to: ProfileSettings.store(for: profileID))
++    }
++
+     private func currentSyncTarget(for targetProfileId: String? = nil) async -> (session: AuthSession, remoteProfileId: Int)? {
+         guard AuthConfig.isConfigured,
+               let authManager,
+@@ -4042,6 +4058,13 @@ final class NuvioAPIClient {
+         return true
+     }
+ 
++    func androidTVFeatures(session: AuthSession, remoteProfileId: Int) async throws -> [String: Any] {
++        let settings = try await pullProfileSettingsJSON(
++            session: session, remoteProfileId: remoteProfileId, platform: Self.settingsPlatform
++        )
++        return settings?["features"] as? [String: Any] ?? [:]
++    }
++
+     private func pullProfileSettingsJSON(
+         session: AuthSession,
+         remoteProfileId: Int,
+diff --git a/tvosApp/NuvioTV/Sources/Core/Sync/PhoneSetupWebServer.swift b/tvosApp/NuvioTV/Sources/Core/Sync/PhoneSetupWebServer.swift
+index 3060a3e..9aab605 100644
+--- a/tvosApp/NuvioTV/Sources/Core/Sync/PhoneSetupWebServer.swift
++++ b/tvosApp/NuvioTV/Sources/Core/Sync/PhoneSetupWebServer.swift
+@@ -43,7 +43,7 @@ final class PhoneSetupWebServer: @unchecked Sendable {
+ 
+     static let preferredPort: UInt16 = 47815
+     private static let headerLimit = 16_384
+-    private static let maxBodyBytes = 1_048_576
++    private static let maxBodyBytes = AndroidBoxFinder.maximumBytes
+     private static let connectionLimit = 12
+     private static let lifetime: TimeInterval = 30 * 60
+ 
+@@ -307,10 +307,11 @@ final class PhoneSetupWebServer: @unchecked Sendable {
+         </style>
+         </head>
+         <body>
+-          <h1>Nuvio TV Phone Setup</h1>
++          <h1>avonioTV Home Phone Setup</h1>
+           <p>Active only while the QR screen stays open on Apple TV. Backups never include API keys or passwords.</p>
+           <section>
+             <h2>Settings Backup</h2>
++            <p>A Live TV setup file of the avonioTV Android app works here too.</p>
+             <a class="btn" href="/\(token)/backup.json" download="nuvio-tvos-settings.json">Download Backup (.json)</a>
+             <div style="margin-top:14px">
+               <input id="file" type="file" accept="application/json,.json">
+diff --git a/tvosApp/NuvioTV/Sources/UI/Settings/AndroidSetupSheet.swift b/tvosApp/NuvioTV/Sources/UI/Settings/AndroidSetupSheet.swift
+new file mode 100644
+index 0000000..5c67bbe
+--- /dev/null
++++ b/tvosApp/NuvioTV/Sources/UI/Settings/AndroidSetupSheet.swift
+@@ -0,0 +1,200 @@
++import SwiftUI
++
++/// "Bring Over from Android TV": playlists, favorites, groups and settings of the Android app.
++/// Live TV comes from the box itself over the home network, the rest from the Nuvio account.
++struct AndroidSetupSheet: View {
++    enum Phase: Equatable {
++        case start
++        case searching
++        case found([AndroidBoxFinder.Box])
++        case working(String)
++        case done(title: String, lines: [String])
++        case failed(String)
++    }
++
++    @Environment(\.dismiss) private var dismiss
++    let accentColor: Color
++
++    @State private var phase = Phase.start
++    @State private var address = ""
++    @State private var hasAccount = false
++    @State private var task: Task<Void, Never>?
++
++    var body: some View {
++        ZStack {
++            Color.black.opacity(0.32).ignoresSafeArea()
++            VStack(spacing: 26) {
++                Text("Bring Over from Android TV")
++                    .font(.system(size: 38, weight: .bold))
++                    .foregroundStyle(.white)
++                content
++                Button("Done") { dismiss() }
++                    .accessibilityIdentifier("androidSetup.done")
++            }
++            .padding(.horizontal, 56)
++            .padding(.vertical, 44)
++            .frame(maxWidth: 1_080)
++            .modifier(LiquidGlassSurface(cornerRadius: AppPanelStyle.outerCornerRadius, prominent: true))
++            .padding(48)
++        }
++        .frame(maxWidth: .infinity, maxHeight: .infinity)
++        .task { hasAccount = await NuvioSyncManager.current?.isReadyForAndroidSettings() ?? false }
++        .onDisappear { task?.cancel() }
++    }
++
++    @ViewBuilder private var content: some View {
++        switch phase {
++        case .start:
++            note("On the Android box, open Settings → Live TV → avonioTV Studio and leave that page open. Both need to be in the same home network.")
++            actions
++        case .searching:
++            waiting("Looking for the Android box…")
++        case .found(let boxes):
++            if boxes.isEmpty {
++                note("No box answered. Check that avonioTV Studio is still open on it. If tvOS just asked about the home network, allow it and search again. You can also type the address the box shows.")
++                actions
++            } else {
++                note("Which one? Your playlists, favorites, groups and Live TV settings come over. What this Apple TV has already is kept, settings are replaced.")
++                ForEach(boxes) { box in
++                    Button("\(box.name)  ·  \(Self.shown(box.address))") { bring(from: box) }
++                        .accessibilityIdentifier("androidSetup.box")
++                }
++            }
++        case .working(let step):
++            waiting(step + "…")
++        case .done(let title, let lines):
++            Text(title)
++                .font(.system(size: 28, weight: .semibold))
++                .foregroundStyle(accentColor)
++                .accessibilityIdentifier("androidSetup.result")
++            note(lines.joined(separator: "\n"))
++            if hasAccount { accountButton }
++        case .failed(let reason):
++            note(reason)
++            actions
++        }
++    }
++
++    @ViewBuilder private var actions: some View {
++        Button("Find the Android Box") { search() }
++            .buttonStyle(.borderedProminent)
++            .tint(accentColor)
++            .accessibilityIdentifier("androidSetup.search")
++        TextField("Or its address, like 192.168.1.20", text: $address)
++            .textInputAutocapitalization(.never)
++            .autocorrectionDisabled()
++            .frame(maxWidth: 620)
++            .onSubmit { useAddress() }
++            .accessibilityIdentifier("androidSetup.address")
++        if hasAccount { accountButton }
++    }
++
++    private var accountButton: some View {
++        Button("Playback & Layout Settings from My Nuvio Account") { bringAccountSettings() }
++            .accessibilityIdentifier("androidSetup.account")
++    }
++
++    private func note(_ text: String) -> some View {
++        Text(text)
++            .font(.system(size: 22))
++            .foregroundStyle(.white.opacity(0.78))
++            .multilineTextAlignment(.center)
++            .frame(maxWidth: 860)
++            .fixedSize(horizontal: false, vertical: true)
++    }
++
++    private func waiting(_ text: String) -> some View {
++        VStack(spacing: 22) {
++            ProgressView().scaleEffect(1.4)
++            note(text)
++        }
++        .padding(24)
++    }
++
++    private static func shown(_ address: String) -> String { address.replacingOccurrences(of: "http://", with: "") }
++
++    // MARK: - Work
++
++    private func run(_ work: @escaping @MainActor () async -> Void) {
++        task?.cancel()
++        task = Task { @MainActor in await work() }
++    }
++
++    private func search() {
++        phase = .searching
++        run {
++            let boxes = await AndroidBoxFinder.search()
++            if !Task.isCancelled { phase = .found(boxes) }
++        }
++    }
++
++    private func useAddress() {
++        guard !address.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
++        guard let typed = AndroidBoxFinder.address(address) else {
++            phase = .failed("That isn't an address. The box shows it on its avonioTV Studio page.")
++            return
++        }
++        phase = .searching
++        run {
++            let box = await AndroidBoxFinder.box(at: typed)
++            guard !Task.isCancelled else { return }
++            phase = box.map { .found([$0]) } ?? .failed(AndroidBoxFinder.Problem.noAnswer.localizedDescription)
++        }
++    }
++
++    private func bring(from box: AndroidBoxFinder.Box) {
++        phase = .working("Reading the setup")
++        run {
++            do {
++                let data = try await AndroidBoxFinder.setup(from: box)
++                let result = try await AndroidSetup.bring(data) { step in phase = .working(step) }
++                phase = .done(title: "Your setup is here", lines: result.lines)
++            } catch is CancellationError {
++                return
++            } catch {
++                phase = .failed(error.localizedDescription)
++            }
++        }
++    }
++
++    private func bringAccountSettings() {
++        phase = .working("Reading your account")
++        run {
++            do {
++                let count = try await NuvioSyncManager.current?.bringAndroidSettings() ?? 0
++                phase = count > 0
++                    ? .done(title: "\(count) settings taken over", lines: ["Playback, subtitles, layout, trailers and tracking are set as on Android."])
++                    : .failed("Your Nuvio account has no settings from an Android TV for this profile.")
++            } catch {
++                phase = .failed("Your Nuvio account didn't answer. Try again in a moment.")
++            }
++        }
++    }
++}
++
++extension AndroidSetup {
++    /// Reads the setup and applies it to the profile in use.
++    @MainActor
++    static func bring(_ data: Data, progress: @escaping (String) -> Void) async throws -> Result {
++        guard let profileID = ProfileSettings.activeProfileID, !profileID.isEmpty else { throw IPTVSourceStoreError.invalidProfile }
++        let setup = try AndroidSetup(data: data, profile: NuvioSyncManager.current?.androidProfile ?? 1)
++        return try await setup.apply(profileID: profileID, progress: progress)
++    }
++}
++
++extension AndroidSetup.Result {
++    var lines: [String] {
++        func count(_ number: Int, _ one: String, _ many: String) -> String? { number == 0 ? nil : "\(number) \(number == 1 ? one : many)" }
++        let parts = [
++            count(playlists, "playlist", "playlists"), count(settings, "setting", "settings"),
++            count(favorites, "favorite", "favorites"), count(groups, "own group", "own groups"),
++            count(changedChannels, "changed or hidden channel", "changed or hidden channels"),
++            count(follows, "followed title", "followed titles")
++        ].compactMap { $0 }
++        var lines = [parts.isEmpty ? "There was nothing to bring over." : parts.joined(separator: ", ")]
++        if let missing = count(missingChannels, "channel isn't", "channels aren't") {
++            lines.append("\(missing) in the playlists any more.")
++        }
++        return lines + notes
++    }
++}
+diff --git a/tvosApp/NuvioTV/Sources/UI/Settings/LiveTVSettingsView.swift b/tvosApp/NuvioTV/Sources/UI/Settings/LiveTVSettingsView.swift
+index 135b77e..7595b71 100644
+--- a/tvosApp/NuvioTV/Sources/UI/Settings/LiveTVSettingsView.swift
++++ b/tvosApp/NuvioTV/Sources/UI/Settings/LiveTVSettingsView.swift
+@@ -134,6 +134,7 @@ struct LiveTVSettingsView: View {
+     @State private var asksToDelete = false
+     @State private var report: Report?
+     @State private var isUpdateRequested = false
++    @State private var showsAndroidSetup = false
+     @State private var list: List?
+ 
+     /// Counts up when something changed that isn't in an `@AppStorage`.
+@@ -238,6 +239,16 @@ struct LiveTVSettingsView: View {
+                 defaults.set(Date(), forKey: LiveTVOptions.updateRequestedKey)
+                 isUpdateRequested = true
+             }
++            SettingsActionRow(
++                title: "Bring Over from Android TV", subtitle: "Playlists, favorites, groups and Live TV settings from the avonioTV Android app",
++                value: "", accentColor: accentColor
++            ) {
++                showsAndroidSetup = true
++            }
++            .sheet(isPresented: $showsAndroidSetup) {
++                AndroidSetupSheet(accentColor: accentColor)
++                    .modifier(ClearPresentationBackgroundIfAvailable())
++            }
+         }
+     }
+ 
+diff --git a/tvosApp/NuvioTV/Sources/UI/Settings/PhoneSetupSheet.swift b/tvosApp/NuvioTV/Sources/UI/Settings/PhoneSetupSheet.swift
+index 689127a..2185864 100644
+--- a/tvosApp/NuvioTV/Sources/UI/Settings/PhoneSetupSheet.swift
++++ b/tvosApp/NuvioTV/Sources/UI/Settings/PhoneSetupSheet.swift
+@@ -111,6 +111,10 @@ struct PhoneSetupSheet: View {
+ 
+         case .importBackup:
+             do {
++                if AndroidSetup.isSetup(body) {
++                    let result = try await bringAndroidSetup(body)
++                    return .json(["applied": result.settings + result.playlists, "skipped": 0])
++                }
+                 let backup = try LocalSettingsBackup.decode(from: body)
+                 let result = await MainActor.run {
+                     let applied = backup.apply()
+@@ -169,6 +173,13 @@ struct PhoneSetupSheet: View {
+         }
+     }
+ 
++    @MainActor
++    private func bringAndroidSetup(_ data: Data) async throws -> AndroidSetup.Result {
++        let result = try await AndroidSetup.bring(data) { step in statusMessage = step + "…" }
++        statusMessage = result.lines.first
++        return result
++    }
++
+     @MainActor
+     private static func templatePayload() -> [String: Any] {
+         let nameTemplate = ProfileSettings.current.string(forKey: SettingsKey.debridNameTemplate) ?? ""
+diff --git a/tvosApp/NuvioTV/Sources/UI/Settings/SettingsView.swift b/tvosApp/NuvioTV/Sources/UI/Settings/SettingsView.swift
+index 7b5fc2b..581eddb 100644
+--- a/tvosApp/NuvioTV/Sources/UI/Settings/SettingsView.swift
++++ b/tvosApp/NuvioTV/Sources/UI/Settings/SettingsView.swift
+@@ -5051,6 +5051,7 @@ private struct AccountSettingsView: View {
+     @State private var showingAvatarPicker = false
+     @State private var showingBackgroundPicker = false
+     @State private var showingPhoneSetup = false
++    @State private var showingAndroidSetup = false
+     @State private var confirmingSignOut = false
+     @State private var showingRecap = false
+ 
+@@ -5377,6 +5378,19 @@ private struct AccountSettingsView: View {
+                 ) {
+                     showingPhoneSetup = true
+                 }
++
++                SettingsActionRow(
++                    title: "Bring Over from Android TV",
++                    subtitle: "Your playlists, favorites, groups and settings from the avonioTV Android app",
++                    value: "",
++                    accentColor: accentColor
++                ) {
++                    showingAndroidSetup = true
++                }
++                .sheet(isPresented: $showingAndroidSetup) {
++                    AndroidSetupSheet(accentColor: accentColor)
++                        .modifier(ClearPresentationBackgroundIfAvailable())
++                }
+             }
+             .sheet(isPresented: $showingPhoneSetup) {
+                 PhoneSetupSheet(accentColor: accentColor)
+@@ -31928,6 +31942,8 @@ struct SettingsStepperRow: View {
+         .focused($isFocused)
+         .settingsSearchAnchor(title: title, focus: $isFocused)
+         .focusEffectDisabledIfAvailable()
++        // The buttons sit at the right: without this, Down from a row whose highlight is further left skips it.
++        .focusSection()
+     }
+ }
+ 
+@@ -32570,7 +32586,7 @@ private struct SettingsItemGlass<S: InsettableShape>: ViewModifier {
+ 
+ /// Makes a sheet's system plate transparent so liquid-glass content can frost
+ /// over the presenter (Settings). No-op on older OS versions.
+-private struct ClearPresentationBackgroundIfAvailable: ViewModifier {
++struct ClearPresentationBackgroundIfAvailable: ViewModifier {
+     @ViewBuilder
+     func body(content: Content) -> some View {
+         #if os(iOS)
+diff --git a/tvosApp/NuvioTVTests/AndroidSetupTests.swift b/tvosApp/NuvioTVTests/AndroidSetupTests.swift
+new file mode 100644
+index 0000000..af4ddcd
+--- /dev/null
++++ b/tvosApp/NuvioTVTests/AndroidSetupTests.swift
+@@ -0,0 +1,254 @@
++import XCTest
++@testable import NuvioTV
++
++/// Settings → Account → Bring Over from Android TV.
++final class AndroidSetupTests: XCTestCase {
++    private var defaults: UserDefaults!
++    private let suite = "AndroidSetupTests"
++    private let first = "11111111-1111-4111-8111-111111111111", second = "22222222-2222-4222-8222-222222222222"
++
++    override func setUp() {
++        super.setUp()
++        defaults = UserDefaults(suiteName: suite)
++        defaults.removePersistentDomain(forName: suite)
++    }
++
++    override func tearDown() {
++        defaults.removePersistentDomain(forName: suite)
++        super.tearDown()
++    }
++
++    private func file(_ setup: [String: Any], kind: String = "live-tv-setup") throws -> Data {
++        try JSONSerialization.data(withJSONObject: ["app": "avonioTV", "kind": kind, "setup": setup])
++    }
++
++    private func text(_ value: Any) -> [String: Any] {
++        ["t": "str", "v": String(decoding: try! JSONSerialization.data(withJSONObject: value), as: UTF8.self)]
++    }
++
++    private var twoPlaylists: [String: Any] {
++        text([
++            ["id": first, "name": "Home", "url": "", "xtreamServer": "tv.example.test:8080", "xtreamUsername": "me",
++             "xtreamPassword": "fixture", "importVod": true, "streamFormat": "m3u8"],
++            ["id": second, "name": "List", "url": "https://list.example.test/a.m3u", "enabled": false, "logoSource": "epg"]
++        ])
++    }
++
++    private func channel(_ name: String, guide: String? = nil, group: String? = nil, source: String) -> IPTVChannel {
++        IPTVChannel(
++            id: "\(source)-\(name)-\(guide ?? "")", sourceID: source, name: name, streamURL: URL(string: "https://a.test/1")!,
++            guideID: guide, logoURL: nil, group: group
++        )
++    }
++
++    func testOnlyALiveTVSetupIsTaken() throws {
++        XCTAssertTrue(AndroidSetup.isSetup(try file([:])))
++        XCTAssertFalse(AndroidSetup.isSetup(try file([:], kind: "other")))
++        XCTAssertThrowsError(try AndroidSetup(data: Data("nonsense".utf8)))
++    }
++
++    func testSettingsAreTranslated() throws {
++        let setup = try AndroidSetup(data: file([
++            "show_channel_numbers": ["t": "b", "v": false], "epg_offset_minutes": ["t": "i", "v": 60],
++            "epg_past_hours": ["t": "i", "v": 2], "guide_size": ["t": "str", "v": "XLARGE"],
++            "zap_mode": ["t": "str", "v": "ALL"], "panel_background": ["t": "str", "v": "solid"],
++            "guide_info_hidden": ["t": "str", "v": "tags,description"], "solid_highlight": ["t": "b", "v": true],
++            "side_menu_hidden": ["t": "str", "v": "library,sports"], "open_on": ["t": "str", "v": "LIVE_TV"],
++            "home_row_source": ["t": "str", "v": "recent"], "on_demand_streams_position": ["t": "str", "v": "FIRST"],
++            "vod_default_sort": ["t": "str", "v": "SHUFFLE:3"]
++        ]))
++        XCTAssertGreaterThan(setup.applySettings(to: defaults), 10)
++        let options = LiveTVOptions.load(defaults)
++        XCTAssertFalse(options.showNumbers)
++        XCTAssertEqual(options.guideShiftMinutes, 60)
++        XCTAssertEqual(options.pastHours, 6)
++        XCTAssertEqual(options.guideSize, .extraLarge)
++        XCTAssertEqual(options.zapScope, .all)
++        XCTAssertEqual(options.playBarDarkness, .darkest)
++        XCTAssertFalse(options.infoTags)
++        XCTAssertFalse(options.infoSummary)
++        XCTAssertTrue(options.infoTitle)
++        XCTAssertEqual(options.highlight, .solid)
++        XCTAssertEqual(options.homeRowSource, .recent)
++        XCTAssertFalse(AppMenu.isShown(.library, defaults: defaults))
++        XCTAssertFalse(AppMenu.isShown(.sports, defaults: defaults))
++        XCTAssertTrue(AppMenu.isShown(.search, defaults: defaults))
++        XCTAssertEqual(defaults.string(forKey: AppMenu.openOnKey), "livetv")
++        XCTAssertEqual(defaults.string(forKey: OnDemandSettings.positionKey), "First")
++        XCTAssertNil(defaults.object(forKey: OnDemandSettings.sortKey))
++    }
++
++    func testWhatAndroidNeverSavedStays() throws {
++        defaults.set("Large", forKey: LiveTVOptions.guideSizeKey)
++        XCTAssertEqual(try AndroidSetup(data: file([:])).applySettings(to: defaults), 0)
++        XCTAssertEqual(LiveTVOptions.load(defaults).guideSize, .large)
++    }
++
++    func testPlaylistsComeWithTheirLogins() throws {
++        let setup = try AndroidSetup(data: file([
++            "playlists": twoPlaylists, "epg_sources": text([["id": "e", "url": "https://guide.example.test/g.xml", "enabled": true]])
++        ]))
++        let (sources, ids) = setup.sources(adding: [])
++        XCTAssertEqual(sources.map(\.name), ["Home", "List"])
++        XCTAssertEqual(sources[0].playlistURL, "http://tv.example.test:8080")
++        XCTAssertEqual(sources[0].kind, .xtream)
++        XCTAssertEqual(sources[0].password, "fixture")
++        XCTAssertEqual(sources[0].transportPreference, .hls)
++        XCTAssertEqual(sources[1].kind, .m3u)
++        XCTAssertFalse(sources[1].isEnabled)
++        XCTAssertEqual(sources[1].customEPGURL, "https://guide.example.test/g.xml")
++        XCTAssertEqual(ids[first], UUID(uuidString: first))
++    }
++
++    func testAPlaylistThatIsHereKeepsItsID() throws {
++        let here = IPTVSource(id: UUID(), name: "Mine", playlistURL: "http://TV.example.test:8080/", kind: .xtream, username: "me", password: "old")
++        let other = IPTVSource(id: UUID(), name: "Other", playlistURL: "http://tv.example.test:8080", kind: .xtream, username: "you", password: "x")
++        let (sources, ids) = try AndroidSetup(data: file(["playlists": twoPlaylists])).sources(adding: [other, here])
++        XCTAssertEqual(sources.count, 3)
++        XCTAssertEqual(ids[first], here.id)
++        XCTAssertEqual(sources[1].password, "fixture")
++        XCTAssertEqual(sources[0], other)
++    }
++
++    func testEachProfileHasItsOwnFavorites() throws {
++        let data = try file([
++            "favorites": text(["a"]), "favorites_p2": text(["b"]), "profile_seeded_p3": ["t": "b", "v": true]
++        ])
++        XCTAssertEqual(try AndroidSetup(data: data, profile: 1).favorites, ["a"])
++        XCTAssertEqual(try AndroidSetup(data: data, profile: 2).favorites, ["b"])
++        XCTAssertEqual(try AndroidSetup(data: data, profile: 3).favorites, [])
++        XCTAssertEqual(try AndroidSetup(data: data, profile: 4).favorites, ["a"])
++    }
++
++    func testChannelsAreFoundByAndroidsKeys() {
++        let one = channel("News", guide: "news.at", source: first), again = IPTVChannel(
++            id: "again", sourceID: first, name: "News", streamURL: URL(string: "https://a.test/2")!, guideID: "news.at", logoURL: nil, group: nil
++        )
++        let odd = channel("A|B", source: first)
++        let index = AndroidChannelIndex([first: [one, again, odd]])
++        XCTAssertEqual(index.channel("\(first)|news.at|News"), one)
++        XCTAssertEqual(index.channel("\(first)|news.at|News#2"), again)
++        XCTAssertEqual(index.channel("\(first)||A|B"), odd)
++        XCTAssertEqual(index.channel("\(first)|renamed.at|News"), one)
++        XCTAssertNil(index.channel("\(second)|news.at|News"))
++    }
++
++    func testFavoritesGroupsAndChangedChannelsComeAlong() throws {
++        let id = UUID(uuidString: first)!
++        let news = channel("News", guide: "news.at", group: "AT", source: first), film = channel("Film", group: "AT", source: first)
++        let newsKey = "\(first)|news.at|News", filmKey = "\(first)||Film"
++        let setup = try AndroidSetup(data: file([
++            "favorites": text([filmKey, newsKey, "\(first)||Gone"]),
++            "custom_groups": text([["id": "custom:1", "name": "Evening", "keys": [filmKey]]]),
++            "hidden_channels": ["t": "s", "v": [newsKey]], "channel_names": text([filmKey: "Cinema"]),
++            "channel_numbers": text([filmKey: 7]), "epg_overrides": text([filmKey: "src\u{1}film.at", newsKey: "__none__"]),
++            "channel_order": text(["AT": [filmKey, newsKey]]), "channel_sort": ["t": "str", "v": "NAME"]
++        ]))
++        var result = AndroidSetup.Result()
++        setup.applyChannels(AndroidChannelIndex([first: [news, film]]), ids: [first: id], defaults: defaults, profileID: "p", result: &result)
++
++        let filmFavorite = IPTVFavoritesStore.key(sourceID: id, channelID: film.id)
++        XCTAssertEqual(IPTVFavoritesStore(defaults: defaults).loadOrder(), [filmFavorite, IPTVFavoritesStore.key(sourceID: id, channelID: news.id)])
++        XCTAssertEqual(LiveTVOwnGroups.load(defaults).map(\.name), ["Evening"])
++        XCTAssertEqual(LiveTVOwnGroups.load(defaults).first?.channels, [filmFavorite])
++        let preferences = IPTVChannelPreferencesStore.load(defaults: defaults, profileID: "p")
++        XCTAssertEqual(preferences.hiddenChannelKeys, [news.id])
++        XCTAssertEqual(preferences.hiddenNames[news.id], "News")
++        XCTAssertEqual(preferences.customNames[film.id], "Cinema")
++        XCTAssertEqual(preferences.customNumbers[film.id], 7)
++        XCTAssertEqual(preferences.customGuides[film.id], IPTVPreparedLineup.scopedGuideID(sourceID: id, rawGuideID: "film.at"))
++        XCTAssertEqual(preferences.customGuides[news.id], "")
++        XCTAssertEqual(preferences.groupOrders["category:AT"], [film.id, news.id])
++        XCTAssertEqual(preferences.sortOrder, .nameAscending)
++        XCTAssertEqual(result.missingChannels, 1)
++        XCTAssertEqual(result.changedChannels, 2)
++
++        // Brought over again: nothing doubles.
++        setup.applyChannels(AndroidChannelIndex([first: [news, film]]), ids: [first: id], defaults: defaults, profileID: "p", result: &result)
++        XCTAssertEqual(LiveTVOwnGroups.load(defaults).count, 1)
++        XCTAssertEqual(IPTVFavoritesStore(defaults: defaults).loadOrder().count, 2)
++    }
++
++    func testAGroupOfBothPlaylistsIsOnlyHiddenWhereItWas() throws {
++        let ids = [first: UUID(uuidString: first)!, second: UUID(uuidString: second)!]
++        let index = AndroidChannelIndex([
++            first: [channel("a", group: "Kids", source: first), channel("b", group: "News", source: first), channel("c", group: "Shop", source: first)],
++            second: [channel("d", group: "Kids", source: second), channel("e", group: "Shop", source: second)]
++        ])
++        let setup = try AndroidSetup(data: file([
++            "hidden_groups": ["t": "s", "v": ["\(first)::Kids", "\(first)::News", "\(first)::Shop", "\(second)::Shop"]],
++            "group_names": text(["\(first)::News": "Nachrichten"]),
++            "group_order": text(["__fav__", "\(second)::Shop", "\(first)::Kids", "\(second)::Kids"])
++        ]))
++        var result = AndroidSetup.Result()
++        setup.applyGroups(index, ids: ids, defaults: defaults, result: &result)
++        let all = IPTVCategoryPreferencesStore.load(defaults: defaults, sourceID: IPTVLiveView.combinedCategoryPreferencesID)
++        XCTAssertEqual(all.hiddenGroupIDs, ["News", "Shop"])
++        XCTAssertEqual(all.customNames, ["News": "Nachrichten"])
++        XCTAssertEqual(all.order, ["Shop", "Kids"])
++        XCTAssertEqual(IPTVCategoryPreferencesStore.load(defaults: defaults, sourceID: ids[first]!).hiddenGroupIDs, ["Kids", "News", "Shop"])
++        XCTAssertEqual(IPTVCategoryPreferencesStore.load(defaults: defaults, sourceID: ids[second]!).hiddenGroupIDs, ["Shop"])
++        XCTAssertEqual(result.notes.count, 1)
++    }
++
++    func testOnDemandCategoriesGoByName() throws {
++        let setup = try AndroidSetup(data: file([
++            "vod_hidden_categories": ["t": "s", "v": ["movie:\(first):1", "movie:\(first):3", "series:\(first):1"]],
++            "vod_group_order": text(["movie:\(first):2", "movie:\(first):1"]), "vod_group_names": text(["movie:\(first):2": "Neu"])
++        ]))
++        setup.applyCategories([
++            "movie:\(first):1": "Horror", "movie:\(first):2": "New", "movie:\(first):3": "Old", "movie:\(second):9": "Old", "series:\(first):1": "Soap"
++        ], defaults: defaults)
++        let combined = IPTVLiveView.combinedCategoryPreferencesID
++        let films = IPTVCategoryPreferencesStore.load(defaults: defaults, sourceID: combined, scope: .vodMovies)
++        XCTAssertEqual(films.hiddenGroupIDs, ["Horror"])
++        XCTAssertEqual(films.order, ["New", "Horror"])
++        XCTAssertEqual(films.customNames, ["New": "Neu"])
++        XCTAssertEqual(IPTVCategoryPreferencesStore.load(defaults: defaults, sourceID: combined, scope: .vodSeries).hiddenGroupIDs, ["Soap"])
++    }
++
++    func testTheBoxIsRecognized() {
++        XCTAssertEqual(AndroidBoxFinder.name(fromHello: Data(#"{"app":"avonioTV","device":"Shield"}"#.utf8)), "Shield")
++        XCTAssertNil(AndroidBoxFinder.name(fromHello: Data(#"{"ServerName":"jellyfin"}"#.utf8)))
++        XCTAssertEqual(AndroidBoxFinder.address(" 192.168.1.20 "), "http://192.168.1.20:8096")
++        XCTAssertEqual(AndroidBoxFinder.address("http://192.168.1.20:8098/"), "http://192.168.1.20:8098")
++        XCTAssertNil(AndroidBoxFinder.address(""))
++        XCTAssertEqual(AndroidBoxFinder.neighbors(of: "10.0.0.7").count, 253)
++        XCTAssertTrue(AndroidBoxFinder.neighbors(of: "fe80::1").isEmpty)
++    }
++
++    func testAccountSettingsAreTranslated() {
++        func entry(_ type: String, _ value: Any) -> [String: Any] { ["type": type, "value": value] }
++        let count = AndroidAccountSettings([
++            "player_settings": [
++                "subtitle_preferred_language": entry("string", "de"), "subtitle_secondary_language": entry("string", "none"),
++                "preferred_audio_language": entry("string", "original"), "subtitle_text_color": entry("int", -1),
++                "subtitle_vertical_offset": entry("int", 5), "subtitle_background_color": entry("int", 0),
++                "stream_auto_play_timeout_seconds": entry("int", 11), "skip_intro_enabled": entry("boolean", true),
++                "auto_skip_segment_types": entry("string_set", ["intro"])
++            ],
++            "layout_settings": [
++                "selected_layout": entry("string", "GRID"), "continue_watching_card_style": entry("string", "POSTER"),
++                "discover_location": entry("string", "IN_SIDEBAR")
++            ],
++            "trailer_settings": ["trailer_enabled": entry("boolean", false), "trailer_delay_seconds": entry("int", 4)]
++        ]).apply(to: defaults)
++        XCTAssertGreaterThan(count, 12)
++        XCTAssertEqual(defaults.string(forKey: SettingsKey.subtitleLanguage), "German")
++        XCTAssertEqual(defaults.string(forKey: SettingsKey.subtitleLanguageSecondary), "None")
++        XCTAssertEqual(defaults.string(forKey: SettingsKey.audioLanguage), "Original")
++        XCTAssertEqual(defaults.string(forKey: SubtitleStyleKey.textColor), "#FFFFFF")
++        XCTAssertEqual(defaults.integer(forKey: SubtitleStyleKey.textOpacity), 100)
++        XCTAssertEqual(defaults.integer(forKey: SubtitleStyleKey.bottomOffset), 20)
++        XCTAssertEqual(defaults.object(forKey: SubtitleStyleKey.backgroundEnabled) as? Bool, false)
++        XCTAssertEqual(PlaybackChoices(defaults).wait, 0)
++        XCTAssertTrue(defaults.bool(forKey: SettingsKey.autoSkipIntro))
++        XCTAssertEqual(defaults.object(forKey: SettingsKey.autoSkipOutro) as? Bool, false)
++        XCTAssertEqual(defaults.string(forKey: SettingsKey.homeLayout), "Grid View")
++        XCTAssertEqual(defaults.object(forKey: SettingsKey.continueWatchingLandscape) as? Bool, false)
++        XCTAssertEqual(defaults.string(forKey: SettingsKey.discoverLocation), "Sidebar")
++        XCTAssertEqual(defaults.object(forKey: SettingsKey.trailersEnabled) as? Bool, false)
++        XCTAssertEqual(defaults.integer(forKey: SettingsKey.trailerDelay), 4)
++        XCTAssertEqual(AndroidAccountSettings([:]).apply(to: defaults), 0)
++    }
++}
