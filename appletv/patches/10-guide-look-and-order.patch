@@ -1,0 +1,2679 @@
+diff --git a/tvosApp/NuvioTV/Resources/SettingsSearchIndex.json b/tvosApp/NuvioTV/Resources/SettingsSearchIndex.json
+index e82cad9..c926713 100644
+--- a/tvosApp/NuvioTV/Resources/SettingsSearchIndex.json
++++ b/tvosApp/NuvioTV/Resources/SettingsSearchIndex.json
+@@ -11593,6 +11593,18 @@
+    "subtitleText": "Downloads the latest channels and listings the next time you open Live TV",
+    "titleText": "Update Everything Now"
+   },
++  {
++   "category": "Live TV",
++   "groupText": "Channels",
++   "kind": "toggle",
++   "leaf": "livetv",
++   "pages": [],
++   "section": "Channels",
++   "subtitleText": "Replaces the playlist's numbers with each channel's place in the group: 20 favorites become 1 to 20",
++   "titleText": "Number Channels 1, 2, 3… in Each Group",
++   "valueDefault": false,
++   "valueKey": "nuvio.tv.settings.liveTV.sequentialNumbers"
++  },
+   {
+    "category": "Live TV",
+    "groupText": "Channels",
+@@ -11600,7 +11612,7 @@
+    "leaf": "livetv",
+    "pages": [],
+    "section": "Channels",
+-   "subtitleText": "How channels are sorted in every group. Favorites keep your own order.",
++   "subtitleText": "How channels are sorted in every group. Favorites and your groups keep your own order.",
+    "titleText": "Channel Order"
+   },
+   {
+@@ -11630,8 +11642,48 @@
+    "leaf": "livetv",
+    "pages": [],
+    "section": "Channels",
+-   "subtitleText": "Brings back every channel you hid",
+-   "titleText": "Show Hidden Channels"
++   "subtitleText": "Channels you hid. Select one to show it again.",
++   "titleText": "Hidden Channels"
++  },
++  {
++   "category": "Live TV",
++   "groupText": "Channels",
++   "kind": "action",
++   "leaf": "livetv",
++   "pages": [],
++   "section": "Channels",
++   "subtitleText": "Groups you hid. Select one to show it again.",
++   "titleText": "Hidden Groups"
++  },
++  {
++   "category": "Live TV",
++   "groupText": "Channels",
++   "kind": "action",
++   "leaf": "livetv",
++   "pages": [],
++   "section": "Channels",
++   "subtitleText": "Groups you made. Select one to delete it. To make one, hold the remote's button on a channel in the guide and choose Add to Group.",
++   "titleText": "My Groups"
++  },
++  {
++   "category": "Live TV",
++   "groupText": "Channels",
++   "kind": "action",
++   "leaf": "livetv",
++   "pages": [],
++   "section": "Channels",
++   "subtitleText": "Puts back the names and numbers from your playlist",
++   "titleText": "Reset Channel Names & Numbers"
++  },
++  {
++   "category": "Live TV",
++   "groupText": "Channels",
++   "kind": "action",
++   "leaf": "livetv",
++   "pages": [],
++   "section": "Channels",
++   "subtitleText": "Puts back the group names and order from your playlist",
++   "titleText": "Reset Group Names & Order"
+   },
+   {
+    "category": "Live TV",
+@@ -11640,8 +11692,8 @@
+    "leaf": "livetv",
+    "pages": [],
+    "section": "Channels",
+-   "subtitleText": "Puts back the names from your playlist",
+-   "titleText": "Reset Channel Names"
++   "subtitleText": "Undoes moving channels up and down in every group",
++   "titleText": "Reset Channel Order"
+   },
+   {
+    "category": "Live TV",
+@@ -11706,30 +11758,32 @@
+    "leaf": "livetv",
+    "pages": [],
+    "section": "Groups",
+-   "subtitleText": "The number of channels next to each group",
+-   "titleText": "Show Channel Counts",
++   "subtitleText": "With more than one playlist, each playlist's groups sit under its own heading, which you can fold away",
++   "titleText": "Group by Playlist",
+    "valueDefault": true,
+-   "valueKey": "nuvio.tv.settings.liveTV.showGroupCounts"
++   "valueKey": "nuvio.tv.settings.liveTV.groupPlaylistHeadings"
+   },
+   {
+    "category": "Live TV",
+    "groupText": "Groups",
+-   "kind": "choice",
++   "kind": "toggle",
+    "leaf": "livetv",
+    "pages": [],
+    "section": "Groups",
+-   "subtitleText": "How the group list is sorted. In your order, anything you haven't moved stays in playlist order.",
+-   "titleText": "Group Order"
++   "subtitleText": "The number of channels next to each group",
++   "titleText": "Show Channel Counts",
++   "valueDefault": true,
++   "valueKey": "nuvio.tv.settings.liveTV.showGroupCounts"
+   },
+   {
+    "category": "Live TV",
+    "groupText": "Groups",
+-   "kind": "action",
++   "kind": "choice",
+    "leaf": "livetv",
+    "pages": [],
+    "section": "Groups",
+-   "subtitleText": "Groups you made. Hold the remote's button on a channel in the guide and choose Add to Group to make one.",
+-   "titleText": "Delete My Groups"
++   "subtitleText": "How the group list is sorted. In your order, anything you haven't moved stays in playlist order.",
++   "titleText": "Group Order"
+   },
+   {
+    "category": "Live TV",
+@@ -11777,6 +11831,28 @@
+    "valueDefault": false,
+    "valueKey": "nuvio.tv.settings.liveTV.smallHeader"
+   },
++  {
++   "category": "Live TV",
++   "groupText": "Guide Layout",
++   "kind": "choice",
++   "leaf": "livetv",
++   "pages": [],
++   "section": "Guide Layout",
++   "subtitleText": "How dark the info panel at the top and the bars in the guide are. Lightest lets more of the background show through. Darkest makes the text easiest to read.",
++   "titleText": "Guide Darkness"
++  },
++  {
++   "category": "Live TV",
++   "groupText": "Guide Layout",
++   "kind": "toggle",
++   "leaf": "livetv",
++   "pages": [],
++   "section": "Guide Layout",
++   "subtitleText": "Which playlist the highlighted channel comes from",
++   "titleText": "Show Playlist Name in Info Panel",
++   "valueDefault": true,
++   "valueKey": "nuvio.tv.settings.liveTV.showPlaylistInInfo"
++  },
+   {
+    "category": "Live TV",
+    "groupText": "Guide Layout",
+@@ -11796,8 +11872,8 @@
+    "leaf": "livetv",
+    "pages": [],
+    "section": "Guide Layout",
+-   "subtitleText": "The small tag beside the channel name",
+-   "titleText": "Show LIVE Tag",
++   "subtitleText": "The small tags beside the channel name",
++   "titleText": "Show LIVE & Catch-Up Tags",
+    "valueDefault": true,
+    "valueKey": "nuvio.tv.settings.liveTV.info.tags"
+   },
+@@ -11837,6 +11913,18 @@
+    "valueDefault": true,
+    "valueKey": "nuvio.tv.settings.liveTV.info.left"
+   },
++  {
++   "category": "Live TV",
++   "groupText": "Guide Layout",
++   "kind": "toggle",
++   "leaf": "livetv",
++   "pages": [],
++   "section": "Guide Layout",
++   "subtitleText": "Like Drama or Sports",
++   "titleText": "Show Category",
++   "valueDefault": true,
++   "valueKey": "nuvio.tv.settings.liveTV.info.category"
++  },
+   {
+    "category": "Live TV",
+    "groupText": "Guide Layout",
+@@ -11981,6 +12069,26 @@
+    "valueDefault": true,
+    "valueKey": "nuvio.tv.settings.liveTV.showNowLine"
+   },
++  {
++   "category": "Live TV",
++   "groupText": "Guide Layout",
++   "kind": "choice",
++   "leaf": "livetv",
++   "pages": [],
++   "section": "Guide Layout",
++   "subtitleText": "The backdrop behind the TV guide and the Sports page. Follows your color theme, or pick one of the app icon colors.",
++   "titleText": "Guide & Sports Background"
++  },
++  {
++   "category": "Live TV",
++   "groupText": "Guide Layout",
++   "kind": "choice",
++   "leaf": "livetv",
++   "pages": [],
++   "section": "Guide Layout",
++   "subtitleText": "How the selected show is marked: an outline, or filled with your theme color",
++   "titleText": "Highlight Style"
++  },
+   {
+    "category": "Live TV",
+    "groupText": "Guide Layout",
+@@ -12041,6 +12149,18 @@
+    "valueDefault": false,
+    "valueKey": "nuvio.tv.settings.liveTV.openFullscreenOnSelect"
+   },
++  {
++   "category": "Live TV",
++   "groupText": "Opening & Channel Surfing",
++   "kind": "toggle",
++   "leaf": "livetv",
++   "pages": [],
++   "section": "Opening & Channel Surfing",
++   "subtitleText": "Picking a group lands on the channel names: Up and Down change channel, OK plays, Right shows the schedule, Left goes back to the groups",
++   "titleText": "Land on Channel Names (Like a Cable Box)",
++   "valueDefault": false,
++   "valueKey": "nuvio.tv.settings.liveTV.browseByChannelName"
++  },
+   {
+    "category": "Live TV",
+    "groupText": "Opening & Channel Surfing",
+@@ -12352,7 +12472,7 @@
+    "leaf": "livetv",
+    "pages": [],
+    "section": "Home Screen",
+-   "subtitleText": "Which channels appear",
++   "subtitleText": "Which channels appear: Favorites, Recently Watched, or one of your own groups",
+    "titleText": "Channels in the Row"
+   },
+   {
+@@ -12372,7 +12492,7 @@
+    "leaf": "livetv",
+    "pages": [],
+    "section": "Home Screen",
+-   "subtitleText": "Your order, or by name",
++   "subtitleText": "Your order, by name or channel number, or the shows ending soonest first",
+    "titleText": "Row Order"
+   },
+   {
+@@ -12394,9 +12514,45 @@
+    "section": "Home Screen",
+    "subtitleText": "Leaves out channels without information about what's on",
+    "titleText": "Hide Channels with No Listings",
+-   "valueDefault": false,
++   "valueDefault": true,
+    "valueKey": "nuvio.tv.settings.liveTV.homeRow.hideNoListings"
+   },
++  {
++   "category": "Live TV",
++   "groupText": "Home Screen",
++   "kind": "toggle",
++   "leaf": "livetv",
++   "pages": [],
++   "section": "Home Screen",
++   "subtitleText": "Off: OK plays the channel full screen. On: opens the guide with the channel playing.",
++   "titleText": "OK Opens the Guide",
++   "valueDefault": false,
++   "valueKey": "nuvio.tv.settings.liveTV.homeRow.opensGuide"
++  },
++  {
++   "category": "Live TV",
++   "groupText": "Home Screen",
++   "kind": "toggle",
++   "leaf": "livetv",
++   "pages": [],
++   "section": "Home Screen",
++   "subtitleText": "A line like Next: 21:00 The News on each card",
++   "titleText": "Show What's Next",
++   "valueDefault": false,
++   "valueKey": "nuvio.tv.settings.liveTV.homeRow.showsNext"
++  },
++  {
++   "category": "Live TV",
++   "groupText": "Home Screen",
++   "kind": "toggle",
++   "leaf": "livetv",
++   "pages": [],
++   "section": "Home Screen",
++   "subtitleText": "Just the logo and the show's name",
++   "titleText": "Compact Cards",
++   "valueDefault": false,
++   "valueKey": "nuvio.tv.settings.liveTV.homeRow.compact"
++  },
+   {
+    "category": "Live TV",
+    "groupText": "Parental Controls",
+diff --git a/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVChannel.swift b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVChannel.swift
+index a698e7a..2d9de31 100644
+--- a/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVChannel.swift
++++ b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVChannel.swift
+@@ -12,6 +12,8 @@ struct IPTVChannel: Identifiable, Equatable, Codable, Sendable {
+     let logoURL: URL?
+     let group: String?
+     var catchupInfo: IPTVCatchupInfo? = nil
++    /// The number the provider gives the channel.
++    var number: Int? = nil
+ }
+ 
+ enum IPTVChannelImporter {
+@@ -54,7 +56,8 @@ enum IPTVChannelImporter {
+                     guideID: nonempty(stream.tvgID),
+                     logoURL: stream.tvgLogo.flatMap { webURL($0, relativeTo: baseURL) },
+                     group: nonempty(stream.groupTitle),
+-                    catchupInfo: stream.catchupInfo
++                    catchupInfo: stream.catchupInfo,
++                    number: stream.number
+                 ))
+             }
+         }
+@@ -796,16 +799,10 @@ final class IPTVVODLibraryIndex: @unchecked Sendable {
+         if IPTVVODItem.isPortalVODContentID(contentID) {
+             // The one picked first, then the provider's other copies of the same title (4K, languages).
+             guard let picked = item(forContentID: contentID) else { return [] }
+-            let query = IPTVVODTitleMatcher.Query(
+-                kind: picked.kind, tmdbID: picked.tmdbID, title: picked.normalizedTitle, year: picked.year
+-            )
+             let copies: [IPTVVODItem] = lock.withLock {
+                 sourceOrder.flatMap { (picked.kind == .movie ? moviesBySource[$0] : seriesBySource[$0]) ?? [] }
+             }
+-            // Without a year, "Halloween" could be any of them, so both or neither must have one.
+-            let others = copies.filter {
+-                $0.id != picked.id && ($0.year == nil) == (picked.year == nil) && query.matches($0)
+-            }
++            let others = IPTVVODTitleMatcher.otherCopies(of: picked, in: copies)
+             // Every series asks the provider for its episodes.
+             return [picked] + others.prefix(picked.kind == .movie ? 7 : 2)
+         }
+diff --git a/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVChannelFilter.swift b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVChannelFilter.swift
+index 9190616..cd75a7a 100644
+--- a/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVChannelFilter.swift
++++ b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVChannelFilter.swift
+@@ -188,6 +188,20 @@ enum IPTVCategoryPreferencesStore {
+         save(preferences, defaults: defaults, sourceID: sourceID, scope: scope)
+     }
+ 
++    /// The order as the viewer sees it, with every group in it.
++    static func setOrder(_ order: [String], defaults: UserDefaults, sourceID: UUID, scope: IPTVCategoryScope = .live) {
++        var preferences = load(defaults: defaults, sourceID: sourceID, scope: scope)
++        preferences.order = order
++        save(preferences, defaults: defaults, sourceID: sourceID, scope: scope)
++    }
++
++    static func resetNamesAndOrder(defaults: UserDefaults, sourceID: UUID, scope: IPTVCategoryScope = .live) {
++        var preferences = load(defaults: defaults, sourceID: sourceID, scope: scope)
++        preferences.order = []
++        preferences.customNames = [:]
++        save(preferences, defaults: defaults, sourceID: sourceID, scope: scope)
++    }
++
+     static func remove(sourceID: UUID, defaults: UserDefaults) {
+         for scope in IPTVCategoryScope.allCases {
+             defaults.removeObject(forKey: key(for: sourceID, scope: scope))
+diff --git a/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVChannelGrouping.swift b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVChannelGrouping.swift
+index 18634d5..92bbdce 100644
+--- a/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVChannelGrouping.swift
++++ b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVChannelGrouping.swift
+@@ -111,6 +111,8 @@ struct IPTVBaseChannel: Identifiable, Equatable, Sendable {
+     var catchupInfo: IPTVCatchupInfo?
+     var backups: [IPTVChannelBackup]
+     var memberSourceIDs: Set<UUID>
++    /// The viewer's number for it, the playlist's, or else its place in the playlist.
++    var number: Int?
+ 
+     init(
+         id: String,
+@@ -127,7 +129,8 @@ struct IPTVBaseChannel: Identifiable, Equatable, Sendable {
+         streamURL: URL?,
+         catchupInfo: IPTVCatchupInfo? = nil,
+         backups: [IPTVChannelBackup] = [],
+-        memberSourceIDs: Set<UUID>? = nil
++        memberSourceIDs: Set<UUID>? = nil,
++        number: Int? = nil
+     ) {
+         self.id = id
+         self.sourceID = sourceID
+@@ -144,6 +147,7 @@ struct IPTVBaseChannel: Identifiable, Equatable, Sendable {
+         self.catchupInfo = catchupInfo
+         self.backups = backups
+         self.memberSourceIDs = memberSourceIDs ?? [sourceID]
++        self.number = number
+     }
+ 
+     var brandColor: Color {
+@@ -183,6 +187,8 @@ struct IPTVPreparedSourceInput: Sendable {
+ struct IPTVIndexedChannel: Identifiable, Equatable {
+     let number: Int
+     let channel: IPTVBaseChannel
++    /// Its place in the list, whatever number it shows.
++    var position = 0
+     var id: String { channel.id }
+ }
+ 
+@@ -287,7 +293,8 @@ enum IPTVChannelGrouping {
+                 streamURL: chosen.streamURL,
+                 catchupInfo: chosen.catchupInfo,
+                 backups: chosen.backups + backups,
+-                memberSourceIDs: memberSources
++                memberSourceIDs: memberSources,
++                number: chosen.number
+             )
+             outputItems.append((firstIdx, merged))
+         }
+@@ -415,7 +422,8 @@ struct IPTVPreparedLineup: Sendable {
+                     brandColorIndex: IPTVBaseChannel.colorIndex(for: displayName),
+                     logoText: String(displayName.prefix(3)).uppercased(),
+                     streamURL: ch.streamURL,
+-                    catchupInfo: ch.catchupInfo
++                    catchupInfo: ch.catchupInfo,
++                    number: channelPreferences.customNumbers[ch.id] ?? ch.number ?? rawChannels.count + 1
+                 )
+                 guard seenRawIDs.insert(item.id).inserted else { continue }
+                 rawChannels.append(item)
+@@ -454,7 +462,8 @@ struct IPTVPreparedLineup: Sendable {
+                     guideID: nil,
+                     brandColorIndex: IPTVBaseChannel.colorIndex(for: displayName),
+                     logoText: String(displayName.prefix(3)).uppercased(),
+-                    streamURL: URL(string: "stalker://channel/\(stk.id)")
++                    streamURL: URL(string: "stalker://channel/\(stk.id)"),
++                    number: channelPreferences.customNumbers[baseID] ?? stk.number ?? rawChannels.count + 1
+                 )
+                 guard seenRawIDs.insert(item.id).inserted else { continue }
+                 rawChannels.append(item)
+@@ -485,7 +494,8 @@ struct IPTVPreparedLineup: Sendable {
+                     guideID: scopedGuide,
+                     brandColorIndex: IPTVBaseChannel.colorIndex(for: displayName),
+                     logoText: String(displayName.prefix(3)).uppercased(),
+-                    streamURL: IPTVAddonProtocol.channelURL(for: addon.id)
++                    streamURL: IPTVAddonProtocol.channelURL(for: addon.id),
++                    number: channelPreferences.customNumbers[addon.id] ?? rawChannels.count + 1
+                 )
+                 guard seenRawIDs.insert(item.id).inserted else { continue }
+                 rawChannels.append(item)
+diff --git a/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVChannelPreferencesStore.swift b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVChannelPreferencesStore.swift
+index 8bf946e..d6b62da 100644
+--- a/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVChannelPreferencesStore.swift
++++ b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVChannelPreferencesStore.swift
+@@ -4,12 +4,14 @@ enum IPTVChannelSortOrder: String, Codable, CaseIterable, Sendable {
+     case `default`
+     case nameAscending
+     case nameDescending
++    case number
+ 
+     var shortLabel: String {
+         switch self {
+         case .default: return L10n.string("iptv_sort_default", fallback: "Default")
+         case .nameAscending: return L10n.string("iptv_sort_az", fallback: "A–Z")
+         case .nameDescending: return L10n.string("iptv_sort_za", fallback: "Z–A")
++        case .number: return "1–9"
+         }
+     }
+ 
+@@ -17,7 +19,7 @@ enum IPTVChannelSortOrder: String, Codable, CaseIterable, Sendable {
+         switch self {
+         case .default: return .nameAscending
+         case .nameAscending: return .nameDescending
+-        case .nameDescending: return .default
++        case .nameDescending, .number: return .default
+         }
+     }
+ }
+@@ -26,6 +28,11 @@ struct IPTVChannelPreferences: Codable, Equatable, Sendable {
+     var hiddenChannelKeys: Set<String> = []
+     var customNames: [String: String] = [:]
+     var sortOrder: IPTVChannelSortOrder = .default
++    /// The names the hidden channels had, for the list in the settings.
++    var hiddenNames: [String: String] = [:]
++    var customNumbers: [String: Int] = [:]
++    /// Channel keys by group, in the order the viewer gave them.
++    var groupOrders: [String: [String]] = [:]
+ 
+     static let empty = IPTVChannelPreferences()
+ 
+@@ -33,16 +40,25 @@ struct IPTVChannelPreferences: Codable, Equatable, Sendable {
+         case hiddenChannelKeys
+         case customNames
+         case sortOrder
++        case hiddenNames
++        case customNumbers
++        case groupOrders
+     }
+ 
+     init(
+         hiddenChannelKeys: Set<String> = [],
+         customNames: [String: String] = [:],
+-        sortOrder: IPTVChannelSortOrder = .default
++        sortOrder: IPTVChannelSortOrder = .default,
++        hiddenNames: [String: String] = [:],
++        customNumbers: [String: Int] = [:],
++        groupOrders: [String: [String]] = [:]
+     ) {
+         self.hiddenChannelKeys = hiddenChannelKeys
+         self.customNames = customNames
+         self.sortOrder = sortOrder
++        self.hiddenNames = hiddenNames
++        self.customNumbers = customNumbers
++        self.groupOrders = groupOrders
+     }
+ 
+     init(from decoder: Decoder) throws {
+@@ -50,6 +66,9 @@ struct IPTVChannelPreferences: Codable, Equatable, Sendable {
+         self.hiddenChannelKeys = try container.decodeIfPresent(Set<String>.self, forKey: .hiddenChannelKeys) ?? []
+         self.customNames = try container.decodeIfPresent([String: String].self, forKey: .customNames) ?? [:]
+         self.sortOrder = try container.decodeIfPresent(IPTVChannelSortOrder.self, forKey: .sortOrder) ?? .default
++        self.hiddenNames = try container.decodeIfPresent([String: String].self, forKey: .hiddenNames) ?? [:]
++        self.customNumbers = try container.decodeIfPresent([String: Int].self, forKey: .customNumbers) ?? [:]
++        self.groupOrders = try container.decodeIfPresent([String: [String]].self, forKey: .groupOrders) ?? [:]
+     }
+ }
+ 
+@@ -87,6 +106,11 @@ enum IPTVChannelPreferencesStore {
+         switch order {
+         case .default:
+             return channels
++        case .number:
++            return channels.enumerated().sorted {
++                let left = $0.element.number ?? .max, right = $1.element.number ?? .max
++                return left == right ? $0.offset < $1.offset : left < right
++            }.map(\.element)
+         case .nameAscending, .nameDescending:
+             return channels.sorted { lhs, rhs in
+                 let comparison = lhs.name.localizedStandardCompare(rhs.name)
+@@ -104,14 +128,17 @@ enum IPTVChannelPreferencesStore {
+     static func setHidden(
+         _ hidden: Bool,
+         channelKey: String,
++        name: String? = nil,
+         defaults: UserDefaults,
+         profileID: String
+     ) -> IPTVChannelPreferences {
+         var prefs = load(defaults: defaults, profileID: profileID)
+         if hidden {
+             prefs.hiddenChannelKeys.insert(channelKey)
++            prefs.hiddenNames[channelKey] = name
+         } else {
+             prefs.hiddenChannelKeys.remove(channelKey)
++            prefs.hiddenNames[channelKey] = nil
+         }
+         save(prefs, defaults: defaults, profileID: profileID)
+         return prefs
+@@ -121,6 +148,7 @@ enum IPTVChannelPreferencesStore {
+     static func unhideAll(defaults: UserDefaults, profileID: String) -> IPTVChannelPreferences {
+         var prefs = load(defaults: defaults, profileID: profileID)
+         prefs.hiddenChannelKeys.removeAll()
++        prefs.hiddenNames = [:]
+         save(prefs, defaults: defaults, profileID: profileID)
+         return prefs
+     }
+@@ -143,6 +171,22 @@ enum IPTVChannelPreferencesStore {
+         return prefs
+     }
+ 
++    /// The group as the viewer arranged it. A channel that wasn't placed, such as a new one, stays
++    /// right behind the channel above it in the usual order.
++    static func arranged(_ channels: [IPTVBaseChannel], order: [String]?) -> [IPTVBaseChannel] {
++        guard let order, !order.isEmpty else { return channels }
++        let byID = Dictionary(channels.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
++        var placedIDs = Set<String>()
++        let placed = order.compactMap { byID[$0] }.filter { placedIDs.insert($0.id).inserted }
++        guard !placed.isEmpty else { return channels }
++        var behind: [String: [IPTVBaseChannel]] = [:]
++        var above = ""
++        for channel in channels {
++            if placedIDs.contains(channel.id) { above = channel.id } else { behind[above, default: []].append(channel) }
++        }
++        return (behind[""] ?? []) + placed.flatMap { [$0] + (behind[$0.id] ?? []) }
++    }
++
+     static func displayName(
+         for channelKey: String,
+         defaultName: String,
+diff --git a/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVGroupCountry.swift b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVGroupCountry.swift
+index d604075..37888a2 100644
+--- a/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVGroupCountry.swift
++++ b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVGroupCountry.swift
+@@ -94,6 +94,26 @@ enum IPTVHomeGroup: Hashable, Sendable {
+     }
+ }
+ 
++/// The groups of one playlist, under its name.
++struct IPTVPlaylistGroups: Equatable, Identifiable, Sendable {
++    let id: UUID
++    let name: String
++    let folders: [IPTVGroupFolder]
++
++    /// Every group goes under the first playlist that has it. Empty when there is only one playlist.
++    static func build(_ folders: [IPTVGroupFolder], playlists: [(id: UUID, name: String, groups: [String])]) -> [IPTVPlaylistGroups] {
++        guard playlists.count > 1 else { return [] }
++        var owners: [String: UUID] = [:]
++        for playlist in playlists {
++            for group in playlist.groups where owners[group] == nil { owners[group] = playlist.id }
++        }
++        let byPlaylist = Dictionary(grouping: folders) { $0.groups.lazy.compactMap { owners[$0] }.first ?? playlists[0].id }
++        return playlists.compactMap { playlist in
++            byPlaylist[playlist.id].map { IPTVPlaylistGroups(id: playlist.id, name: playlist.name, folders: $0) }
++        }
++    }
++}
++
+ /// The provider's groups, with the groups of one country put together in a folder.
+ enum IPTVGroupFolder: Equatable, Identifiable, Sendable {
+     case country(code: String, groups: [String])
+@@ -106,6 +126,41 @@ enum IPTVGroupFolder: Equatable, Identifiable, Sendable {
+         }
+     }
+ 
++    var groups: [String] {
++        switch self {
++        case .country(_, let groups): return groups
++        case .group(let name): return [name]
++        }
++    }
++
++    /// Moves a group, or a whole country, one place up or down in its part of the list and gives the
++    /// new order of all groups. A group in a country's folder moves inside that folder.
++    static func moving(_ moved: IPTVHomeGroup, by step: Int, in folders: [IPTVGroupFolder], section: [IPTVGroupFolder]? = nil) -> [String] {
++        var blocks = folders
++        func swap(_ index: Int) {
++            let places = Set((section ?? folders).map(\.id))
++            let near = blocks.indices.filter { places.contains(blocks[$0].id) }
++            guard let place = near.firstIndex(of: index), near.indices.contains(place + step) else { return }
++            blocks.swapAt(index, near[place + step])
++        }
++        switch moved {
++        case .country(let code):
++            if let index = blocks.firstIndex(where: { $0.id == "country|\(code)" }) { swap(index) }
++        case .category(let name):
++            guard let index = blocks.firstIndex(where: { $0.groups.contains(name) }) else { break }
++            if case .country(let code, var groups) = blocks[index] {
++                guard let place = groups.firstIndex(of: name), groups.indices.contains(place + step) else { break }
++                groups.swapAt(place, place + step)
++                blocks[index] = .country(code: code, groups: groups)
++            } else {
++                swap(index)
++            }
++        case .favorites, .recent, .all, .own:
++            break
++        }
++        return blocks.flatMap(\.groups)
++    }
++
+     /// Folders only when they tidy up: at least two countries with two groups or more.
+     static func build(_ groups: [String]) -> [IPTVGroupFolder] {
+         var codes: [String: String] = [:]
+diff --git a/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVHomeLiveSnapshotStore.swift b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVHomeLiveSnapshotStore.swift
+index c26b2b8..dd6f5bb 100644
+--- a/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVHomeLiveSnapshotStore.swift
++++ b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVHomeLiveSnapshotStore.swift
+@@ -1,5 +1,11 @@
+ import Foundation
+ 
++struct IPTVHomeLiveShow: Codable, Equatable, Sendable {
++    let title: String
++    let start: Date
++    let end: Date
++}
++
+ struct IPTVHomeLiveChannelItem: Codable, Equatable, Identifiable, Sendable {
+     let id: String
+     let sourceID: UUID
+@@ -16,6 +22,34 @@ struct IPTVHomeLiveChannelItem: Codable, Equatable, Identifiable, Sendable {
+     let guideKeys: [String]?
+     /// Its place among the channels watched last. Nil for a channel that isn't one of them.
+     var recentRank: Int?
++    var number: Int?
++    /// What is on and what follows, in the guide's own times, so that the row stays right for some hours.
++    var shows: [IPTVHomeLiveShow]?
++    /// Its place in each of the viewer's groups it is in.
++    var ownGroups: [String: Int]?
++
++    /// The item as it is at this moment in the guide's times.
++    func at(_ now: Date) -> IPTVHomeLiveChannelItem {
++        guard let shows, !shows.isEmpty else { return self }
++        let current = shows.first { $0.start <= now && now < $0.end }
++        var item = IPTVHomeLiveChannelItem(
++            id: id, sourceID: sourceID, sourceName: sourceName, rawChannelID: rawChannelID, name: name, logoURL: logoURL,
++            group: group, streamURL: streamURL, currentProgrammeTitle: current?.title,
++            programmeProgress: current.map { show in
++                let length = show.end.timeIntervalSince(show.start)
++                return length > 0 ? min(max(now.timeIntervalSince(show.start) / length, 0), 1) : 0
++            },
++            isFavorite: isFavorite, guideKeys: guideKeys, recentRank: recentRank
++        )
++        item.number = number
++        item.shows = shows.filter { $0.end > now }
++        item.ownGroups = ownGroups
++        return item
++    }
++
++    /// Only right after `at(_:)`.
++    var currentEnd: Date? { currentProgrammeTitle == nil ? nil : shows?.first?.end }
++    var next: IPTVHomeLiveShow? { currentProgrammeTitle == nil ? shows?.first : shows?.dropFirst().first }
+ }
+ 
+ /// Lightweight per-profile snapshot of favorite and recently watched Live TV
+@@ -26,8 +60,13 @@ final class IPTVHomeLiveSnapshotStore: @unchecked Sendable {
+     static let changedNotification = Notification.Name("IPTVHomeLiveSnapshotDidChange")
+     /// Enough for every choice of the row's settings; the row itself shows fewer.
+     static let maxItems = 72
++    /// tvOS allows an app only little room for its settings, where this is kept.
++    private static let maxStored = 120
++    private static let maxShows = 4
+     private static let maxFavorites = 40
+     static let homeMetaIDPrefix = "iptv_home:"
++    /// Put in front of the channel when Live TV should open on it instead of playing it full screen.
++    static let guideRequestPrefix = "guide:"
+     /// The card in the Live TV row that opens Live TV › Account.
+     static let accountCardID = "avonio-account"
+ 
+@@ -53,7 +92,7 @@ final class IPTVHomeLiveSnapshotStore: @unchecked Sendable {
+ 
+     func update(profileID: String, items: [IPTVHomeLiveChannelItem]) {
+         guard !profileID.isEmpty else { return }
+-        let capped = Array(items.prefix(Self.maxItems))
++        let capped = Array(items.prefix(Self.maxStored))
+         let defaults = ProfileSettings.store(for: profileID)
+         let existing = loadStoredItems(defaults: defaults)
+         if existing == capped { return }
+@@ -82,16 +121,24 @@ final class IPTVHomeLiveSnapshotStore: @unchecked Sendable {
+     func homeSection(for profileID: String) -> TVHomeSection? {
+         let defaults = ProfileSettings.store(for: profileID)
+         let options = LiveTVOptions.load(defaults), rule = LiveTVLock.rule(defaults)
++        // The listings are moved, not the clock: the other way round here.
++        let shift = TimeInterval(options.guideShiftMinutes * 60), now = Date().addingTimeInterval(-shift)
+         let items = Self.rowItems(
+             self.items(for: profileID)
+                 // Locked channels stay off Home, unlocked or not.
+-                .filter { !IPTVNoticeChannel.isNotice(name: $0.name, group: $0.group) && !rule.locks($0.group) },
++                .filter { !IPTVNoticeChannel.isNotice(name: $0.name, group: $0.group) && !rule.locks($0.group) }
++                .map { $0.at(now) },
+             options: options
+         )
+         guard !items.isEmpty else { return nil }
+         let metas: [NuvioMeta] = accountCards(profileID: profileID) + items.map { item in
+             let subtitle: String?
+-            if let prog = item.currentProgrammeTitle, !prog.isEmpty {
++            if options.homeRowCompact {
++                subtitle = item.currentProgrammeTitle ?? item.group
++            } else if options.homeRowShowsNext, let next = item.next {
++                let time = LiveTVOptions.time(next.start.addingTimeInterval(shift), clock24: options.clock24)
++                subtitle = [item.currentProgrammeTitle, "Next: \(time) \(next.title)"].compactMap { $0 }.joined(separator: " · ")
++            } else if let prog = item.currentProgrammeTitle, !prog.isEmpty {
+                 if let progress = item.programmeProgress, progress > 0, progress <= 1 {
+                     let pct = Int((progress * 100).rounded())
+                     subtitle = "\(prog) · \(pct)%"
+@@ -137,15 +184,27 @@ final class IPTVHomeLiveSnapshotStore: @unchecked Sendable {
+     /// The row's channels as chosen in Settings → Live TV.
+     static func rowItems(_ items: [IPTVHomeLiveChannelItem], options: LiveTVOptions) -> [IPTVHomeLiveChannelItem] {
+         var chosen: [IPTVHomeLiveChannelItem]
+-        switch options.homeRowSource {
+-        case .favoritesThenRecent: chosen = items
+-        case .favorites: chosen = items.filter(\.isFavorite)
+-        case .recent:
+-            chosen = items.filter { $0.recentRank != nil }.sorted { ($0.recentRank ?? 0) < ($1.recentRank ?? 0) }
++        if let group = options.homeRowGroup {
++            chosen = items.filter { $0.ownGroups?[group] != nil }.sorted { ($0.ownGroups?[group] ?? 0) < ($1.ownGroups?[group] ?? 0) }
++        } else {
++            switch options.homeRowSource {
++            // Some channels are only there because they are in one of the viewer's groups.
++            case .favoritesThenRecent: chosen = items.filter { $0.isFavorite || $0.recentRank != nil || $0.ownGroups == nil }
++            case .favorites: chosen = items.filter(\.isFavorite)
++            case .recent:
++                chosen = items.filter { $0.recentRank != nil }.sorted { ($0.recentRank ?? 0) < ($1.recentRank ?? 0) }
++            }
++        }
++        if options.homeRowHidesEmpty {
++            // Before the guide has loaded, no channel has listings: better the channels than no row.
++            let listed = chosen.filter { $0.currentProgrammeTitle?.isEmpty == false }
++            if !listed.isEmpty { chosen = listed }
+         }
+-        if options.homeRowHidesEmpty { chosen = chosen.filter { $0.currentProgrammeTitle?.isEmpty == false } }
+-        if options.homeRowOrder == .name {
+-            chosen.sort { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
++        switch options.homeRowOrder {
++        case .yours: break
++        case .name: chosen.sort { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
++        case .number: chosen.sort { ($0.number ?? .max) < ($1.number ?? .max) }
++        case .ending: chosen.sort { ($0.currentEnd ?? .distantFuture) < ($1.currentEnd ?? .distantFuture) }
+         }
+         return Array(chosen.prefix(options.homeRowCount))
+     }
+@@ -248,7 +307,8 @@ final class IPTVHomeLiveSnapshotStore: @unchecked Sendable {
+             recentKeys: recents,
+             guideByChannel: guideByChannel,
+             now: now,
+-            favoriteOrder: IPTVFavoritesStore(defaults: defaults).loadOrder()
++            favoriteOrder: IPTVFavoritesStore(defaults: defaults).loadOrder(),
++            ownGroups: options.rowGroupFirst(LiveTVOwnGroups.load(defaults))
+         )
+     }
+ 
+@@ -258,12 +318,18 @@ final class IPTVHomeLiveSnapshotStore: @unchecked Sendable {
+         recentKeys: [String],
+         guideByChannel: [String: [IPTVProgramme]],
+         now: Date = Date(),
+-        favoriteOrder: [String] = []
++        favoriteOrder: [String] = [],
++        ownGroups: [LiveTVOwnGroup] = []
+     ) -> [IPTVHomeLiveChannelItem] {
+         var result: [IPTVHomeLiveChannelItem] = []
+         var seen = Set<String>()
+         let recentRanks = Dictionary(recentKeys.enumerated().map { ($0.element, $0.offset) }, uniquingKeysWith: { first, _ in first })
+ 
++        var groupPlaces: [String: [String: Int]] = [:]
++        for group in ownGroups {
++            for (place, key) in group.channels.enumerated() { groupPlaces[key, default: [:]][group.id] = place }
++        }
++
+         func makeItem(_ channel: IPTVBaseChannel, isFavorite: Bool) -> IPTVHomeLiveChannelItem {
+             let programmes = channel.guideLookupKeys().lazy.compactMap { guideByChannel[$0] }.first(where: { !$0.isEmpty }) ?? []
+             let current = programmes.isEmpty ? nil : IPTVChannelGuideLookup.currentProgramme(in: programmes, at: now)
+@@ -276,7 +342,8 @@ final class IPTVHomeLiveSnapshotStore: @unchecked Sendable {
+             }
+             // Home only reads this channel's own source guide, so backup keys of other sources never match.
+             let sourcePrefix = IPTVPreparedLineup.guidePrefix(for: channel.sourceID)
+-            return IPTVHomeLiveChannelItem(
++            let key = lineup.favoriteKeys[channel.id]
++            var item = IPTVHomeLiveChannelItem(
+                 id: channel.id,
+                 sourceID: channel.sourceID,
+                 sourceName: channel.sourceName,
+@@ -289,8 +356,13 @@ final class IPTVHomeLiveSnapshotStore: @unchecked Sendable {
+                 programmeProgress: progress,
+                 isFavorite: isFavorite,
+                 guideKeys: channel.guideLookupKeys().filter { $0.hasPrefix(sourcePrefix) },
+-                recentRank: lineup.favoriteKeys[channel.id].flatMap { recentRanks[$0] }
++                recentRank: key.flatMap { recentRanks[$0] }
+             )
++            item.number = channel.number
++            let coming = Array(programmes.lazy.filter { $0.end > now }.prefix(Self.maxShows))
++            item.shows = coming.isEmpty ? nil : coming.map { IPTVHomeLiveShow(title: $0.title, start: $0.start, end: $0.end) }
++            item.ownGroups = key.flatMap { groupPlaces[$0] }
++            return item
+         }
+ 
+         // 1. Favorites
+@@ -318,8 +390,16 @@ final class IPTVHomeLiveSnapshotStore: @unchecked Sendable {
+             }
+         }
+ 
+-        // 3. Fallback top channels if no favorites or recents exist yet
+-        if result.isEmpty {
++        // 3. The viewer's own groups, for a row that shows one of them
++        for key in ownGroups.flatMap({ $0.channels.prefix(Self.maxFavorites) }) {
++            guard result.count < Self.maxStored else { break }
++            if let channel = channelsByFavKey[key], seen.insert(channel.id).inserted {
++                result.append(makeItem(channel, isFavorite: false))
++            }
++        }
++
++        // 4. Fallback top channels if no favorites or recents exist yet
++        if !result.contains(where: { $0.isFavorite || $0.recentRank != nil }) {
+             for channel in lineup.baseChannels.lazy
+                 .filter({ !IPTVNoticeChannel.isNotice(name: $0.name, group: $0.group) })
+                 .prefix(24) {
+diff --git a/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVPlaylist.swift b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVPlaylist.swift
+index 703b773..ffc6905 100644
+--- a/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVPlaylist.swift
++++ b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVPlaylist.swift
+@@ -27,6 +27,8 @@ struct IPTVPlaylistParser {
+         /// An upstream-stable identifier, when supplied by a provider API.
+         var providerID: String? = nil
+         var catchupInfo: IPTVCatchupInfo? = nil
++        /// The channel's number, when the playlist has one.
++        var number: Int? = nil
+     }
+ 
+     enum ParserError: Error, Equatable {
+@@ -61,6 +63,7 @@ struct IPTVPlaylistParser {
+         let tvgName: String?
+         let groupTitle: String?
+         let catchupInfo: IPTVCatchupInfo?
++        let number: Int?
+ 
+         func resolve(url: String) -> Stream {
+             Stream(
+@@ -70,7 +73,8 @@ struct IPTVPlaylistParser {
+                 tvgID: tvgID,
+                 tvgName: tvgName,
+                 groupTitle: groupTitle,
+-                catchupInfo: catchupInfo
++                catchupInfo: catchupInfo,
++                number: number
+             )
+         }
+     }
+@@ -263,7 +267,9 @@ struct IPTVPlaylistParser {
+             tvgID: attributes["tvg-id"],
+             tvgName: attributes["tvg-name"],
+             groupTitle: attributes["group-title"],
+-            catchupInfo: IPTVCatchupURLBuilder.parseM3U(attributes: attributes)
++            catchupInfo: IPTVCatchupURLBuilder.parseM3U(attributes: attributes),
++            number: (attributes["tvg-chno"] ?? attributes["channel-number"] ?? attributes["tvg-num"])
++                .flatMap { Int($0.trimmingCharacters(in: .whitespaces)) }
+         )
+     }
+ 
+diff --git a/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVStalkerModels.swift b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVStalkerModels.swift
+index e95bfa3..ce0b0aa 100644
+--- a/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVStalkerModels.swift
++++ b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVStalkerModels.swift
+@@ -9,6 +9,7 @@ struct IPTVStalkerChannel: Equatable, Identifiable, Codable, Sendable {
+     let logo: String?
+     let categoryID: String?
+     var categoryName: String? = nil
++    var number: Int? = nil
+ }
+ 
+ struct IPTVStalkerCategory: Equatable, Hashable, Identifiable, Sendable {
+@@ -311,7 +312,8 @@ enum IPTVStalkerProtocol {
+                 name: name,
+                 command: command,
+                 logo: logo,
+-                categoryID: categoryID
++                categoryID: categoryID,
++                number: flexibleString(row["number"]).flatMap { Int($0) }
+             ))
+         }
+         try Task.checkCancellation()
+diff --git a/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVXtreamClient.swift b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVXtreamClient.swift
+index e25ea16..28d81be 100644
+--- a/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVXtreamClient.swift
++++ b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVXtreamClient.swift
+@@ -191,6 +191,7 @@ struct IPTVXtreamClient {
+                                                     tvgLogo: entry.icon, tvgID: entry.guideID,
+                                                     tvgName: nil, groupTitle: entry.categoryID.flatMap { $0.value }.flatMap { categoryNames[$0] })
+             stream.providerID = id
++            stream.number = entry.num?.value.flatMap { Int($0) }
+             if entry.tvArchive?.value == "1" {
+                 let days = entry.tvArchiveDuration?.value.flatMap(Int.init) ?? IPTVCatchupURLBuilder.defaultDays
+                 stream.catchupInfo = IPTVCatchupInfo(
+@@ -701,8 +702,9 @@ struct IPTVXtreamClient {
+         let categoryID: FlexibleValue?
+         let tvArchive: FlexibleValue?
+         let tvArchiveDuration: FlexibleValue?
++        let num: FlexibleValue?
+         enum CodingKeys: String, CodingKey {
+-            case streamID = "stream_id", name, icon = "stream_icon", guideID = "epg_channel_id", categoryID = "category_id"
++            case num, streamID = "stream_id", name, icon = "stream_icon", guideID = "epg_channel_id", categoryID = "category_id"
+             case tvArchive = "tv_archive", tvArchiveDuration = "tv_archive_duration"
+         }
+     }
+@@ -923,6 +925,22 @@ enum IPTVVODTitleMatcher {
+         Query(kind: kind, tmdbID: tmdbID, title: title, year: year).matches(item)
+     }
+ 
++    /// The provider's other copies of a title. Without a year, "Halloween" could be any of them: a copy
++    /// without one only counts when every dated copy of that name is from the same year.
++    static func otherCopies(of picked: IPTVVODItem, in items: [IPTVVODItem]) -> [IPTVVODItem] {
++        let query = Query(kind: picked.kind, tmdbID: picked.tmdbID, title: picked.normalizedTitle, year: nil)
++        let named = items.filter { $0.id != picked.id && query.matches($0) }
++        let years = Set((named + [picked]).compactMap(\.year))
++        return named.filter { copy in
++            if let tmdbID = query.tmdbID, copy.tmdbID == tmdbID { return true }
++            switch (picked.year, copy.year) {
++            case (nil, nil): return true
++            case let (year?, other?): return abs(year - other) <= 1
++            default: return years.count == 1
++            }
++        }
++    }
++
+     /// What is looked for, worked out once: a provider can have 100,000 films to compare with.
+     struct Query {
+         let kind: IPTVVODKind
+diff --git a/tvosApp/NuvioTV/Sources/Core/IPTV/LiveTVOptions.swift b/tvosApp/NuvioTV/Sources/Core/IPTV/LiveTVOptions.swift
+index 8ed8cec..e72fcf5 100644
+--- a/tvosApp/NuvioTV/Sources/Core/IPTV/LiveTVOptions.swift
++++ b/tvosApp/NuvioTV/Sources/Core/IPTV/LiveTVOptions.swift
+@@ -48,6 +48,25 @@ struct LiveTVOptions: Equatable, Sendable {
+     enum HomeRowOrder: String, CaseIterable, Sendable {
+         case yours = "Your Order"
+         case name = "Name (A–Z)"
++        case number = "Channel Number"
++        case ending = "Ending Soonest"
++    }
++
++    /// What lies behind the guide and the Sports page.
++    enum Backdrop: String, CaseIterable, Sendable {
++        case theme = "Match Theme"
++        case onyx = "Onyx"
++        case original = "Original"
++        case arctic = "Arctic Blue"
++        case emerald = "Emerald"
++        case rose = "Rose Gold"
++        case copper = "Copper"
++        case graphite = "Graphite"
++    }
++
++    enum Highlight: String, CaseIterable, Sendable {
++        case outline = "Outline"
++        case solid = "Solid"
+     }
+ 
+     enum ClockMode: String, CaseIterable, Sendable {
+@@ -89,6 +108,15 @@ struct LiveTVOptions: Equatable, Sendable {
+         case lightest = "Lightest"
+         case standard = "Standard"
+         case darkest = "Darkest"
++
++        /// How much black goes behind the guide's info panel and bars.
++        var guideShade: Double {
++            switch self {
++            case .lightest: return 0
++            case .standard: return 0.28
++            case .darkest: return 0.6
++            }
++        }
+     }
+ 
+     private static let prefix = "nuvio.tv.settings.liveTV."
+@@ -106,6 +134,17 @@ struct LiveTVOptions: Equatable, Sendable {
+     static let overlayModeKey = prefix + "overlayMode"
+     static let qualityBadgesKey = prefix + "showQualityBadges"
+     static let frameRateKey = prefix + "showFrameRate"
++    static let guideDarknessKey = prefix + "guideInfoBackground"
++    static let backdropKey = prefix + "guideBackdrop"
++    static let highlightKey = prefix + "highlightStyle"
++    static let infoCategoryKey = prefix + "info.category"
++    static let infoPlaylistKey = prefix + "showPlaylistInInfo"
++    static let playlistHeadingsKey = prefix + "groupPlaylistHeadings"
++    static let sequentialNumbersKey = prefix + "sequentialNumbers"
++    static let landsOnNamesKey = prefix + "browseByChannelName"
++    static let homeRowOpensGuideKey = prefix + "homeRow.opensGuide"
++    static let homeRowShowsNextKey = prefix + "homeRow.showsNext"
++    static let homeRowCompactKey = prefix + "homeRow.compact"
+     static let infoSummaryKey = prefix + "info.summary"
+     static let postersKey = prefix + "showPosters"
+     static let episodesKey = prefix + "showEpisodeNumbers"
+@@ -175,7 +214,9 @@ struct LiveTVOptions: Equatable, Sendable {
+         infoSummaryKey, postersKey, episodesKey, nameRemovalsKey, playlistHoursKey, guideHoursKey, daysAheadKey, pastHoursKey,
+         clockModeKey, clockPositionKey, clockSizeKey, clockOpacityKey, clockBackgroundKey, LiveTVOwnGroups.key,
+         pausesLiveKey, rewindMinutesKey, hlsCatchupKey, bufferSizeKey, autoReconnectKey, backupChannelKey, captionsKey, matchFrameRateKey,
+-        panelRowKey, playBarDarknessKey, channelSurfKey, overlayModeKey, qualityBadgesKey, frameRateKey
++        panelRowKey, playBarDarknessKey, channelSurfKey, overlayModeKey, qualityBadgesKey, frameRateKey,
++        guideDarknessKey, backdropKey, highlightKey, infoCategoryKey, infoPlaylistKey, playlistHeadingsKey, sequentialNumbersKey,
++        landsOnNamesKey, homeRowOpensGuideKey, homeRowShowsNextKey, homeRowCompactKey
+     ]
+ 
+     var guideSize = GuideSize.standard
+@@ -215,7 +256,20 @@ struct LiveTVOptions: Equatable, Sendable {
+     var homeRowTitle = ""
+     var homeRowOrder = HomeRowOrder.yours
+     var homeRowCount = 20
+-    var homeRowHidesEmpty = false
++    /// The own group whose channels the row shows instead of `homeRowSource`.
++    var homeRowGroup: String?
++    var homeRowHidesEmpty = true
++    var homeRowOpensGuide = false
++    var homeRowShowsNext = false
++    var homeRowCompact = false
++    var guideDarkness = Darkness.standard
++    var backdrop = Backdrop.theme
++    var highlight = Highlight.outline
++    var infoCategory = true
++    var infoPlaylist = true
++    var playlistHeadings = true
++    var sequentialNumbers = false
++    var landsOnNames = false
+     var infoSummary = true
+     var showPosters = true
+     var showEpisodes = true
+@@ -309,8 +363,22 @@ struct LiveTVOptions: Equatable, Sendable {
+         options.homeRowSource = defaults.string(forKey: homeRowSourceKey).flatMap(HomeRowSource.init(rawValue:)) ?? .favoritesThenRecent
+         options.homeRowTitle = (defaults.string(forKey: homeRowTitleKey) ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+         options.homeRowOrder = defaults.string(forKey: homeRowOrderKey).flatMap(HomeRowOrder.init(rawValue:)) ?? .yours
+-        options.homeRowCount = min(max(number(homeRowCountKey, 20), 1), 40)
+-        options.homeRowHidesEmpty = bool(homeRowHideEmptyKey, false)
++        let count = number(homeRowCountKey, 20)
++        // 0: all of them.
++        options.homeRowCount = count <= 0 ? .max : count
++        options.homeRowHidesEmpty = bool(homeRowHideEmptyKey, true)
++        options.homeRowGroup = defaults.string(forKey: homeRowSourceKey).flatMap(ownGroup)
++        options.homeRowOpensGuide = bool(homeRowOpensGuideKey, false)
++        options.homeRowShowsNext = bool(homeRowShowsNextKey, false)
++        options.homeRowCompact = bool(homeRowCompactKey, false)
++        options.guideDarkness = defaults.string(forKey: guideDarknessKey).flatMap(Darkness.init(rawValue:)) ?? .standard
++        options.backdrop = defaults.string(forKey: backdropKey).flatMap(Backdrop.init(rawValue:)) ?? .theme
++        options.highlight = defaults.string(forKey: highlightKey).flatMap(Highlight.init(rawValue:)) ?? .outline
++        options.infoCategory = bool(infoCategoryKey, true)
++        options.infoPlaylist = bool(infoPlaylistKey, true)
++        options.playlistHeadings = bool(playlistHeadingsKey, true)
++        options.sequentialNumbers = bool(sequentialNumbersKey, false)
++        options.landsOnNames = bool(landsOnNamesKey, false)
+         options.infoSummary = bool(infoSummaryKey, true)
+         options.showPosters = bool(postersKey, true)
+         options.showEpisodes = bool(episodesKey, true)
+@@ -342,6 +410,20 @@ struct LiveTVOptions: Equatable, Sendable {
+         return options
+     }
+ 
++    private static let ownGroupPrefix = "group:"
++
++    /// How the Home row's setting names one of the viewer's groups.
++    static func homeRowSource(ownGroup id: String) -> String { ownGroupPrefix + id }
++
++    private static func ownGroup(_ source: String) -> String? {
++        source.hasPrefix(ownGroupPrefix) ? String(source.dropFirst(ownGroupPrefix.count)) : nil
++    }
++
++    /// The group the Home row shows comes first: there isn't room for all of them.
++    func rowGroupFirst(_ groups: [LiveTVOwnGroup]) -> [LiveTVOwnGroup] {
++        groups.filter { $0.id == homeRowGroup } + groups.filter { $0.id != homeRowGroup }
++    }
++
+     /// The group column, sorted as chosen. `playlist` has the groups as the playlist has them.
+     static func ordered(_ groups: [String], playlist: [String], moved: [String], order: GroupOrder) -> [String] {
+         let shown = Set(groups)
+diff --git a/tvosApp/NuvioTV/Sources/NuvioTVApp.swift b/tvosApp/NuvioTV/Sources/NuvioTVApp.swift
+index cc411cb..4a160b4 100644
+--- a/tvosApp/NuvioTV/Sources/NuvioTVApp.swift
++++ b/tvosApp/NuvioTV/Sources/NuvioTVApp.swift
+@@ -7348,6 +7348,11 @@ private struct TVMainTabView: View {
+             selectedTab = .liveTV
+             return
+         }
++        if LiveTVOptions.current.homeRowOpensGuide {
++            IPTVHomeLiveSnapshotStore.shared.setPendingAutoTuneChannelID(IPTVHomeLiveSnapshotStore.guideRequestPrefix + channelID)
++            selectedTab = .liveTV
++            return
++        }
+         guard let item = IPTVHomeLiveSnapshotStore.shared.item(for: profileId, channelID: channelID) else {
+             selectedTab = .liveTV
+             return
+diff --git a/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVLiveView.swift b/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVLiveView.swift
+index e185bad..50e021a 100644
+--- a/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVLiveView.swift
++++ b/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVLiveView.swift
+@@ -177,13 +177,42 @@ struct IPTVLiveView: View {
+     private struct Naming: Equatable {
+         var removals = ""
+         var customNames: [String: String] = [:]
++        var customNumbers: [String: Int] = [:]
+     }
+ 
+     private static var lineupNaming = Naming()
+-    private var naming: Naming { Naming(removals: liveOptions.nameRemovals, customNames: channelPreferences.customNames) }
++    private var naming: Naming {
++        Naming(
++            removals: liveOptions.nameRemovals, customNames: channelPreferences.customNames,
++            customNumbers: channelPreferences.customNumbers
++        )
++    }
+     private static var hasStartedFullScreen = false
++
++    /// What a small text field on the Live TV screen changes.
++    private enum HomeEdit {
++        case group(IPTVHomeGroup)
++        case number(IPTVBaseChannel)
++    }
++
++    private enum HomeList: Identifiable {
++        case favorites(IPTVHomeGroup)
++        case groups
++
++        var id: String {
++            switch self {
++            case .favorites(let group): return "favorites|\(group.stored)"
++            case .groups: return "groups"
++            }
++        }
++    }
+     @State private var homeFolders: [IPTVGroupFolder] = []
+     @State private var homeFolderSource: [String] = []
++    @State private var homePlaylists: [IPTVPlaylistGroups] = []
++    @State private var homeEdit: HomeEdit?
++    @State private var homeEditDraft = ""
++    @State private var homeList: HomeList?
++    @AppStorage(SettingsKey.theme) private var accentName = SettingsAccent.white.rawValue
+     @State private var homeFocusRequest: UUID?
+     /// The icon menu is open. The page then moves aside: with the picture under the menu,
+     /// Down would go to the picture instead of the next line of the menu.
+@@ -514,7 +543,7 @@ struct IPTVLiveView: View {
+ 
+         return ZStack {
+             // Background
+-            Self.backgroundColor(amoled: amoled, bodyColor: bodyColor)
++            LiveTVBackdropView(backdrop: liveOptions.backdrop, base: Self.backgroundColor(amoled: amoled, bodyColor: bodyColor))
+                 .ignoresSafeArea()
+ 
+             HStack(alignment: .top, spacing: 28) {
+@@ -1048,6 +1077,7 @@ struct IPTVLiveView: View {
+             channels: cachedVisibleChannels,
+             channelsByID: preparedLineup.baseChannelsByID,
+             folders: homeFolders,
++            playlists: homePlaylists,
+             groupNames: categoryPreferences.customNames,
+             selectedGroup: homeGroup,
+             playingChannel: activeChannel,
+@@ -1088,6 +1118,21 @@ struct IPTVLiveView: View {
+                     : LiveTVOwnGroups.moving(key, by: step, in: id, of: ownGroups))
+             },
+             onDeleteGroup: { id in changeOwnGroups(ownGroups.filter { $0.id != id }) },
++            canMoveChannels: canMoveHomeChannels,
++            onMoveChannel: moveHomeChannel,
++            onRenameChannel: beginChannelRename,
++            onNumberChannel: { channel in
++                homeEditDraft = channel.number.map(String.init) ?? ""
++                homeEdit = .number(channel)
++            },
++            onMoveGroup: moveHomeGroup,
++            onRenameGroup: { group in
++                homeEditDraft = homeGroupName(group)
++                homeEdit = .group(group)
++            },
++            onHideGroups: { setHomeGroups($0, hidden: true) },
++            onPickFavorites: { homeList = .favorites($0) },
++            onManageGroups: { homeList = .groups },
+             onRetryGuide: retryGuide,
+             onLockGroup: { group, isLocked in
+                 LiveTVLock.shared.setLocked(isLocked, group: group, ProfileSettings.store(for: profileID))
+@@ -1104,6 +1149,17 @@ struct IPTVLiveView: View {
+                 onReady: { player, channelID in markInlinePreviewReady(for: player, channelID: channelID) }
+             )
+         }
++        .environment(\.liveTVHighlight, LiveTVHighlight(
++            style: liveOptions.highlight, accent: SettingsAccent(rawValue: accentName) ?? .white
++        ))
++        .alert(homeEditTitle, isPresented: Binding(get: { homeEdit != nil }, set: { if !$0 { homeEdit = nil } })) {
++            TextField("", text: $homeEditDraft)
++            Button("Save") { commitHomeEdit() }
++            Button("Cancel", role: .cancel) { homeEdit = nil }
++        } message: {
++            Text("Leave it empty to go back to your playlist's own.")
++        }
++        .fullScreenCover(item: $homeList) { list in homeListSheet(list) }
+         .fullScreenCover(item: $groupingChannel) { channel in
+             LiveTVGroupPicker(
+                 channelName: channel.name, groups: ownGroups, channelKey: favoriteKeys[channel.id] ?? channel.id
+@@ -1135,11 +1191,135 @@ struct IPTVLiveView: View {
+         }
+     }
+ 
++    // MARK: - Arranging the Live TV screen
++
++    private func homeGroupName(_ group: IPTVHomeGroup) -> String {
++        switch group {
++        case .category(let name): return categoryDisplayName(name)
++        case .own(let id): return ownGroups.first { $0.id == id }?.name ?? ""
++        case .favorites, .recent, .all, .country: return ""
++        }
++    }
++
++    private var homeEditTitle: String {
++        switch homeEdit {
++        case .group?: return "Rename Group"
++        case .number?: return "Channel Number"
++        case nil: return ""
++        }
++    }
++
++    private func commitHomeEdit() {
++        let text = homeEditDraft.trimmingCharacters(in: .whitespacesAndNewlines)
++        let defaults = ProfileSettings.store(for: profileID)
++        switch homeEdit {
++        case .group(.category(let name))?:
++            guard let scopeID = activeCategoryPreferencesScopeID else { break }
++            IPTVCategoryPreferencesStore.rename(text.isEmpty ? name : text, for: name, defaults: defaults, sourceID: scopeID)
++            loadCategoryPreferences(for: scopeID)
++        case .group(.own(let id))?:
++            guard !text.isEmpty, let index = ownGroups.firstIndex(where: { $0.id == id }) else { break }
++            var groups = ownGroups
++            groups[index].name = text
++            changeOwnGroups(groups)
++        case .number(let channel)?:
++            // Anything but a number changes nothing.
++            guard text.isEmpty || Int(text) != nil else { break }
++            channelPreferences.customNumbers[channel.id] = Int(text)
++            IPTVChannelPreferencesStore.save(channelPreferences, defaults: defaults, profileID: profileID)
++            Task { @MainActor in await rebuildLineupFromLoadedSources(preserveSelection: true) }
++        case .group?, nil:
++            break
++        }
++        homeEdit = nil
++    }
++
++    /// Android's Reorder Channels: favorites, a playlist's group or all channels, in playlist order.
++    private var canMoveHomeChannels: Bool {
++        switch homeGroup {
++        case .favorites: return true
++        case .category, .all: return channelPreferences.sortOrder == .default
++        case .recent, .country, .own: return false
++        }
++    }
++
++    private func moveHomeChannel(_ channel: IPTVBaseChannel, by step: Int) {
++        if homeGroup == .favorites {
++            moveFavorite(channelID: channel.id, direction: step)
++            recomputeVisibleChannels()
++            return
++        }
++        var order = cachedVisibleChannels.map(\.id)
++        guard let index = order.firstIndex(of: channel.id), order.indices.contains(index + step) else { return }
++        order.swapAt(index, index + step)
++        channelPreferences.groupOrders[homeGroup.stored] = order
++        IPTVChannelPreferencesStore.save(channelPreferences, defaults: ProfileSettings.store(for: profileID), profileID: profileID)
++        recomputeVisibleChannels()
++    }
++
++    private func moveHomeGroup(_ group: IPTVHomeGroup, by step: Int) {
++        guard let scopeID = activeCategoryPreferencesScopeID else { return }
++        let section = homePlaylists.first { playlist in
++            playlist.folders.contains { folder in
++                switch group {
++                case .category(let name): return folder.groups.contains(name)
++                case .country(let code): return folder.id == "country|\(code)"
++                case .favorites, .recent, .all, .own: return false
++                }
++            }
++        }
++        IPTVCategoryPreferencesStore.setOrder(
++            IPTVGroupFolder.moving(group, by: step, in: homeFolders, section: section?.folders),
++            defaults: ProfileSettings.store(for: profileID), sourceID: scopeID
++        )
++        loadCategoryPreferences(for: scopeID)
++    }
++
++    private func setHomeGroups(_ groups: [String], hidden: Bool) {
++        guard let scopeID = activeCategoryPreferencesScopeID else { return }
++        for group in groups {
++            IPTVCategoryPreferencesStore.setHidden(
++                hidden, for: group, defaults: ProfileSettings.store(for: profileID), sourceID: scopeID
++            )
++        }
++        loadCategoryPreferences(for: scopeID)
++    }
++
++    private func homeListSheet(_ list: HomeList) -> some View {
++        switch list {
++        case .favorites(let group):
++            let channels = preparedLineup.baseChannels.filter { channel in
++                guard case .category(channel.group) = group else { return false }
++                return !channelPreferences.hiddenChannelKeys.contains(channel.id) && !lockedGroups.contains(channel.group)
++            }
++            return LiveTVListSheet(
++                title: "Pick Favorites", message: homeGroupName(group), empty: "No channels in this group.",
++                lines: channels.map { LiveTVListSheet.Line(id: $0.id, title: $0.name, isOn: isFavorite(channelID: $0.id)) },
++                onPick: { toggleFavorite(channelID: $0) }, onClose: { homeList = nil }
++            )
++        case .groups:
++            let groups = IPTVCategoryPreferencesStore.orderedGroups(
++                activeBaseCategoryGroups, preferences: categoryPreferences, includingHidden: true
++            )
++            return LiveTVListSheet(
++                title: "Show and Hide Groups", message: "Groups with a tick are in the list.", empty: "No groups yet.",
++                lines: groups.map {
++                    LiveTVListSheet.Line(
++                        id: $0, title: categoryDisplayName($0), isOn: !categoryPreferences.hiddenGroupIDs.contains($0)
++                    )
++                },
++                onPick: { setHomeGroups([$0], hidden: !categoryPreferences.hiddenGroupIDs.contains($0)) },
++                onClose: { homeList = nil }
++            )
++        }
++    }
++
+     private func changeOwnGroups(_ groups: [LiveTVOwnGroup]) {
+         ownGroups = groups
+         LiveTVOwnGroups.save(groups, ProfileSettings.store(for: profileID))
+         recomputeCategories()
+         recomputeVisibleChannels()
++        publishHomeLiveSnapshot()
+     }
+ 
+     /// Android's "OK Opens Full Screen": off, the first press shows the channel in the picture.
+@@ -2115,6 +2295,7 @@ struct IPTVLiveView: View {
+         channelPreferences = IPTVChannelPreferencesStore.setHidden(
+             hidden,
+             channelKey: channel.id,
++            name: channel.name,
+             defaults: ProfileSettings.store(for: profileID),
+             profileID: profileID
+         )
+@@ -2270,6 +2451,12 @@ struct IPTVLiveView: View {
+             homeFolderSource = orderedVisible
+             homeFolders = IPTVGroupFolder.build(orderedVisible.filter { !IPTVNoticeChannel.isNotice(name: "", group: $0) })
+         }
++        let playlists = liveOptions.playlistHeadings && selectedSourceFilterID == nil
++            ? IPTVPlaylistGroups.build(homeFolders, playlists: enabledSources.map {
++                (id: $0.id, name: $0.name, groups: preparedLineup.baseCategoryGroupsBySourceID[$0.id] ?? [])
++            })
++            : []
++        if homePlaylists != playlists { homePlaylists = playlists }
+         var homeCounts: [IPTVHomeGroup: Int] = [:]
+         for folder in homeFolders {
+             switch folder {
+@@ -2452,12 +2639,17 @@ struct IPTVLiveView: View {
+             // In the order the viewer gave them.
+         } else if activeSidebarItem != .recent {
+             result = IPTVChannelPreferencesStore.sortedChannels(result, order: channelPreferences.sortOrder)
++            if isHome, channelPreferences.sortOrder == .default {
++                result = IPTVChannelPreferencesStore.arranged(result, order: channelPreferences.groupOrders[homeGroup.stored])
++            }
+         }
+ 
+         var indexed: [IPTVIndexedChannel] = []
+         indexed.reserveCapacity(result.count)
+         for (offset, channel) in result.enumerated() {
+-            indexed.append(IPTVIndexedChannel(number: offset + 1, channel: channel))
++            // The other lists count for themselves, and ask by number for more rows.
++            let number = isHome && !liveOptions.sequentialNumbers ? channel.number ?? offset + 1 : offset + 1
++            indexed.append(IPTVIndexedChannel(number: number, channel: channel, position: offset))
+         }
+         cachedVisibleChannels = indexed
+     }
+@@ -4193,7 +4385,8 @@ struct IPTVLiveView: View {
+             guideByChannel: guideByChannel,
+             // The listings are moved, not the clock: the other way round here.
+             now: guideNow.addingTimeInterval(TimeInterval(-liveOptions.guideShiftMinutes * 60)),
+-            favoriteOrder: favoriteOrder
++            favoriteOrder: favoriteOrder,
++            ownGroups: liveOptions.rowGroupFirst(ownGroups)
+         )
+         IPTVHomeLiveSnapshotStore.shared.update(profileID: profileID, items: items)
+     }
+@@ -4205,10 +4398,31 @@ struct IPTVLiveView: View {
+             handleSidebarSelection(.account, moveFocusToContent: true)
+             return
+         }
++        if pendingID.hasPrefix(IPTVHomeLiveSnapshotStore.guideRequestPrefix) {
++            openGuide(on: String(pendingID.dropFirst(IPTVHomeLiveSnapshotStore.guideRequestPrefix.count)))
++            return
++        }
+         guard let targetChannel = preparedLineup.channel(matchingID: pendingID) else { return }
+         playChannel(targetChannel)
+     }
+ 
++    /// The guide with a channel from the Home row playing in the picture.
++    private func openGuide(on channelID: String) {
++        guard let channel = preparedLineup.channel(matchingID: channelID) else { return }
++        handleSidebarSelection(.liveTV, moveFocusToContent: true)
++        hasRestoredHomeGroup = true
++        let fromRow: IPTVHomeGroup
++        if let id = liveOptions.homeRowGroup {
++            fromRow = .own(id)
++        } else {
++            fromRow = isFavorite(channelID: channel.id) ? .favorites : .recent
++        }
++        homeGroup = [fromRow, .category(channel.group), .all].first(where: isShown) ?? homeGroup
++        recomputeVisibleChannels()
++        selectChannelForPreview(channel, openFullscreenIfAlreadyPreviewing: false)
++        homeFocusRequest = UUID()
++    }
++
+     // MARK: - Guide & EPG Calculation Helpers
+     private func formatTimeRange(start: Date, end: Date) -> String {
+         "\(guideTimeFormatter.string(from: start)) – \(guideTimeFormatter.string(from: end))"
+@@ -4303,8 +4517,8 @@ struct IPTVLiveView: View {
+                     }
+                 } else {
+                     if loadedCache.entry == nil { storeLoadedCache() }
+-                    recomputeCategories()
+-                    recomputeVisibleChannels()
++                    // The settings may have shown groups again or put their order back.
++                    loadCategoryPreferences(for: activeCategoryPreferencesScopeID)
+                     refreshGuideIfDue(now: now)
+                     consumePendingAutoTuneIfNeeded()
+                 }
+diff --git a/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVOneScreenView.swift b/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVOneScreenView.swift
+index 85be783..540b227 100644
+--- a/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVOneScreenView.swift
++++ b/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVOneScreenView.swift
+@@ -8,6 +8,10 @@ enum IPTVOneScreenTarget: Hashable {
+     case chip(Chip)
+     case group(IPTVHomeGroup)
+     case slot(channelID: String, start: Date)
++    /// A channel's name, when the guide is used like a cable box.
++    case channel(String)
++    /// The heading of a playlist's groups.
++    case heading(UUID)
+     /// Thin strips beside the guide: reaching one moves the guide's time.
+     case earlierEdge
+     case laterEdge
+@@ -27,6 +31,8 @@ struct IPTVOneScreenView<Picture: View>: View {
+     let channels: [IPTVIndexedChannel]
+     let channelsByID: [String: IPTVBaseChannel]
+     let folders: [IPTVGroupFolder]
++    /// The same groups by playlist. Empty: no headings.
++    let playlists: [IPTVPlaylistGroups]
+     let groupNames: [String: String]
+     let selectedGroup: IPTVHomeGroup
+     /// The channel in the picture.
+@@ -60,6 +66,16 @@ struct IPTVOneScreenView<Picture: View>: View {
+     /// Moves a channel up or down in one of the viewer's groups; 0 takes it out.
+     let onMoveInGroup: (IPTVBaseChannel, _ group: String, _ step: Int) -> Void
+     let onDeleteGroup: (String) -> Void
++    /// Whether the channels of the group on screen can be moved up and down.
++    let canMoveChannels: Bool
++    let onMoveChannel: (IPTVBaseChannel, _ step: Int) -> Void
++    let onRenameChannel: (IPTVBaseChannel) -> Void
++    let onNumberChannel: (IPTVBaseChannel) -> Void
++    let onMoveGroup: (IPTVHomeGroup, _ step: Int) -> Void
++    let onRenameGroup: (IPTVHomeGroup) -> Void
++    let onHideGroups: ([String]) -> Void
++    let onPickFavorites: (IPTVHomeGroup) -> Void
++    let onManageGroups: () -> Void
+     let onRetryGuide: () -> Void
+     let onLockGroup: (String, Bool) -> Void
+     let onExitToSidebar: () -> Void
+@@ -70,6 +86,7 @@ struct IPTVOneScreenView<Picture: View>: View {
+         let channelID: String
+         let time: Date
+         let isCentered: Bool
++        var landsOnName = false
+     }
+ 
+     private static var firstBatch: Int { 60 }
+@@ -95,6 +112,7 @@ struct IPTVOneScreenView<Picture: View>: View {
+     @State private var windowOverride: Date?
+     @State private var renderLimit = 60
+     @State private var openFolders: Set<String> = []
++    @State private var closedPlaylists: Set<UUID> = []
+     @State private var lastSlot: (channelID: String, start: Date)?
+     @State private var rowRequest: RowRequest?
+     @State private var groupRequest: UUID?
+@@ -128,9 +146,16 @@ struct IPTVOneScreenView<Picture: View>: View {
+ 
+     var body: some View {
+         VStack(alignment: .leading, spacing: 14) {
+-            header
+-                .frame(height: headerHeight)
+-            chips
++            VStack(alignment: .leading, spacing: 14) {
++                header
++                    .frame(height: headerHeight)
++                chips
++            }
++            .background {
++                RoundedRectangle(cornerRadius: 24)
++                    .fill(Color.black.opacity(options.guideDarkness.guideShade))
++                    .padding(-14)
++            }
+             HStack(alignment: .top, spacing: 16) {
+                 groupColumn
+                     .frame(width: 270)
+@@ -206,6 +231,9 @@ struct IPTVOneScreenView<Picture: View>: View {
+ 
+     /// The programme under the remote; without one, the channel in the picture.
+     private var shown: (channel: IPTVBaseChannel, programme: IPTVProgramme?)? {
++        if case .channel(let id)? = focus, let channel = channelsByID[id] {
++            return (channel, IPTVChannelGuideLookup.currentProgramme(in: programmes(channel), at: now))
++        }
+         if case .slot? = focus, let lastSlot, let channel = channelsByID[lastSlot.channelID] {
+             return (channel, slots(for: channel).first { $0.id == lastSlot.start }?.programme)
+         }
+@@ -228,6 +256,14 @@ struct IPTVOneScreenView<Picture: View>: View {
+                             .padding(.vertical, 4)
+                             .background(RoundedRectangle(cornerRadius: 6).fill(IPTVOneScreenColor.live))
+                     }
++                    if options.infoTags, shown.channel.catchupInfo != nil {
++                        Text("Catch-Up".uppercased())
++                            .font(.system(size: 14, weight: .heavy))
++                            .foregroundColor(.white.opacity(0.85))
++                            .padding(.horizontal, 8)
++                            .padding(.vertical, 4)
++                            .background(RoundedRectangle(cornerRadius: 6).fill(Color.white.opacity(0.16)))
++                    }
+                     if options.infoChannel {
+                         IPTVChannelBadgeView(channel: shown.channel, size: CGSize(width: 58, height: 38))
+                         Text(shown.channel.name)
+@@ -235,6 +271,12 @@ struct IPTVOneScreenView<Picture: View>: View {
+                             .foregroundColor(.white.opacity(0.78))
+                             .lineLimit(1)
+                     }
++                    if options.infoPlaylist, !shown.channel.sourceName.isEmpty {
++                        Text(shown.channel.sourceName)
++                            .font(.system(size: 18, weight: .medium))
++                            .foregroundColor(.white.opacity(0.5))
++                            .lineLimit(1)
++                    }
+                     if options.qualityBadges, let quality = LiveTVQuality.shared[shown.channel.id] {
+                         Text(quality)
+                             .font(.system(size: 15, weight: .bold))
+@@ -262,7 +304,7 @@ struct IPTVOneScreenView<Picture: View>: View {
+                                 .foregroundColor(.white.opacity(0.6))
+                         }
+                         if options.showEpisodes, let episode = programme.episode { Text(episode) }
+-                        if options.infoSummary, let category = programme.category {
++                        if options.infoCategory, let category = programme.category {
+                             Text(category).foregroundColor(.white.opacity(0.6)).lineLimit(1)
+                         }
+                     }
+@@ -409,21 +451,12 @@ struct IPTVOneScreenView<Picture: View>: View {
+                     ForEach(ownGroups) { group in
+                         groupRow(.own(group.id), group.name, icon: "star.fill")
+                     }
+-                    ForEach(folders) { folder in
+-                        switch folder {
+-                        case .group(let name):
+-                            groupRow(.category(name), groupNames[name] ?? name, trailing: lockIcon(name))
+-                        case .country(let code, let groups):
+-                            let isOpen = openFolders.contains(code)
+-                            groupRow(
+-                                .country(code), IPTVGroupCountry.title(code, locale: L10n.activeLocale),
+-                                trailing: isOpen ? "chevron.down" : "chevron.right"
+-                            )
+-                            if isOpen {
+-                                ForEach(groups, id: \.self) { name in
+-                                    groupRow(.category(name), groupNames[name] ?? name, trailing: lockIcon(name), isInside: true)
+-                                }
+-                            }
++                    if playlists.isEmpty {
++                        folderRows(folders)
++                    } else {
++                        ForEach(playlists) { playlist in
++                            heading(playlist)
++                            if !closedPlaylists.contains(playlist.id) { folderRows(playlist.folders) }
+                         }
+                     }
+                 }
+@@ -444,6 +477,39 @@ struct IPTVOneScreenView<Picture: View>: View {
+         .focusSection()
+     }
+ 
++    private func folderRows(_ folders: [IPTVGroupFolder]) -> some View {
++        ForEach(folders) { folder in
++            switch folder {
++            case .group(let name):
++                groupRow(.category(name), groupNames[name] ?? name, trailing: lockIcon(name))
++            case .country(let code, let groups):
++                let isOpen = openFolders.contains(code)
++                groupRow(
++                    .country(code), IPTVGroupCountry.title(code, locale: L10n.activeLocale),
++                    trailing: isOpen ? "chevron.down" : "chevron.right"
++                )
++                if isOpen {
++                    ForEach(groups, id: \.self) { name in
++                        groupRow(.category(name), groupNames[name] ?? name, trailing: lockIcon(name), isInside: true)
++                    }
++                }
++            }
++        }
++    }
++
++    private func heading(_ playlist: IPTVPlaylistGroups) -> some View {
++        let isClosed = closedPlaylists.contains(playlist.id)
++        return Button {
++            if isClosed { closedPlaylists.remove(playlist.id) } else { closedPlaylists.insert(playlist.id) }
++        } label: {
++            IPTVOneScreenHeadingLabel(title: playlist.name, isClosed: isClosed)
++        }
++        .buttonStyle(PosterCardButtonStyle())
++        .focusEffectDisabledIfAvailable()
++        .focused($focus, equals: .heading(playlist.id))
++        .accessibilityIdentifier("avonio.live.heading.\(playlist.name)")
++    }
++
+     private func groupRow(
+         _ group: IPTVHomeGroup, _ title: String, icon: String? = nil, trailing: String? = nil, isInside: Bool = false
+     ) -> some View {
+@@ -460,6 +526,33 @@ struct IPTVOneScreenView<Picture: View>: View {
+         .focusEffectDisabledIfAvailable()
+         .focused($focus, equals: .group(group))
+         .contextMenu {
++            switch group {
++            case .category, .country:
++                if options.groupOrder == .yours {
++                    Button { onMoveGroup(group, -1) } label: { Label("Move Up", systemImage: "arrow.up") }
++                    Button { onMoveGroup(group, 1) } label: { Label("Move Down", systemImage: "arrow.down") }
++                }
++            case .favorites, .recent, .all, .own: EmptyView()
++            }
++            switch group {
++            case .category, .own:
++                Button { onRenameGroup(group) } label: { Label("Rename Group", systemImage: "pencil") }
++            case .favorites, .recent, .all, .country: EmptyView()
++            }
++            if case .category = group {
++                Button { onPickFavorites(group) } label: { Label("Pick Favorites…", systemImage: "heart") }
++            }
++            switch group {
++            case .category(let name):
++                Button { onHideGroups([name]) } label: { Label("Hide Group", systemImage: "eye.slash") }
++                Button { onManageGroups() } label: { Label("Show and Hide Groups…", systemImage: "checklist") }
++            case .country(let code):
++                Button { onHideGroups(folders.first { $0.id == "country|\(code)" }?.groups ?? []) } label: {
++                    Label("Hide All These Groups", systemImage: "eye.slash")
++                }
++                Button { onManageGroups() } label: { Label("Show and Hide Groups…", systemImage: "checklist") }
++            case .favorites, .recent, .all, .own: EmptyView()
++            }
+             if case .own(let id) = group {
+                 Button(role: .destructive) { onDeleteGroup(id) } label: { Label("Delete Group", systemImage: "trash") }
+             }
+@@ -501,8 +594,20 @@ struct IPTVOneScreenView<Picture: View>: View {
+     }
+ 
+     private func openFolderOfSelection() {
+-        guard case .category(let name) = selectedGroup else { return }
+-        for case .country(let code, let groups) in folders where groups.contains(name) { openFolders.insert(code) }
++        let name: String
++        switch selectedGroup {
++        case .category(let group): name = group
++        case .country(let code):
++            guard let group = folders.first(where: { $0.id == "country|\(code)" })?.groups.first else { return }
++            name = group
++        case .favorites, .recent, .all, .own: return
++        }
++        if case .category = selectedGroup {
++            for case .country(let code, let groups) in folders where groups.contains(name) { openFolders.insert(code) }
++        }
++        if let playlist = playlists.first(where: { $0.folders.contains { $0.groups.contains(name) } }) {
++            closedPlaylists.remove(playlist.id)
++        }
+     }
+ 
+     // MARK: - Guide
+@@ -622,12 +727,13 @@ struct IPTVOneScreenView<Picture: View>: View {
+                             timeFormatter: timeFormatter,
+                             options: options,
+                             onPress: { press($0, on: row.channel) },
++                            onPressName: { onPlay(row.channel) },
+                             menu: { menu($0, on: row.channel) }
+                         )
+                         .equatable()
+                         .id(row.id)
+                         .onAppear {
+-                            if row.number > renderLimit - 20, renderLimit < channels.count {
++                            if row.position >= renderLimit - 20, renderLimit < channels.count {
+                                 renderLimit += Self.batchStep
+                             }
+                         }
+@@ -656,8 +762,10 @@ struct IPTVOneScreenView<Picture: View>: View {
+     }
+ 
+     private func isFocusedRow(_ channelID: String) -> Bool {
+-        if case .slot(channelID, _)? = focus { return true }
+-        return false
++        switch focus {
++        case .slot(channelID, _)?, .channel(channelID)?: return true
++        default: return false
++        }
+     }
+ 
+     private func marks(for channel: IPTVBaseChannel) -> IPTVOneScreenMarks {
+@@ -682,7 +790,7 @@ struct IPTVOneScreenView<Picture: View>: View {
+             groupRequest = UUID()
+             return
+         }
+-        rowRequest = RowRequest(channelID: target, time: time ?? now, isCentered: true)
++        rowRequest = RowRequest(channelID: target, time: time ?? now, isCentered: true, landsOnName: options.landsOnNames && time == nil)
+     }
+ 
+     private func goTo(_ request: RowRequest, _ proxy: ScrollViewProxy) async {
+@@ -697,7 +805,8 @@ struct IPTVOneScreenView<Picture: View>: View {
+             try? await Task.sleep(for: .milliseconds(attempt == 0 ? 30 : 90))
+             let time = max(request.time, windowStart)
+             guard let slot = IPTVGuideWindow.slot(in: slots(for: channel), at: time) else { return }
+-            let target = IPTVOneScreenTarget.slot(channelID: channel.id, start: slot.id)
++            let target: IPTVOneScreenTarget = request.landsOnName
++                ? .channel(channel.id) : .slot(channelID: channel.id, start: slot.id)
+             focus = target
+             try? await Task.sleep(for: .milliseconds(60))
+             if focus == target { return }
+@@ -713,9 +822,12 @@ struct IPTVOneScreenView<Picture: View>: View {
+             lastSlot = (channelID, start)
+             // Went right before the group's channels were there.
+             if case .group(let group)? = old, hadPendingGroup, group != selectedGroup { choose(group) }
++        case .channel(let channelID)?:
++            lastSlot = (channelID, windowStart)
++            if case .group(let group)? = old, hadPendingGroup, group != selectedGroup { choose(group) }
+         case .group(let group)?:
+             guard group != selectedGroup else { return }
+-            if case .group? = old {
++            if old?.isInGroups == true {
+                 // A locked group asks for the PIN when it is pressed, not in passing.
+                 if !isUnlocked, case .category(let name) = group, lockRule.locks(name) { return }
+                 groupTask = Task { @MainActor in
+@@ -728,6 +840,11 @@ struct IPTVOneScreenView<Picture: View>: View {
+                 // Coming into the column always lands on the group that is showing.
+                 groupRequest = UUID()
+             }
++        case .heading?:
++            if old?.isInGroups != true { groupRequest = UUID() }
++        case .earlierEdge? where isOnName(old):
++            // Left of the channel names are the groups.
++            groupRequest = UUID()
+         case .laterEdge?, .earlierEdge?:
+             if case .slot(let channelID, let start)? = old {
+                 shift(new == .laterEdge ? 1 : -1, channelID: channelID, start: start)
+@@ -741,6 +858,11 @@ struct IPTVOneScreenView<Picture: View>: View {
+         }
+     }
+ 
++    private func isOnName(_ target: IPTVOneScreenTarget?) -> Bool {
++        if case .channel? = target { return true }
++        return false
++    }
++
+     /// The tile under the remote went away, such as a programme that ended.
+     private func recover(_ channelID: String, _ start: Date) {
+         Task { @MainActor in
+@@ -763,13 +885,16 @@ struct IPTVOneScreenView<Picture: View>: View {
+     }
+ 
+     private func goBack() {
+-        guard case .slot(let channelID, _)? = focus else {
++        let channelID: String
++        switch focus {
++        case .slot(let id, _)?, .channel(let id)?: channelID = id
++        default:
+             onExitToSidebar()
+             return
+         }
+         if isAway {
+             windowOverride = nil
+-            rowRequest = RowRequest(channelID: channelID, time: now, isCentered: false)
++            rowRequest = RowRequest(channelID: channelID, time: now, isCentered: false, landsOnName: isOnName(focus))
+         } else {
+             groupRequest = UUID()
+         }
+@@ -862,6 +987,12 @@ struct IPTVOneScreenView<Picture: View>: View {
+                 Button { onMoveInGroup(channel, id, 1) } label: { Label("Move Down in This Group", systemImage: "arrow.down") }
+                 Button { onMoveInGroup(channel, id, 0) } label: { Label("Remove from This Group", systemImage: "star.slash") }
+             }
++            if canMoveChannels {
++                Button { onMoveChannel(channel, -1) } label: { Label("Move Up in This Group", systemImage: "arrow.up") }
++                Button { onMoveChannel(channel, 1) } label: { Label("Move Down in This Group", systemImage: "arrow.down") }
++            }
++            Button { onRenameChannel(channel) } label: { Label("Rename Channel", systemImage: "pencil") }
++            Button { onNumberChannel(channel) } label: { Label("Change Channel Number", systemImage: "number") }
+             Button { onHide(channel) } label: {
+                 Label(L10n.string("iptv_hide_channel", fallback: "Hide channel"), systemImage: "eye.slash")
+             }
+@@ -881,8 +1012,51 @@ struct IPTVOneScreenMarks: Equatable {
+     var recordings: Set<Date> = []
+ }
+ 
++private extension IPTVOneScreenTarget {
++    var isInGroups: Bool {
++        switch self {
++        case .group, .heading: return true
++        default: return false
++        }
++    }
++}
++
++private struct IPTVOneScreenHeadingLabel: View {
++    @Environment(\.isFocused) private var isFocused
++    @Environment(\.liveTVHighlight) private var highlight
++    let title: String
++    let isClosed: Bool
++
++    var body: some View {
++        HStack(spacing: 8) {
++            Text(title).font(.system(size: 18, weight: .bold)).lineLimit(1)
++            Spacer(minLength: 0)
++            Image(systemName: isClosed ? "chevron.right" : "chevron.down").font(.system(size: 13, weight: .bold))
++        }
++        .foregroundColor(highlight.text(.white.opacity(0.6), isFocused: isFocused))
++        .padding(.horizontal, 12)
++        .frame(maxWidth: .infinity, minHeight: 44, maxHeight: 44, alignment: .leading)
++        .background(RoundedRectangle(cornerRadius: 10).fill(highlight.fill(.clear, isFocused: isFocused)))
++        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(highlight.edge(.clear, isFocused: isFocused), lineWidth: 3))
++    }
++}
++
++/// Marks the channel's name while the remote is on it.
++private struct IPTVOneScreenNameLabel<Content: View>: View {
++    @Environment(\.isFocused) private var isFocused
++    @Environment(\.liveTVHighlight) private var highlight
++    @ViewBuilder let content: () -> Content
++
++    var body: some View {
++        content()
++            .background(RoundedRectangle(cornerRadius: 12).fill(highlight.accent.color.opacity(isFocused ? 0.3 : 0)))
++            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(highlight.edge(.clear, isFocused: isFocused), lineWidth: 4))
++    }
++}
++
+ private struct IPTVOneScreenChipLabel: View {
+     @Environment(\.isFocused) private var isFocused
++    @Environment(\.liveTVHighlight) private var highlight
+     let title: String
+     let icon: String?
+     let isOn: Bool
+@@ -893,15 +1067,17 @@ private struct IPTVOneScreenChipLabel: View {
+             if let icon { Image(systemName: icon).font(.system(size: 16, weight: .bold)) }
+             Text(title).font(.system(size: 20, weight: .semibold)).monospacedDigit().lineLimit(1)
+         }
+-        .foregroundColor(isFocused ? .black : .white.opacity(isEnabled ? 0.92 : 0.35))
++        .foregroundColor(highlight.text(.white.opacity(isEnabled ? 0.92 : 0.35), isFocused: isFocused))
+         .padding(.horizontal, 20)
+         .frame(height: 46)
+-        .background(Capsule().fill(isFocused ? Color.white : (isOn ? IPTVOneScreenColor.live : IPTVOneScreenColor.tile)))
++        .background(Capsule().fill(highlight.fill(isOn ? IPTVOneScreenColor.live : IPTVOneScreenColor.tile, isFocused: isFocused)))
++        .overlay(Capsule().strokeBorder(highlight.edge(.clear, isFocused: isFocused), lineWidth: 3))
+     }
+ }
+ 
+ private struct IPTVOneScreenGroupLabel: View {
+     @Environment(\.isFocused) private var isFocused
++    @Environment(\.liveTVHighlight) private var highlight
+     let title: String
+     let icon: String?
+     let trailing: String?
+@@ -920,15 +1096,15 @@ private struct IPTVOneScreenGroupLabel: View {
+             if let count { Text("\(count)").font(.system(size: 16, weight: .medium)).monospacedDigit().opacity(0.6) }
+             if let trailing { Image(systemName: trailing).font(.system(size: 14, weight: .bold)).opacity(0.7) }
+         }
+-        .foregroundColor(isFocused ? .black : .white.opacity(isSelected ? 1 : 0.8))
++        .foregroundColor(highlight.text(.white.opacity(isSelected ? 1 : 0.8), isFocused: isFocused))
+         .padding(.leading, isInside ? 30 : 14)
+         .padding(.trailing, 12)
+         .frame(maxWidth: .infinity, minHeight: 54, maxHeight: 54, alignment: .leading)
+         .background(RoundedRectangle(cornerRadius: 12).fill(
+-            isFocused ? Color.white : (isSelected ? IPTVOneScreenColor.rowOn : IPTVOneScreenColor.tile)
++            highlight.fill(isSelected ? IPTVOneScreenColor.rowOn : IPTVOneScreenColor.tile, isFocused: isFocused)
+         ))
+         .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(
+-            isSelected && !isFocused ? IPTVOneScreenColor.live : .clear, lineWidth: 2
++            highlight.edge(isSelected ? IPTVOneScreenColor.live : .clear, isFocused: isFocused), lineWidth: isFocused ? 4 : 2
+         ))
+     }
+ }
+@@ -949,6 +1125,7 @@ private struct IPTVOneScreenRow: View, Equatable {
+     let timeFormatter: DateFormatter
+     let options: LiveTVOptions
+     let onPress: (IPTVGuideSlot) -> Void
++    let onPressName: () -> Void
+     let menu: (IPTVGuideSlot) -> AnyView
+ 
+     static func == (lhs: Self, rhs: Self) -> Bool {
+@@ -960,7 +1137,7 @@ private struct IPTVOneScreenRow: View, Equatable {
+ 
+     var body: some View {
+         HStack(spacing: 0) {
+-            channelCell
++            nameCell
+                 .frame(width: channelWidth - 6, height: height, alignment: .leading)
+                 .padding(.trailing, 6)
+             ForEach(slots) { slot in
+@@ -971,6 +1148,26 @@ private struct IPTVOneScreenRow: View, Equatable {
+         .frame(height: height)
+     }
+ 
++    @ViewBuilder
++    private var nameCell: some View {
++        if options.landsOnNames {
++            Button(action: onPressName) {
++                IPTVOneScreenNameLabel { channelCell }
++            }
++            .buttonStyle(PosterCardButtonStyle())
++            .focusEffectDisabledIfAvailable()
++            .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: 12))
++            .contextMenu {
++                if let slot = slots.first(where: { $0.start <= now && now < $0.end }) ?? slots.first { menu(slot) }
++            }
++            .focused(focus, equals: .channel(channel.id))
++            .accessibilityLabel(channel.name)
++            .accessibilityIdentifier("avonio.live.channel.\(channel.name)")
++        } else {
++            channelCell
++        }
++    }
++
+     private var channelCell: some View {
+         HStack(spacing: 12) {
+             if options.showNumbers {
+@@ -1049,6 +1246,7 @@ private struct IPTVOneScreenRow: View, Equatable {
+ 
+ private struct IPTVOneScreenTileLabel: View {
+     @Environment(\.isFocused) private var isFocused
++    @Environment(\.liveTVHighlight) private var highlight
+     let slot: IPTVGuideSlot
+     let now: Date
+     let width: CGFloat
+@@ -1090,10 +1288,10 @@ private struct IPTVOneScreenTileLabel: View {
+                 }
+             }
+         }
+-        .foregroundColor(isFocused ? .black : .white.opacity(programme == nil || isOver ? 0.55 : 0.95))
++        .foregroundColor(highlight.text(.white.opacity(programme == nil || isOver ? 0.55 : 0.95), isFocused: isFocused))
+         .padding(.horizontal, width >= 60 ? 12 : 0)
+         .frame(width: max(0, width - 4), height: height, alignment: .leading)
+-        .background(shape.fill(isFocused ? Color.white : (isOn ? IPTVOneScreenColor.tileNow : IPTVOneScreenColor.tile)))
++        .background(shape.fill(highlight.fill(isOn ? IPTVOneScreenColor.tileNow : IPTVOneScreenColor.tile, isFocused: isFocused)))
+         .overlay(alignment: .bottomLeading) {
+             if isOn, let programme {
+                 let length = max(1, programme.end.timeIntervalSince(programme.start))
+@@ -1103,7 +1301,7 @@ private struct IPTVOneScreenTileLabel: View {
+             }
+         }
+         .clipShape(shape)
+-        .overlay(shape.strokeBorder(IPTVOneScreenColor.edge, lineWidth: 1))
++        .overlay(shape.strokeBorder(highlight.edge(IPTVOneScreenColor.edge, isFocused: isFocused), lineWidth: isFocused ? 4 : 1))
+         .frame(width: width, height: height, alignment: .leading)
+     }
+ }
+diff --git a/tvosApp/NuvioTV/Sources/UI/IPTV/LiveTVLook.swift b/tvosApp/NuvioTV/Sources/UI/IPTV/LiveTVLook.swift
+new file mode 100644
+index 0000000..e15df02
+--- /dev/null
++++ b/tvosApp/NuvioTV/Sources/UI/IPTV/LiveTVLook.swift
+@@ -0,0 +1,165 @@
++import SwiftUI
++
++/// How the place the remote is on is marked in the guide: outlined, or filled with the theme color.
++struct LiveTVHighlight: Equatable {
++    var style = LiveTVOptions.Highlight.outline
++    var accent = SettingsAccent.white
++
++    func fill(_ idle: Color, isFocused: Bool) -> Color {
++        guard isFocused else { return idle }
++        return style == .solid ? accent.color : accent.color.opacity(0.24)
++    }
++
++    func text(_ idle: Color, isFocused: Bool) -> Color {
++        guard isFocused else { return idle }
++        guard style == .solid else { return .white }
++        switch accent {
++        case .white, .sky, .emerald, .amber: return .black
++        case .rose, .violet: return .white
++        }
++    }
++
++    func edge(_ idle: Color, isFocused: Bool) -> Color { isFocused ? accent.color : idle }
++}
++
++private struct LiveTVHighlightKey: EnvironmentKey {
++    static let defaultValue = LiveTVHighlight()
++}
++
++extension EnvironmentValues {
++    var liveTVHighlight: LiveTVHighlight {
++        get { self[LiveTVHighlightKey.self] }
++        set { self[LiveTVHighlightKey.self] = newValue }
++    }
++}
++
++/// The picture behind the guide and the Sports page: soft patches of light in the colors of one of the app icons.
++struct LiveTVBackdropView: View {
++    let backdrop: LiveTVOptions.Backdrop
++    /// The app's own background, for "Match Theme".
++    let base: Color
++
++    private struct Patch {
++        let color: Color
++        let center: UnitPoint
++        /// Part of the screen's width.
++        let radius: CGFloat
++        let opacity: Double
++    }
++
++    private static func color(_ hex: UInt32) -> Color {
++        Color(
++            red: Double(hex >> 16 & 0xFF) / 255, green: Double(hex >> 8 & 0xFF) / 255, blue: Double(hex & 0xFF) / 255
++        )
++    }
++
++    /// The darkest color, then the two lights.
++    private var colors: (base: UInt32, first: UInt32, second: UInt32)? {
++        switch backdrop {
++        case .theme, .onyx: return nil
++        case .original: return (0x0B0A18, 0x6A4FD0, 0x3A2D7A)
++        case .arctic: return (0x050D1A, 0x2B5FB0, 0x3B3C9E)
++        case .emerald: return (0x05130F, 0x1FA58B, 0x1B6C5F)
++        case .rose: return (0x140711, 0xB05A9A, 0x7A3A6E)
++        case .copper: return (0x140B07, 0xC8773A, 0x8A4A2A)
++        case .graphite: return (0x0E0F11, 0x59606E, 0x3E5566)
++        }
++    }
++
++    private var ground: Color {
++        if let colors { return Self.color(colors.base) }
++        return backdrop == .onyx ? .black : base
++    }
++
++    private var patches: [Patch] {
++        if backdrop == .onyx {
++            return [
++                Patch(color: Self.color(0x2A2F4A), center: UnitPoint(x: 0.14, y: 0), radius: 0.60, opacity: 0.40),
++                Patch(color: Self.color(0x3A2440), center: UnitPoint(x: 0.92, y: 0.82), radius: 0.55, opacity: 0.30),
++                Patch(color: Self.color(0x1E2A33), center: UnitPoint(x: 0.55, y: 0.45), radius: 0.28, opacity: 0.20)
++            ]
++        }
++        guard let colors else { return [] }
++        let first = Self.color(colors.first), second = Self.color(colors.second)
++        return [
++            Patch(color: first, center: UnitPoint(x: 0.10, y: 0.04), radius: 0.75, opacity: 0.55),
++            Patch(color: second, center: UnitPoint(x: 0.94, y: 0.34), radius: 0.58, opacity: 0.42),
++            Patch(color: second, center: UnitPoint(x: 0.56, y: 1.02), radius: 0.65, opacity: 0.38),
++            Patch(color: first, center: UnitPoint(x: 0.44, y: 0.44), radius: 0.28, opacity: 0.18)
++        ]
++    }
++
++    var body: some View {
++        ZStack {
++            ground
++            GeometryReader { geometry in
++                ForEach(Array(patches.enumerated()), id: \.offset) { _, patch in
++                    RadialGradient(
++                        colors: [patch.color.opacity(patch.opacity), patch.color.opacity(0)],
++                        center: patch.center, startRadius: 0, endRadius: geometry.size.width * patch.radius
++                    )
++                }
++            }
++        }
++        .drawingGroup()
++        .accessibilityHidden(true)
++    }
++}
++
++/// A list to pick lines from: hidden channels to show again, own groups to delete, favorites to tick.
++struct LiveTVListSheet: View {
++    struct Line: Identifiable, Equatable {
++        let id: String
++        let title: String
++        var detail = ""
++        /// nil: the line has no tick.
++        var isOn: Bool?
++    }
++
++    let title: String
++    let message: String
++    /// Shown instead of the lines when there are none.
++    let empty: String
++    let lines: [Line]
++    var allTitle: String?
++    let onPick: (String) -> Void
++    var onAll: () -> Void = {}
++    let onClose: () -> Void
++
++    var body: some View {
++        ZStack {
++            Color.black.opacity(0.88).ignoresSafeArea()
++            VStack(spacing: 20) {
++                Text(title).font(.system(size: 38, weight: .bold)).foregroundColor(.white)
++                Text(lines.isEmpty ? empty : message)
++                    .font(.system(size: 22)).foregroundColor(.white.opacity(0.7)).multilineTextAlignment(.center)
++                ScrollView {
++                    LazyVStack(spacing: 12) {
++                        ForEach(lines) { line in
++                            Button { onPick(line.id) } label: {
++                                HStack {
++                                    Text(line.title).lineLimit(1)
++                                    Spacer()
++                                    if !line.detail.isEmpty { Text(line.detail).opacity(0.6).lineLimit(1) }
++                                    if line.isOn == true { Image(systemName: "checkmark") }
++                                }
++                                .frame(maxWidth: .infinity)
++                            }
++                            .accessibilityIdentifier("avonio.list.\(line.title)")
++                        }
++                    }
++                    .padding(24)
++                }
++                .focusSection()
++                HStack(spacing: 24) {
++                    if let allTitle, !lines.isEmpty { Button(allTitle, action: onAll) }
++                    Button("Done", action: onClose)
++                }
++                .focusSection()
++            }
++            .frame(width: 900)
++            .padding(.vertical, 60)
++        }
++        .onExitCommand(perform: onClose)
++    }
++}
+diff --git a/tvosApp/NuvioTV/Sources/UI/Settings/LiveTVSettingsView.swift b/tvosApp/NuvioTV/Sources/UI/Settings/LiveTVSettingsView.swift
+index 3f61eb3..3d206e7 100644
+--- a/tvosApp/NuvioTV/Sources/UI/Settings/LiveTVSettingsView.swift
++++ b/tvosApp/NuvioTV/Sources/UI/Settings/LiveTVSettingsView.swift
+@@ -84,7 +84,7 @@ struct LiveTVSettingsView: View {
+     @AppStorage(LiveTVOptions.homeRowTitleKey) private var homeRowTitle = ""
+     @AppStorage(LiveTVOptions.homeRowOrderKey) private var homeRowOrder = LiveTVOptions.HomeRowOrder.yours.rawValue
+     @AppStorage(LiveTVOptions.homeRowCountKey) private var homeRowCount = "20"
+-    @AppStorage(LiveTVOptions.homeRowHideEmptyKey) private var homeRowHidesEmpty = false
++    @AppStorage(LiveTVOptions.homeRowHideEmptyKey) private var homeRowHidesEmpty = true
+     @AppStorage(LiveTVOptions.lockAdultKey) private var lockAdult = true
+     @AppStorage(LiveTVOptions.infoSummaryKey) private var infoSummary = true
+     @AppStorage(LiveTVOptions.postersKey) private var showPosters = true
+@@ -113,12 +113,29 @@ struct LiveTVSettingsView: View {
+     @AppStorage(LiveTVOptions.channelSurfKey) private var channelSurf = false
+     @AppStorage(LiveTVOptions.panelRowKey) private var panelRow = LiveTVOptions.PanelRow.recent.rawValue
+     @AppStorage(LiveTVOptions.playBarDarknessKey) private var playBarDarkness = LiveTVOptions.Darkness.standard.rawValue
++    @AppStorage(LiveTVOptions.guideDarknessKey) private var guideDarkness = LiveTVOptions.Darkness.standard.rawValue
++    @AppStorage(LiveTVOptions.backdropKey) private var backdrop = LiveTVOptions.Backdrop.theme.rawValue
++    @AppStorage(LiveTVOptions.highlightKey) private var highlight = LiveTVOptions.Highlight.outline.rawValue
++    @AppStorage(LiveTVOptions.infoCategoryKey) private var infoCategory = true
++    @AppStorage(LiveTVOptions.infoPlaylistKey) private var infoPlaylist = true
++    @AppStorage(LiveTVOptions.playlistHeadingsKey) private var playlistHeadings = true
++    @AppStorage(LiveTVOptions.sequentialNumbersKey) private var sequentialNumbers = false
++    @AppStorage(LiveTVOptions.landsOnNamesKey) private var landsOnNames = false
++    @AppStorage(LiveTVOptions.homeRowOpensGuideKey) private var homeRowOpensGuide = false
++    @AppStorage(LiveTVOptions.homeRowShowsNextKey) private var homeRowShowsNext = false
++    @AppStorage(LiveTVOptions.homeRowCompactKey) private var homeRowCompact = false
+     @State private var isUpdateRequested = false
++    @State private var list: List?
+ 
+     /// Counts up when something changed that isn't in an `@AppStorage`.
+     @State private var revision = 0
+     @State private var pinStep: PinStep?
+ 
++    private enum List: String, Identifiable {
++        case hiddenChannels, hiddenGroups, ownGroups
++        var id: String { rawValue }
++    }
++
+     private enum PinStep: String, Identifiable {
+         case choose, check, turnOff, unlock
+         var id: String { rawValue }
+@@ -148,6 +165,7 @@ struct LiveTVSettingsView: View {
+             homeScreen
+             parental
+         }
++        .fullScreenCover(item: $list) { shown in listSheet(shown) }
+     }
+ 
+     private func toggle(_ title: String, _ subtitle: String, _ isOn: Binding<Bool>) -> some View {
+@@ -215,8 +233,13 @@ struct LiveTVSettingsView: View {
+             leaf: .livetv, title: "Channels",
+             subtitle: "Tip: hold the remote's button on a channel in the guide to hide it or make it a favorite."
+         ) {
++            toggle(
++                "Number Channels 1, 2, 3… in Each Group",
++                "Replaces the playlist's numbers with each channel's place in the group: 20 favorites become 1 to 20",
++                $sequentialNumbers
++            )
+             choice(
+-                "Channel Order", "How channels are sorted in every group. Favorites keep your own order.",
++                "Channel Order", "How channels are sorted in every group. Favorites and your groups keep your own order.",
+                 Binding(
+                     get: { Self.sortTitle(channelPreferences.sortOrder) },
+                     set: { title in
+@@ -236,26 +259,43 @@ struct LiveTVSettingsView: View {
+                 title: "Add Common Prefixes and Suffixes", subtitle: "Fills in the usual ones: countries, HD, FHD, 4K and so on",
+                 value: nameRemovals == ChannelNameCleanup.common ? "Added" : "", accentColor: accentColor
+             ) { nameRemovals = ChannelNameCleanup.common }
++            SettingsActionRow(
++                title: "Hidden Channels", subtitle: "Channels you hid. Select one to show it again.",
++                value: "\(preferences.hiddenChannelKeys.count)", accentColor: accentColor
++            ) { list = .hiddenChannels }
++            SettingsActionRow(
++                title: "Hidden Groups", subtitle: "Groups you hid. Select one to show it again.",
++                value: "\(hiddenGroups.count)", accentColor: accentColor
++            ) { list = .hiddenGroups }
++            SettingsActionRow(
++                title: "My Groups",
++                subtitle: "Groups you made. Select one to delete it. To make one, hold the remote's button on a channel in the guide and choose Add to Group.",
++                value: "\(ownGroups.count)", accentColor: accentColor
++            ) { list = .ownGroups }
+             SettingsConfirmRow(
+-                title: "Show Hidden Channels", subtitle: "Brings back every channel you hid",
+-                value: "\(preferences.hiddenChannelKeys.count)",
+-                question: "Show hidden channels?", message: "Every channel you hid comes back.", button: "Show",
+-                accentColor: accentColor
++                title: "Reset Channel Names & Numbers", subtitle: "Puts back the names and numbers from your playlist",
++                value: "\(Set(preferences.customNames.keys).union(preferences.customNumbers.keys).count)",
++                question: "Reset channel names and numbers?", message: "Every channel you changed goes back to its name and number from the playlist.",
++                button: "Reset", accentColor: accentColor
+             ) {
+-                IPTVChannelPreferencesStore.unhideAll(defaults: defaults, profileID: profileID)
+-                revision += 1
++                changeChannels { $0.customNames = [:]; $0.customNumbers = [:] }
+             }
+             SettingsConfirmRow(
+-                title: "Reset Channel Names", subtitle: "Puts back the names from your playlist",
+-                value: "\(preferences.customNames.count)",
+-                question: "Reset channel names?", message: "Every channel you renamed goes back to its name from the playlist.",
++                title: "Reset Group Names & Order", subtitle: "Puts back the group names and order from your playlist",
++                value: "", question: "Reset group names and order?", message: "Groups go back to their names and places from the playlist.",
+                 button: "Reset", accentColor: accentColor
+             ) {
+-                var changed = IPTVChannelPreferencesStore.load(defaults: defaults, profileID: profileID)
+-                changed.customNames = [:]
+-                IPTVChannelPreferencesStore.save(changed, defaults: defaults, profileID: profileID)
++                for scope in groupScopes { IPTVCategoryPreferencesStore.resetNamesAndOrder(defaults: defaults, sourceID: scope) }
+                 revision += 1
+             }
++            SettingsConfirmRow(
++                title: "Reset Channel Order", subtitle: "Undoes moving channels up and down in every group",
++                value: "\(preferences.groupOrders.count)", question: "Reset channel order?",
++                message: "Channels go back to their places from the playlist. Favorites and your groups keep theirs.",
++                button: "Reset", accentColor: accentColor
++            ) {
++                changeChannels { $0.groupOrders = [:] }
++            }
+             SettingsConfirmRow(
+                 title: "Clear Favorites", subtitle: "Removes every channel from Favorites",
+                 value: "\(IPTVFavoritesStore(defaults: defaults).load().count)",
+@@ -282,12 +322,93 @@ struct LiveTVSettingsView: View {
+         case .default: return "Playlist Order"
+         case .nameAscending: return "Name (A–Z)"
+         case .nameDescending: return "Name (Z–A)"
++        case .number: return "Channel Number"
+         }
+     }
+ 
+-    private var ownGroupCount: Int {
++    private func changeChannels(_ change: (inout IPTVChannelPreferences) -> Void) {
++        var changed = IPTVChannelPreferencesStore.load(defaults: defaults, profileID: profileID)
++        change(&changed)
++        IPTVChannelPreferencesStore.save(changed, defaults: defaults, profileID: profileID)
++        revision += 1
++    }
++
++    private var ownGroups: [LiveTVOwnGroup] {
++        _ = revision
++        return LiveTVOwnGroups.load(defaults)
++    }
++
++    /// Where the names, the order and the hidden groups are kept: for all playlists together and for each of them.
++    private var groupScopes: [UUID] {
++        [IPTVLiveView.combinedCategoryPreferencesID] + ((try? IPTVSourceStore().load(profileID: profileID)) ?? []).map(\.id)
++    }
++
++    private var hiddenGroups: [LiveTVListSheet.Line] {
+         _ = revision
+-        return LiveTVOwnGroups.load(defaults).count
++        var names: [String: String] = [:]
++        for scope in groupScopes {
++            let preferences = IPTVCategoryPreferencesStore.load(defaults: defaults, sourceID: scope)
++            for group in preferences.hiddenGroupIDs where names[group] == nil { names[group] = preferences.customNames[group] ?? group }
++        }
++        return names.map { LiveTVListSheet.Line(id: $0.key, title: $0.value) }
++            .sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
++    }
++
++    private var hiddenChannels: [LiveTVListSheet.Line] {
++        let preferences = channelPreferences, known = IPTVReminderStore.shared.channels
++        return preferences.hiddenChannelKeys.map { key in
++            LiveTVListSheet.Line(
++                id: key, title: preferences.customNames[key] ?? known[key]?.name ?? preferences.hiddenNames[key] ?? "Unknown channel",
++                detail: known[key]?.group ?? ""
++            )
++        }
++        .sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
++    }
++
++    private func showGroups(_ groups: [String]) {
++        for scope in groupScopes {
++            let hidden = IPTVCategoryPreferencesStore.load(defaults: defaults, sourceID: scope).hiddenGroupIDs
++            for group in groups where hidden.contains(group) {
++                IPTVCategoryPreferencesStore.setHidden(false, for: group, defaults: defaults, sourceID: scope)
++            }
++        }
++        revision += 1
++    }
++
++    private func listSheet(_ shown: List) -> some View {
++        switch shown {
++        case .hiddenChannels:
++            return LiveTVListSheet(
++                title: "Hidden Channels", message: "Select a channel to show it again.", empty: "You haven't hidden any channels.",
++                lines: hiddenChannels, allTitle: "Show All",
++                onPick: { key in
++                    IPTVChannelPreferencesStore.setHidden(false, channelKey: key, defaults: defaults, profileID: profileID)
++                    revision += 1
++                },
++                onAll: {
++                    IPTVChannelPreferencesStore.unhideAll(defaults: defaults, profileID: profileID)
++                    revision += 1
++                },
++                onClose: { list = nil }
++            )
++        case .hiddenGroups:
++            return LiveTVListSheet(
++                title: "Hidden Groups", message: "Select a group to show it again.", empty: "You haven't hidden any groups.",
++                lines: hiddenGroups, allTitle: "Show All", onPick: { showGroups([$0]) },
++                onAll: { showGroups(hiddenGroups.map(\.id)) }, onClose: { list = nil }
++            )
++        case .ownGroups:
++            return LiveTVListSheet(
++                title: "My Groups", message: "Select a group to delete it. Its channels stay in your playlist.",
++                empty: "You haven't made any groups.",
++                lines: ownGroups.map { LiveTVListSheet.Line(id: $0.id, title: $0.name, detail: "\($0.channels.count)") },
++                onPick: { id in
++                    LiveTVOwnGroups.save(LiveTVOwnGroups.load(defaults).filter { $0.id != id }, defaults)
++                    revision += 1
++                },
++                onClose: { list = nil }
++            )
++        }
+     }
+ 
+     private var groups: some View {
+@@ -295,21 +416,15 @@ struct LiveTVSettingsView: View {
+             toggle("Show Favorites", "The group of channels you've marked as favorites", $showFavorites)
+             toggle("Show Recently Watched", "The group of channels you watched last", $showRecent)
+             toggle("Show All Channels", "The group with every channel in it", $showAll)
++            toggle(
++                "Group by Playlist", "With more than one playlist, each playlist's groups sit under its own heading, which you can fold away",
++                $playlistHeadings
++            )
+             toggle("Show Channel Counts", "The number of channels next to each group", $showCounts)
+             choice(
+                 "Group Order", "How the group list is sorted. In your order, anything you haven't moved stays in playlist order.",
+                 $groupOrder, LiveTVOptions.GroupOrder.allCases.map(\.rawValue)
+             )
+-            SettingsConfirmRow(
+-                title: "Delete My Groups",
+-                subtitle: "Groups you made. Hold the remote's button on a channel in the guide and choose Add to Group to make one.",
+-                value: "\(ownGroupCount)", question: "Delete your groups?",
+-                message: "The groups you made are removed. The channels stay in your playlist.", button: "Delete",
+-                accentColor: accentColor
+-            ) {
+-                LiveTVOwnGroups.save([], defaults)
+-                revision += 1
+-            }
+         }
+     }
+ 
+@@ -324,12 +439,19 @@ struct LiveTVSettingsView: View {
+             toggle("Show Info Panel", "The panel with the highlighted show's title and time", $showInfoPanel)
+             toggle("Show Preview Window", "The small live picture at the top. Off: a channel opens full screen right away", $showPreview)
+             toggle("Smaller Info Panel & Preview", "Shrinks the top of the guide to about two-thirds of its height, so more channels fit", $smallHeader)
++            choice(
++                "Guide Darkness",
++                "How dark the info panel at the top and the bars in the guide are. Lightest lets more of the background show through. Darkest makes the text easiest to read.",
++                $guideDarkness, LiveTVOptions.Darkness.allCases.map(\.rawValue)
++            )
+             if showInfoPanel {
++                toggle("Show Playlist Name in Info Panel", "Which playlist the highlighted channel comes from", $infoPlaylist)
+                 toggle("Show Channel Name & Logo", "The channel line at the top of the info panel", $infoChannel)
+-                toggle("Show LIVE Tag", "The small tag beside the channel name", $infoTags)
++                toggle("Show LIVE & Catch-Up Tags", "The small tags beside the channel name", $infoTags)
+                 toggle("Show Title", "The big show title", $infoTitle)
+                 toggle("Show Start & End Time", "Like 20:00 – 21:00", $infoTime)
+                 toggle("Show Time Left", "Like 25 min left", $infoLeft)
++                toggle("Show Category", "Like Drama or Sports", $infoCategory)
+                 toggle("Show Progress Bar", "How far into the show you are", $infoProgress)
+                 toggle("Show Description", "What the show is about, when your guide has it", $infoSummary)
+                 toggle("Show Posters", "The show's picture, when your guide has one", $showPosters)
+@@ -347,6 +469,15 @@ struct LiveTVSettingsView: View {
+             )
+             toggle("Show Episode Numbers", "Like S2 E5 after the show's title", $showEpisodes)
+             toggle("Show the Line for Now", "The red line through the guide at the present time", $showNowLine)
++            choice(
++                "Guide & Sports Background",
++                "The backdrop behind the TV guide and the Sports page. Follows your color theme, or pick one of the app icon colors.",
++                $backdrop, LiveTVOptions.Backdrop.allCases.map(\.rawValue)
++            )
++            choice(
++                "Highlight Style", "How the selected show is marked: an outline, or filled with your theme color",
++                $highlight, LiveTVOptions.Highlight.allCases.map(\.rawValue)
++            )
+             toggle("24-Hour Clock", "20:15 instead of 8:15 PM", $clock24)
+         }
+     }
+@@ -359,6 +490,11 @@ struct LiveTVSettingsView: View {
+             toggle("Play Last Channel in the Preview", "Opening Live TV starts the channel you watched last in the preview window", $resumePreview)
+             toggle("Start in Full Screen", "The first time you open Live TV after starting the app, your last channel plays full screen", $startFullScreen)
+             toggle("OK Opens Full Screen", "OK on a show goes straight to full screen, instead of playing it in the preview first", $okFullScreen)
++            toggle(
++                "Land on Channel Names (Like a Cable Box)",
++                "Picking a group lands on the channel names: Up and Down change channel, OK plays, Right shows the schedule, Left goes back to the groups",
++                $landsOnNames
++            )
+             choice(
+                 "Channel Up / Down Moves Within", "Which channels you step through while watching",
+                 $zapScope, LiveTVOptions.ZapScope.allCases.map(\.rawValue)
+@@ -483,16 +619,27 @@ struct LiveTVSettingsView: View {
+         AvonioSettingsSection(leaf: .livetv, title: "Home Screen", subtitle: "The Live TV row on Home") {
+             toggle("Live TV Row on the Home Screen", "Your channels with what's on, and your TV provider's new movies and series", $showHomeRow)
+             if showHomeRow {
+-                choice(
+-                    "Channels in the Row", "Which channels appear",
+-                    $homeRowSource, LiveTVOptions.HomeRowSource.allCases.map(\.rawValue)
++                SettingsChoiceRow(
++                    title: "Channels in the Row", subtitle: "Which channels appear: Favorites, Recently Watched, or one of your own groups",
++                    selection: $homeRowSource,
++                    options: LiveTVOptions.HomeRowSource.allCases.map(\.rawValue)
++                        + ownGroups.map { LiveTVOptions.homeRowSource(ownGroup: $0.id) },
++                    optionLabels: Dictionary(
++                        LiveTVOptions.HomeRowSource.allCases.map { ($0.rawValue, $0.rawValue) }
++                            + ownGroups.map { (LiveTVOptions.homeRowSource(ownGroup: $0.id), $0.name) },
++                        uniquingKeysWith: { first, _ in first }
++                    ),
++                    accentColor: accentColor
+                 )
+                 SettingsTextFieldRow(
+                     title: "Row Title", subtitle: "The name shown above the row", placeholder: "Live TV", text: $homeRowTitle
+                 )
+-                choice("Row Order", "Your order, or by name", $homeRowOrder, LiveTVOptions.HomeRowOrder.allCases.map(\.rawValue))
+-                minutes("Number of Channels", "How many channels the row shows", $homeRowCount, [10, 20, 40]) { "\($0)" }
++                choice("Row Order", "Your order, by name or channel number, or the shows ending soonest first", $homeRowOrder, LiveTVOptions.HomeRowOrder.allCases.map(\.rawValue))
++                minutes("Number of Channels", "How many channels the row shows", $homeRowCount, [10, 20, 40, 0]) { $0 == 0 ? "All" : "\($0)" }
+                 toggle("Hide Channels with No Listings", "Leaves out channels without information about what's on", $homeRowHidesEmpty)
++                toggle("OK Opens the Guide", "Off: OK plays the channel full screen. On: opens the guide with the channel playing.", $homeRowOpensGuide)
++                toggle("Show What's Next", "A line like Next: 21:00 The News on each card", $homeRowShowsNext)
++                toggle("Compact Cards", "Just the logo and the show's name", $homeRowCompact)
+             }
+         }
+     }
+diff --git a/tvosApp/NuvioTVTests/LiveTVGuideTests.swift b/tvosApp/NuvioTVTests/LiveTVGuideTests.swift
+new file mode 100644
+index 0000000..74ab4cb
+--- /dev/null
++++ b/tvosApp/NuvioTVTests/LiveTVGuideTests.swift
+@@ -0,0 +1,134 @@
++import XCTest
++@testable import NuvioTV
++
++/// Arranging the guide: channel numbers, the viewer's order, playlists' headings, the Home row and copies of a title.
++final class LiveTVGuideTests: XCTestCase {
++    private func channel(_ id: String, number: Int? = nil, source: UUID = UUID(), group: String = "News") -> IPTVBaseChannel {
++        IPTVBaseChannel(
++            id: id, sourceID: source, sourceName: "Test", rawChannelID: id, name: id, logoURL: nil, group: group,
++            category: group, guideID: nil, brandColorIndex: 0, logoText: id, streamURL: nil, number: number
++        )
++    }
++
++    // MARK: - Numbers
++
++    func testThePlaylistsNumberIsRead() throws {
++        let playlist = try XCTUnwrap(IPTVPlaylistParser(string: """
++        #EXTM3U
++        #EXTINF:-1 tvg-chno="101" group-title="News",ORF 1
++        https://example.test/1
++        #EXTINF:-1 channel-number=" 7 ",ORF 2
++        https://example.test/2
++        #EXTINF:-1 tvg-chno="x",ORF 3
++        https://example.test/3
++        """).parse().first)
++        XCTAssertEqual(playlist.streams.map(\.number), [101, 7, nil])
++    }
++
++    func testAChannelWithoutANumberGetsItsPlace() {
++        let source = UUID()
++        func item(_ id: String, _ number: Int?) -> IPTVChannel {
++            var channel = IPTVChannel(
++                id: id, sourceID: source.uuidString, name: id, streamURL: URL(string: "https://example.test/\(id)")!,
++                guideID: nil, logoURL: nil, group: "News"
++            )
++            channel.number = number
++            return channel
++        }
++        var preferences = IPTVChannelPreferences.empty
++        preferences.customNumbers = ["c": 9]
++        let lineup = IPTVPreparedLineup.build(
++            sources: [IPTVPreparedSourceInput(
++                source: IPTVSource(id: source, name: "One", playlistURL: "https://example.test"),
++                channels: [item("a", 40), item("b", nil), item("c", 3)], stalkerChannels: [], addonChannels: []
++            )],
++            liveBadge: "Live", miscCategory: "Other", channelPreferences: preferences
++        )
++        XCTAssertEqual(lineup.baseChannels.map(\.number), [40, 2, 9])
++        let sorted = IPTVChannelPreferencesStore.sortedChannels(lineup.baseChannels, order: .number)
++        XCTAssertEqual(sorted.map(\.id), ["b", "c", "a"])
++    }
++
++    // MARK: - Order
++
++    func testAnUnplacedChannelStaysBehindTheOneAboveIt() {
++        let channels = ["a", "b", "c", "d", "e"].map { channel($0) }
++        func ids(_ order: [String]?) -> [String] { IPTVChannelPreferencesStore.arranged(channels, order: order).map(\.id) }
++        XCTAssertEqual(ids(nil), ["a", "b", "c", "d", "e"])
++        XCTAssertEqual(ids(["d", "b", "gone"]), ["a", "d", "e", "b", "c"])
++    }
++
++    func testMovingAGroup() {
++        let folders: [IPTVGroupFolder] = [
++            .country(code: "UK", groups: ["UK | News", "UK | Sport"]), .group("Kids"), .group("Music")
++        ]
++        func moved(_ group: IPTVHomeGroup, _ step: Int, _ section: [IPTVGroupFolder]? = nil) -> [String] {
++            IPTVGroupFolder.moving(group, by: step, in: folders, section: section)
++        }
++        XCTAssertEqual(moved(.category("Music"), -1), ["UK | News", "UK | Sport", "Music", "Kids"])
++        XCTAssertEqual(moved(.category("UK | Sport"), -1), ["UK | Sport", "UK | News", "Kids", "Music"])
++        XCTAssertEqual(moved(.category("UK | Sport"), 1), ["UK | News", "UK | Sport", "Kids", "Music"])
++        XCTAssertEqual(moved(.country("UK"), 1), ["Kids", "UK | News", "UK | Sport", "Music"])
++        // Another playlist's group in between is passed over.
++        XCTAssertEqual(moved(.category("Music"), -1, [folders[0], folders[2]]), ["Music", "Kids", "UK | News", "UK | Sport"])
++    }
++
++    func testHeadingsOnlyWithSeveralPlaylists() {
++        let one = UUID(), two = UUID()
++        let folders: [IPTVGroupFolder] = [.group("News"), .group("Kids"), .group("Films")]
++        XCTAssertEqual(IPTVPlaylistGroups.build(folders, playlists: [(id: one, name: "One", groups: ["News"])]), [])
++        let built = IPTVPlaylistGroups.build(folders, playlists: [
++            (id: one, name: "One", groups: ["News", "Kids"]), (id: two, name: "Two", groups: ["Kids", "Films"])
++        ])
++        XCTAssertEqual(built.map(\.name), ["One", "Two"])
++        XCTAssertEqual(built.map { $0.folders.flatMap(\.groups) }, [["News", "Kids"], ["Films"]])
++    }
++
++    // MARK: - Home row
++
++    private func item(_ name: String, number: Int, ends: TimeInterval?, groups: [String: Int]? = nil, now: Date) -> IPTVHomeLiveChannelItem {
++        var item = IPTVHomeLiveChannelItem(
++            id: name, sourceID: UUID(), sourceName: "", rawChannelID: name, name: name, logoURL: nil, group: "", streamURL: nil,
++            currentProgrammeTitle: nil, programmeProgress: nil, isFavorite: groups == nil, guideKeys: nil, recentRank: nil
++        )
++        item.number = number
++        item.ownGroups = groups
++        item.shows = ends.map {
++            [
++                IPTVHomeLiveShow(title: "Now", start: now.addingTimeInterval(-600), end: now.addingTimeInterval($0)),
++                IPTVHomeLiveShow(title: "Next", start: now.addingTimeInterval($0), end: now.addingTimeInterval($0 + 3600))
++            ]
++        }
++        return item
++    }
++
++    func testTheHomeRowFollowsTheClock() {
++        let now = Date(timeIntervalSince1970: 1_800_000_000)
++        let stored = item("ORF 1", number: 1, ends: 600, now: now)
++        XCTAssertEqual(stored.at(now).currentProgrammeTitle, "Now")
++        XCTAssertEqual(stored.at(now).programmeProgress, 0.5)
++        XCTAssertEqual(stored.at(now).next?.title, "Next")
++        let later = stored.at(now.addingTimeInterval(700))
++        XCTAssertEqual(later.currentProgrammeTitle, "Next")
++        XCTAssertNil(later.next)
++    }
++
++    func testTheHomeRowsOrderAndGroup() {
++        let now = Date(timeIntervalSince1970: 1_800_000_000)
++        let items = [
++            item("A", number: 30, ends: 900, now: now), item("B", number: 10, ends: nil, now: now),
++            item("C", number: 20, ends: 300, now: now), item("D", number: 5, ends: 60, groups: ["g": 0], now: now)
++        ].map { $0.at(now) }
++        var options = LiveTVOptions.standard
++        func names() -> [String] { IPTVHomeLiveSnapshotStore.rowItems(items, options: options).map(\.name) }
++        XCTAssertEqual(names(), ["A", "C"])
++        options.homeRowHidesEmpty = false
++        XCTAssertEqual(names(), ["A", "B", "C"])
++        options.homeRowOrder = .number
++        XCTAssertEqual(names(), ["B", "C", "A"])
++        options.homeRowOrder = .ending
++        XCTAssertEqual(names(), ["C", "A", "B"])
++        options.homeRowGroup = "g"
++        XCTAssertEqual(names(), ["D"])
++    }
++}
+diff --git a/tvosApp/NuvioTVTests/LiveTVOptionsTests.swift b/tvosApp/NuvioTVTests/LiveTVOptionsTests.swift
+index c08159f..e9e477d 100644
+--- a/tvosApp/NuvioTVTests/LiveTVOptionsTests.swift
++++ b/tvosApp/NuvioTVTests/LiveTVOptionsTests.swift
+@@ -116,6 +116,7 @@ final class LiveTVOptionsTests: XCTestCase {
+             item("CNN", favorite: false, recent: 0, show: "News")
+         ]
+         var options = LiveTVOptions.standard
++        options.homeRowHidesEmpty = false
+         func names() -> [String] { IPTVHomeLiveSnapshotStore.rowItems(items, options: options).map(\.name) }
+         XCTAssertEqual(names(), ["ORF 2", "Arte", "CNN"])
+         options.homeRowSource = .favorites
+diff --git a/tvosApp/NuvioTVTests/OnDemandTests.swift b/tvosApp/NuvioTVTests/OnDemandTests.swift
+index be3b4f7..3cb93f5 100644
+--- a/tvosApp/NuvioTVTests/OnDemandTests.swift
++++ b/tvosApp/NuvioTVTests/OnDemandTests.swift
+@@ -33,6 +33,17 @@ final class OnDemandTests: XCTestCase {
+         }
+     }
+ 
++    func testACopyWithoutAYearCountsWhenThereIsOnlyOneFilm() {
++        func copies(of name: String, among names: [String]) -> [String] {
++            IPTVVODTitleMatcher.otherCopies(of: item(name), in: names.map { item($0) }).map(\.name)
++        }
++        XCTAssertEqual(copies(of: "Inception (2010)", among: ["Inception 4K", "DE - Inception (2010)"]), ["Inception 4K", "DE - Inception (2010)"])
++        XCTAssertEqual(copies(of: "Inception", among: ["Inception 4K (2010)"]), ["Inception 4K (2010)"])
++        // Two films of that name: the ones without a year could be either.
++        XCTAssertEqual(copies(of: "Halloween (1978)", among: ["Halloween 4K", "Halloween (2018)", "EN| Halloween (1978)"]), ["EN| Halloween (1978)"])
++        XCTAssertEqual(copies(of: "Halloween", among: ["Halloween 4K", "Halloween (2018)", "Halloween (1978)"]), ["Halloween 4K"])
++    }
++
+     func testOtherFilmsAreLeftAlone() {
+         XCTAssertFalse(finds("Halloween (1978)", title: "Halloween", year: 2018))
+         XCTAssertFalse(finds("Wonder Woman (2017)", title: "Wonder Woman 1984", year: 2020))
