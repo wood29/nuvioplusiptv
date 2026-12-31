@@ -1,0 +1,1266 @@
+diff --git a/tvosApp/NuvioTV/Resources/SettingsGuides/playback.md b/tvosApp/NuvioTV/Resources/SettingsGuides/playback.md
+index 65fe5b8..d572c83 100644
+--- a/tvosApp/NuvioTV/Resources/SettingsGuides/playback.md
++++ b/tvosApp/NuvioTV/Resources/SettingsGuides/playback.md
+@@ -20,6 +20,9 @@ Where: Settings › Playback. The player, what happens around playback (next epi
+ 
+ - [Auto-Play Next Episode](setting:tvos_settings_auto_play_next_episode) (on): plays the next episode when one ends; the Next Episode prompt can cancel it.
+ - [Still Watching Prompt](setting:tvos_settings_still_watching_prompt) (off): pauses after 3 consecutive auto-played episodes with a 60-second countdown asking whether to continue watching or exit.
++- **Still Watching After** (3 episodes): how many episodes play by themselves before that prompt, from 2 to 6.
++- **Next Episode Timing** (2 minutes before the end): when the next episode is offered if the start of the credits isn't known. As minutes before the end, or as a percentage of the episode.
++- **Movie Recommendation Timing** (2 minutes before the end): when recommendations are offered near the end of a movie.
+ - [Post-Play Recommendations](setting:tvos_settings_post_play_recommendations) (on): at the end of a movie or series, recommendations with trailer previews and quick play.
+ - [Show current time](setting:player_show_current_time) (on): the Apple TV's clock in the player while paused.
+ - [Show estimated finish time](setting:player_show_finish_time) (on): when the video will end, in the controls.
+diff --git a/tvosApp/NuvioTV/Resources/SettingsGuides/streams-and-sources.md b/tvosApp/NuvioTV/Resources/SettingsGuides/streams-and-sources.md
+index 1b5c20d..4be11b7 100644
+--- a/tvosApp/NuvioTV/Resources/SettingsGuides/streams-and-sources.md
++++ b/tvosApp/NuvioTV/Resources/SettingsGuides/streams-and-sources.md
+@@ -50,6 +50,10 @@ The player's **Sources** panel shows the same list with the same cards, so you c
+ 
+ - [Auto Select Stream](setting:tvos_settings_auto_select_stream) (off): skips the source list and plays the best link. Hold Select on Play on a details page to pick by hand anyway.
+ - [Use Top Result](setting:tvos_settings_use_top_result) (off): with auto-select, take the first stream in the list's order. Off: when quality is tied, prefer a stream with a subtitle in your language.
++- **Stream Pattern** (empty): auto-select only picks streams that fit this regular expression, such as `1080p.*(WEB|BluRay)`. If nothing fits, the source list opens.
++- **Automatic Sources**, **Allowed Add-ons**, **Allowed Plugins** (all): where auto-select may pick from. Downloads, media servers and On Demand always count.
++- **Wait for Add-ons** (all add-ons): how long auto-select waits before it picks from what has arrived, 3 to 30 seconds.
++- **Try the Next Source on Failure** (on), **Sources to Try** (3) and **Time for a Source to Start** (30 seconds): what happens when a stream doesn't start.
+ - [Reuse Last Link](setting:tvos_settings_reuse_last_link) (off): plays the last working stream of the same movie or episode again while it's still valid. [Last Link Cache](setting:tvos_settings_last_link_cache) (1 Hour to 7 Days): how long it's kept.
+ - [Prefer Same Source / Binge Group](setting:tvos_settings_prefer_binge_group): across consecutive episodes and Continue Watching, plays streams from the same release group, add-on and resolution.
+ - [Remember Last Source Focus](setting:tvos_settings_remember_last_source_focus) (off): when picking by hand, the focus starts on the source played last (doesn't play it).
+diff --git a/tvosApp/NuvioTV/Resources/SettingsGuides/subtitles.md b/tvosApp/NuvioTV/Resources/SettingsGuides/subtitles.md
+index 5e9e693..2a80440 100644
+--- a/tvosApp/NuvioTV/Resources/SettingsGuides/subtitles.md
++++ b/tvosApp/NuvioTV/Resources/SettingsGuides/subtitles.md
+@@ -9,6 +9,8 @@ Languages: Settings › Playback › Audio & Subtitle Languages and AutoSubSync.
+ - [Preferred Audio](setting:tvos_playback_preferred_audio): the audio language picked by default (System follows the Apple TV).
+ - [Preferred Secondary Audio](setting:tvos_playback_preferred_secondary_audio): the language preferred when choosing a second source. [Prioritize Audio Language in Secondary Sources](setting:tvos_playback_prioritize_secondary_audio_language) (on): sources in that language go first instead of sorting by video quality first.
+ - [Preferred Subtitle](setting:tvos_playback_preferred_subtitle): any number of languages, in order of priority. The first one found is turned on.
++- **Show Only Preferred Languages** (off): the player lists subtitles in those languages only, or all of them when there are none.
++- **Strip SDH Subtitles** (off): leaves out sound effects and speaker names, such as [door slams] or JOHN:. Subtitles that are pictures stay as they are.
+ - [Forced Subtitles](setting:tvos_playback_forced_subtitles) (on): uses forced subtitles (signs, foreign dialogue) when a matching track exists.
+ - [Prefer External Subtitles](setting:tvos_playback_prefer_external_subtitles) (off): add-on subtitles before the file's own when both are in your language.
+ - [Preferred Subtitle Format](setting:tvos_playback_preferred_subtitle_format) (default Auto; Text, SRT, ASS, VTT, PGS): which format to take when several tracks match; falls back if it isn't there.
+diff --git a/tvosApp/NuvioTV/Resources/SettingsSearchIndex.json b/tvosApp/NuvioTV/Resources/SettingsSearchIndex.json
+index f5cc8bd..5332b0b 100644
+--- a/tvosApp/NuvioTV/Resources/SettingsSearchIndex.json
++++ b/tvosApp/NuvioTV/Resources/SettingsSearchIndex.json
+@@ -5584,6 +5584,39 @@
+    "valueDefault": false,
+    "valueKey": "nuvio.tv.settings.playback.shuffleAllSeries"
+   },
++  {
++   "category": "Playback",
++   "group": "tvos_settings_playback_behavior",
++   "groupText": "Playback Behavior",
++   "kind": "choice",
++   "leaf": "pbUpnext",
++   "pages": [],
++   "section": "NEXT EPISODE",
++   "subtitleText": "How many episodes play by themselves before the prompt",
++   "titleText": "Still Watching After"
++  },
++  {
++   "category": "Playback",
++   "group": "tvos_settings_playback_behavior",
++   "groupText": "Playback Behavior",
++   "kind": "choice",
++   "leaf": "pbUpnext",
++   "pages": [],
++   "section": "NEXT EPISODE",
++   "subtitleText": "When the next episode is offered, if the start of the credits isn't known",
++   "titleText": "Next Episode Timing"
++  },
++  {
++   "category": "Playback",
++   "group": "tvos_settings_playback_behavior",
++   "groupText": "Playback Behavior",
++   "kind": "choice",
++   "leaf": "pbUpnext",
++   "pages": [],
++   "section": "NEXT EPISODE",
++   "subtitleText": "When recommendations are offered near the end of a movie",
++   "titleText": "Movie Recommendation Timing"
++  },
+   {
+    "category": "Playback",
+    "group": "tvos_settings_chapters_skip",
+@@ -5987,6 +6020,108 @@
+    "valueDefault": true,
+    "valueKey": "nuvio.tv.settings.playback.smartSubtitleMatching"
+   },
++  {
++   "category": "Playback",
++   "group": "tvos_settings_smart_stream_selection",
++   "groupText": "Smart Stream Selection",
++   "keywords": [
++    "regex"
++   ],
++   "kind": "text",
++   "leaf": "pbStream",
++   "pages": [],
++   "section": "STREAM AUTO-PLAY",
++   "subtitleText": "Auto Select Stream only picks streams that fit this regular expression",
++   "titleText": "Stream Pattern"
++  },
++  {
++   "category": "Playback",
++   "group": "tvos_settings_smart_stream_selection",
++   "groupText": "Smart Stream Selection",
++   "kind": "choice",
++   "leaf": "pbStream",
++   "pages": [],
++   "section": "STREAM AUTO-PLAY",
++   "subtitleText": "Where Auto Select Stream may pick from. Downloads, servers and On Demand always count.",
++   "titleText": "Automatic Sources"
++  },
++  {
++   "category": "Playback",
++   "group": "tvos_settings_smart_stream_selection",
++   "groupText": "Smart Stream Selection",
++   "kind": "action",
++   "leaf": "pbStream",
++   "pages": [],
++   "section": "STREAM AUTO-PLAY",
++   "subtitleText": "The add-ons Auto Select Stream may pick from",
++   "titleText": "Allowed Add-ons"
++  },
++  {
++   "category": "Playback",
++   "group": "tvos_settings_smart_stream_selection",
++   "groupText": "Smart Stream Selection",
++   "kind": "action",
++   "leaf": "pbStream",
++   "pages": [],
++   "section": "STREAM AUTO-PLAY",
++   "subtitleText": "The plugins Auto Select Stream may pick from",
++   "titleText": "Allowed Plugins"
++  },
++  {
++   "category": "Playback",
++   "group": "tvos_settings_smart_stream_selection",
++   "groupText": "Smart Stream Selection",
++   "keywords": [
++    "timeout"
++   ],
++   "kind": "choice",
++   "leaf": "pbStream",
++   "pages": [],
++   "section": "STREAM AUTO-PLAY",
++   "subtitleText": "How long Auto Select Stream waits before it picks from what has arrived",
++   "titleText": "Wait for Add-ons"
++  },
++  {
++   "category": "Playback",
++   "group": "tvos_settings_smart_stream_selection",
++   "groupText": "Smart Stream Selection",
++   "keywords": [
++    "fallback"
++   ],
++   "kind": "toggle",
++   "leaf": "pbStream",
++   "pages": [],
++   "section": "STREAM AUTO-PLAY",
++   "subtitleText": "When a stream doesn't start, the next one is played. Off: the error is shown.",
++   "titleText": "Try the Next Source on Failure",
++   "valueDefault": true,
++   "valueKey": "nuvio.tv.settings.playback.nextSourceOnFailure"
++  },
++  {
++   "category": "Playback",
++   "group": "tvos_settings_smart_stream_selection",
++   "groupText": "Smart Stream Selection",
++   "kind": "choice",
++   "leaf": "pbStream",
++   "pages": [],
++   "section": "STREAM AUTO-PLAY",
++   "subtitleText": "How many more streams are tried before the error is shown",
++   "titleText": "Sources to Try"
++  },
++  {
++   "category": "Playback",
++   "group": "tvos_settings_smart_stream_selection",
++   "groupText": "Smart Stream Selection",
++   "keywords": [
++    "timeout"
++   ],
++   "kind": "choice",
++   "leaf": "pbStream",
++   "pages": [],
++   "section": "STREAM AUTO-PLAY",
++   "subtitleText": "A stream that hasn't started by then counts as failed",
++   "titleText": "Time for a Source to Start"
++  },
+   {
+    "category": "Playback",
+    "group": "tvos_settings_stream_sources_sorting",
+@@ -6222,6 +6357,35 @@
+    "title": "tvos_settings_secondary_subtitle_position",
+    "titleText": "Secondary Subtitle Position"
+   },
++  {
++   "category": "Playback",
++   "group": "tvos_playback_audio_subtitles",
++   "groupText": "Audio & Subtitle Languages",
++   "kind": "toggle",
++   "leaf": "pbSubs",
++   "pages": [],
++   "section": "Subtitles",
++   "subtitleText": "The player lists subtitles in your preferred languages only. If there are none, it lists them all.",
++   "titleText": "Show Only Preferred Languages",
++   "valueDefault": false,
++   "valueKey": "nuvio.tv.settings.playback.onlyPreferredSubtitles"
++  },
++  {
++   "category": "Playback",
++   "group": "tvos_playback_audio_subtitles",
++   "groupText": "Audio & Subtitle Languages",
++   "keywords": [
++    "hearing impaired"
++   ],
++   "kind": "toggle",
++   "leaf": "pbSubs",
++   "pages": [],
++   "section": "Subtitles",
++   "subtitleText": "Leaves out sound effects and speaker names, such as [door slams] or JOHN:",
++   "titleText": "Strip SDH Subtitles",
++   "valueDefault": false,
++   "valueKey": "nuvio.tv.settings.playback.subtitleStripSDH"
++  },
+   {
+    "category": "Playback",
+    "keywords": [
+diff --git a/tvosApp/NuvioTV/Sources/Core/Player/MPVPlaybackController.swift b/tvosApp/NuvioTV/Sources/Core/Player/MPVPlaybackController.swift
+index c605bbd..e41096b 100644
+--- a/tvosApp/NuvioTV/Sources/Core/Player/MPVPlaybackController.swift
++++ b/tvosApp/NuvioTV/Sources/Core/Player/MPVPlaybackController.swift
+@@ -2904,6 +2904,9 @@ final class MPVPlayerViewController: UIViewController, PlaybackEngineControlling
+         let style = SubtitleStyle.current
+         setStringProperty("sub-scale", String(format: "%.3f", style.subScale))
+         setStringProperty("sub-bold", style.bold ? "yes" : "no")
++        let stripsSDH = PlaybackChoices.current.stripsSDH ? "yes" : "no"
++        setStringProperty("sub-filter-sdh", stripsSDH)
++        setStringProperty("sub-filter-sdh-harder", stripsSDH)
+         setStringProperty("sub-outline-size", String(format: "%.3f", style.subOutlineSize))
+         setStringProperty("sub-margin-y", String(style.subMarginY))
+         setStringProperty("sub-margin-x", String(style.subMarginX))
+diff --git a/tvosApp/NuvioTV/Sources/Core/Player/PlaybackChoices.swift b/tvosApp/NuvioTV/Sources/Core/Player/PlaybackChoices.swift
+new file mode 100644
+index 0000000..55c7d16
+--- /dev/null
++++ b/tvosApp/NuvioTV/Sources/Core/Player/PlaybackChoices.swift
+@@ -0,0 +1,234 @@
++import Foundation
++
++/// The playback settings of the Android TV app that this app didn't have: which streams automatic
++/// playback may pick, how long it waits, what happens when one fails, when the next episode is
++/// offered, and what subtitles leave out.
++struct PlaybackChoices: Equatable, Sendable {
++    private static let prefix = "nuvio.tv.settings.playback."
++    static let regexKey = prefix + "autoPlayRegex"
++    static let scopeKey = prefix + "autoPlayScope"
++    static let addonsKey = prefix + "autoPlayAddons"
++    static let pluginsKey = prefix + "autoPlayPlugins"
++    static let waitKey = prefix + "autoPlayWaitSeconds"
++    static let nextSourceKey = prefix + "nextSourceOnFailure"
++    static let sourceCountKey = prefix + "nextSourceCount"
++    static let startSecondsKey = prefix + "sourceStartSeconds"
++    static let nextModeKey = prefix + "nextEpisodeMode"
++    static let nextPercentKey = prefix + "nextEpisodePercent"
++    static let nextMinutesKey = prefix + "nextEpisodeMinutes"
++    static let stillWatchingKey = prefix + "stillWatchingEpisodes"
++    static let moviePercentKey = prefix + "postPlayMoviePercent"
++    static let onlyPreferredSubtitlesKey = prefix + "onlyPreferredSubtitles"
++    static let stripSDHKey = prefix + "subtitleStripSDH"
++
++    static let syncedKeys = [
++        regexKey, scopeKey, addonsKey, pluginsKey, waitKey, nextSourceKey, sourceCountKey, startSecondsKey, nextModeKey,
++        nextPercentKey, nextMinutesKey, stillWatchingKey, moviePercentKey, onlyPreferredSubtitlesKey, stripSDHKey
++    ]
++
++    enum Scope: String, CaseIterable, Sendable {
++        case all = "All Sources"
++        case addons = "Add-ons Only"
++        case plugins = "Plugins Only"
++    }
++
++    enum NextEpisode: String, CaseIterable, Sendable {
++        case minutes = "Minutes Before End"
++        case percent = "Percentage"
++    }
++
++    /// Seconds automatic playback waits for add-ons. 0: until all have answered.
++    static let waits = [0, 3, 5, 10, 15, 20, 30]
++    static let startSeconds = [10, 15, 20, 30, 45, 60]
++    static let nextPercents = [97, 97.5, 98, 98.5, 99, 99.5, 100]
++    static let nextMinutes = [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5]
++    static let stillWatchingEpisodes = 2...6
++    static let sourceCounts = 1...10
++    static let moviePercents = 80...99
++
++    var regex = ""
++    var scope = Scope.all
++    /// Empty: all.
++    var addons: Set<String> = []
++    var plugins: Set<String> = []
++    var wait = 0
++    var triesNextSource = true
++    var sourceCount = 3
++    var startSeconds = 30
++    var nextMode = NextEpisode.minutes
++    var nextPercent = 99.0
++    var nextMinutes = 2.0
++    var stillWatching = StillWatchingPolicy.defaultThreshold
++    /// 0: two minutes before the end, as usual.
++    var moviePercent = 0
++    var onlyPreferredSubtitles = false
++    var stripsSDH = false
++
++    static var current: PlaybackChoices { PlaybackChoices(ProfileSettings.current) }
++
++    init() {}
++
++    init(_ store: UserDefaults) {
++        regex = store.string(forKey: Self.regexKey)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
++        scope = store.string(forKey: Self.scopeKey).flatMap(Scope.init(rawValue:)) ?? .all
++        addons = Self.names(store.string(forKey: Self.addonsKey))
++        plugins = Self.names(store.string(forKey: Self.pluginsKey))
++        func number(_ key: String) -> Double? { (store.object(forKey: key) as? NSNumber)?.doubleValue }
++        wait = max(0, Int(number(Self.waitKey) ?? 0))
++        triesNextSource = store.object(forKey: Self.nextSourceKey) as? Bool ?? true
++        sourceCount = Self.clamped(Int(number(Self.sourceCountKey) ?? 3), Self.sourceCounts)
++        startSeconds = Self.clamped(Int(number(Self.startSecondsKey) ?? 30), 5...120)
++        nextMode = store.string(forKey: Self.nextModeKey).flatMap(NextEpisode.init(rawValue:)) ?? .minutes
++        nextPercent = min(max(number(Self.nextPercentKey) ?? 99, 97), 100)
++        nextMinutes = min(max(number(Self.nextMinutesKey) ?? 2, 0), 3.5)
++        stillWatching = Self.clamped(Int(number(Self.stillWatchingKey) ?? 3), Self.stillWatchingEpisodes)
++        let percent = Int(number(Self.moviePercentKey) ?? 0)
++        moviePercent = percent == 0 ? 0 : Self.clamped(percent, Self.moviePercents)
++        onlyPreferredSubtitles = store.bool(forKey: Self.onlyPreferredSubtitlesKey)
++        stripsSDH = store.bool(forKey: Self.stripSDHKey)
++    }
++
++    private static func clamped(_ value: Int, _ range: ClosedRange<Int>) -> Int { min(max(value, range.lowerBound), range.upperBound) }
++
++    /// Names are kept one to a line.
++    static func names(_ text: String?) -> Set<String> {
++        Set((text ?? "").components(separatedBy: "\n").filter { !$0.isEmpty })
++    }
++
++    static func text(_ names: Set<String>) -> String { names.sorted().joined(separator: "\n") }
++
++    // MARK: - Automatic playback
++
++    var limitsStreams: Bool { !regex.isEmpty || scope != .all || !addons.isEmpty || !plugins.isEmpty }
++
++    /// The streams automatic playback may pick, in their order. The viewer's own libraries (downloads,
++    /// servers, On Demand) aren't add-ons: only the pattern goes for them.
++    func allowed(_ streams: [NuvioStream], pluginNames: Set<String>, ownNames: Set<String>) -> [NuvioStream] {
++        guard limitsStreams else { return streams }
++        let pattern = regex.isEmpty ? nil : StreamPattern(regex)
++        // A pattern that can't be read picks nothing, so that the viewer sees the list.
++        if !regex.isEmpty, pattern == nil { return [] }
++        return streams.filter { stream in
++            let name = stream.addonName ?? ""
++            if !ownNames.contains(name) {
++                if pluginNames.contains(name) {
++                    guard scope != .addons, plugins.isEmpty || plugins.contains(name) else { return false }
++                } else {
++                    guard scope != .plugins, addons.isEmpty || addons.contains(name) else { return false }
++                }
++            }
++            return pattern?.fits(stream) ?? true
++        }
++    }
++
++    /// Whether automatic playback has waited long enough for the add-ons.
++    func hasWaited(since start: Date, now: Date = Date()) -> Bool {
++        wait > 0 && now.timeIntervalSince(start) >= Double(wait)
++    }
++
++    // MARK: - Next episode
++
++    /// Seconds before the end at which the next episode is offered, when the episode's credits aren't known.
++    func nextEpisodeLead(duration: Double) -> Double {
++        switch nextMode {
++        case .minutes: return nextMinutes * 60
++        case .percent: return duration * (1 - nextPercent / 100)
++        }
++    }
++}
++
++/// The plugins' names, for choosing a stream away from the main thread.
++final class PluginNames: @unchecked Sendable {
++    static let shared = PluginNames()
++    private let lock = NSLock()
++    private var names: Set<String> = []
++
++    var all: Set<String> { lock.withLock { names } }
++    func set(_ names: Set<String>) { lock.withLock { self.names = names } }
++}
++
++/// The viewer's own pattern for streams. Words in a "not this" part, (?!…(a|b)), never match, wherever they stand.
++struct StreamPattern {
++    private let wanted: NSRegularExpression
++    private let unwanted: NSRegularExpression?
++
++    init?(_ text: String) {
++        guard let wanted = try? NSRegularExpression(pattern: text, options: .caseInsensitive) else { return nil }
++        self.wanted = wanted
++        var words: [String] = []
++        let range = NSRange(text.startIndex..., in: text)
++        if let parts = try? NSRegularExpression(pattern: #"\(\?![^)]*?\(([^)]+)\)"#) {
++            for match in parts.matches(in: text, range: range) {
++                guard let part = Range(match.range(at: 1), in: text) else { continue }
++                words += text[part].components(separatedBy: "|").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
++            }
++        }
++        unwanted = words.isEmpty ? nil : try? NSRegularExpression(
++            pattern: "\\b(\(words.joined(separator: "|")))\\b", options: .caseInsensitive
++        )
++    }
++
++    func fits(_ text: String) -> Bool {
++        let range = NSRange(text.startIndex..., in: text)
++        guard wanted.firstMatch(in: text, range: range) != nil else { return false }
++        return unwanted?.firstMatch(in: text, range: range) == nil
++    }
++
++    func fits(_ stream: NuvioStream) -> Bool {
++        fits([stream.addonName, stream.name, stream.description, stream.filename, stream.directURL].compactMap { $0 }.joined(separator: " "))
++    }
++}
++
++/// Takes the notes for the hard of hearing out of a subtitle: [door slams], (sighs), JOHN:, >>.
++enum SubtitleSDHFilter {
++    private static func expression(_ pattern: String) -> NSRegularExpression {
++        // The patterns are fixed and tested.
++        // swiftlint:disable:next force_try
++        try! NSRegularExpression(pattern: pattern)
++    }
++
++    private static let chevrons = expression("[<>]{2,}[ \\t]*")
++    private static let brackets = expression("\\[[^\\]]*\\][ \\t]*")
++    /// Not a number in brackets, which may be part of what is said.
++    private static let parentheses = expression("\\((?![0-9]*\\))[A-Za-z0-9 '#.,\"\\\\\\-\\r\\n]*\\)[ \\t]*")
++    private static let label = expression("(?m)^([ \\t]*-[ \\t]*)?([A-Za-z0-9 ()'#.,]+|\\[[^\\]\\r\\n]*\\]):(?=\\s|$)[ \\t]*")
++
++    /// nil: nothing is said.
++    static func said(_ text: String) -> String? {
++        var result = removing(chevrons, from: text)
++        result = withoutLabels(result)
++        result = removing(brackets, from: result)
++        result = removing(parentheses, from: result)
++        let lines = result.components(separatedBy: .newlines).filter { line in
++            line.contains { !$0.isWhitespace && $0 != "-" }
++        }
++        return lines.isEmpty ? nil : lines.joined(separator: "\n")
++    }
++
++    private static func removing(_ expression: NSRegularExpression, from text: String) -> String {
++        expression.stringByReplacingMatches(in: text, range: NSRange(text.startIndex..., in: text), withTemplate: "")
++    }
++
++    private static func withoutLabels(_ text: String) -> String {
++        var result = text
++        for match in label.matches(in: text, range: NSRange(text.startIndex..., in: text)).reversed() {
++            guard let whole = Range(match.range, in: text), let name = Range(match.range(at: 2), in: text) else { continue }
++            let rest = text[whole.upperBound...].prefix { !$0.isNewline }
++            guard isSpeaker(String(text[name]), textFollows: rest.contains { !$0.isWhitespace }) else { continue }
++            let dash = Range(match.range(at: 1), in: text).map { String(text[$0]) } ?? ""
++            guard let place = Range(match.range, in: result) else { continue }
++            result.replaceSubrange(place, with: dash)
++        }
++        return result
++    }
++
++    /// "JOHN:" always; "John: Hello" when it reads like a name; "He said:" is not a speaker.
++    static func isSpeaker(_ label: String, textFollows: Bool) -> Bool {
++        if label.hasPrefix("[") { return true }
++        guard label.contains(where: \.isLetter) else { return false }
++        if !label.contains(where: \.isLowercase) { return true }
++        guard textFollows else { return false }
++        let words = label.split { $0 == " " || $0 == "\t" }
++        return words.count <= 3 && !words.contains { $0.first?.isLowercase == true }
++    }
++}
+diff --git a/tvosApp/NuvioTV/Sources/Core/Player/PostPlayRecommendationController.swift b/tvosApp/NuvioTV/Sources/Core/Player/PostPlayRecommendationController.swift
+index 2e34d90..da474d8 100644
+--- a/tvosApp/NuvioTV/Sources/Core/Player/PostPlayRecommendationController.swift
++++ b/tvosApp/NuvioTV/Sources/Core/Player/PostPlayRecommendationController.swift
+@@ -141,7 +141,8 @@ final class PostPlayRecommendationController: ObservableObject {
+             positionSeconds: position,
+             durationSeconds: effectiveDuration,
+             isEnded: isEnded,
+-            endingStartTime: endingStartTime
++            endingStartTime: endingStartTime,
++            moviePercent: (currentContentType ?? meta.type) == "movie" ? PlaybackChoices.current.moviePercent : 0
+         )
+ 
+         if !uiState.isVisible {
+diff --git a/tvosApp/NuvioTV/Sources/Core/Plugins/PluginStore.swift b/tvosApp/NuvioTV/Sources/Core/Plugins/PluginStore.swift
+index c63d33a..e5e419d 100644
+--- a/tvosApp/NuvioTV/Sources/Core/Plugins/PluginStore.swift
++++ b/tvosApp/NuvioTV/Sources/Core/Plugins/PluginStore.swift
+@@ -27,6 +27,7 @@ final class PluginStore: ObservableObject {
+ 
+     @Published private(set) var state = State() {
+         didSet {
++            PluginNames.shared.set(Set(state.scrapers.map(\.name)))
+             // Catalogs, metadata and ratings reach the app as virtual add-ons.
+             if let loadedScope { PluginAddonRegistry.shared.update(state: state, scope: loadedScope) }
+         }
+diff --git a/tvosApp/NuvioTV/Sources/Data/Repository/CatalogRepository.swift b/tvosApp/NuvioTV/Sources/Data/Repository/CatalogRepository.swift
+index be22cc2..2124cc8 100644
+--- a/tvosApp/NuvioTV/Sources/Data/Repository/CatalogRepository.swift
++++ b/tvosApp/NuvioTV/Sources/Data/Repository/CatalogRepository.swift
+@@ -2574,6 +2574,17 @@ final class CinemetaCatalogRepository: CatalogRepository {
+         }
+     }
+ 
++    /// The names of the add-ons that have streams, as the source list shows them.
++    func streamAddonNames() async -> [String] {
++        var names: [String] = []
++        for (type, id) in [("movie", "tt0111161"), ("series", "tt0944947:1:1")] {
++            for addon in await configuredAddons(supporting: "stream", type: type, id: id) where !names.contains(addon.name) {
++                names.append(addon.name)
++            }
++        }
++        return names
++    }
++
+     private func configuredAddons(supporting resource: String, type: String, id: String) async -> [StremioStreamAddon] {
+         let urls = Self.configuredStreamAddonManifestURLs
+         // Load missing manifests concurrently so a slow host cannot serialize
+diff --git a/tvosApp/NuvioTV/Sources/Data/Repository/StreamsRepository.swift b/tvosApp/NuvioTV/Sources/Data/Repository/StreamsRepository.swift
+index 1e5afdb..eeb0236 100644
+--- a/tvosApp/NuvioTV/Sources/Data/Repository/StreamsRepository.swift
++++ b/tvosApp/NuvioTV/Sources/Data/Repository/StreamsRepository.swift
+@@ -553,7 +553,7 @@ final class StreamsRepository: ObservableObject {
+         var firstPlayableTime: Date?
+         var matchedRevision: UInt64?
+         let playableGracePeriod: TimeInterval = 2.5
+-        let maxWaitTimeout: TimeInterval = 12.0
++        let maxWaitTimeout: TimeInterval = PlaybackChoices.current.wait > 0 ? Double(PlaybackChoices.current.wait) : 12
+         let startTime = Date()
+ 
+         // Wait until this key is no longer loading (or a newer key took over).
+diff --git a/tvosApp/NuvioTV/Sources/Models/PostPlayRecommendationModels.swift b/tvosApp/NuvioTV/Sources/Models/PostPlayRecommendationModels.swift
+index 8fe9da9..575349d 100644
+--- a/tvosApp/NuvioTV/Sources/Models/PostPlayRecommendationModels.swift
++++ b/tvosApp/NuvioTV/Sources/Models/PostPlayRecommendationModels.swift
+@@ -251,7 +251,8 @@ enum PostPlayRecommendationRules {
+         positionSeconds: Double,
+         durationSeconds: Double,
+         isEnded: Bool,
+-        endingStartTime: Double? = nil
++        endingStartTime: Double? = nil,
++        moviePercent: Int = 0
+     ) -> Bool {
+         if isEnded { return true }
+         guard durationSeconds > 10 else { return false }
+@@ -267,6 +268,8 @@ enum PostPlayRecommendationRules {
+ 
+         // 2. Lead-time fallback: 2 minutes (120s) before file end, provided progress >= 80%
+         let progress = position / durationSeconds
++        // The viewer's own choice for movies.
++        if moviePercent > 0 { return progress * 100 >= Double(moviePercent) }
+         if progress >= 0.80 && remaining <= creditsLeadSeconds {
+             return true
+         }
+diff --git a/tvosApp/NuvioTV/Sources/UI/Details/DetailsScreen.swift b/tvosApp/NuvioTV/Sources/UI/Details/DetailsScreen.swift
+index 19bf8bd..a0b3987 100644
+--- a/tvosApp/NuvioTV/Sources/UI/Details/DetailsScreen.swift
++++ b/tvosApp/NuvioTV/Sources/UI/Details/DetailsScreen.swift
+@@ -71,6 +71,7 @@ struct DetailsScreen: View {
+     @State private var isStreamPickerPresented = false
+     @State private var pendingStreamPickerResumePosition: Double? = nil
+     @State private var isSmartPlaybackPending = false
++    @State private var smartPlaybackStart: Date?
+     @State private var isPreparingPlayback = false
+     @State private var isPreparingInitialPlayback = false
+     @State private var startupBenchmarkToken: UUID?
+@@ -1004,6 +1005,7 @@ struct DetailsScreen: View {
+ 
+         startupBenchmarkToken = PlaybackStartupTiming.start(title: meta.name)
+         isSmartPlaybackPending = true
++        startSmartPlaybackWait()
+         isResolvingDebrid = false
+         isPreparingPlayback = false
+         isStreamPickerPresented = false
+@@ -1021,12 +1023,27 @@ struct DetailsScreen: View {
+         finishSmartPlaybackIfPossible(meta: meta)
+     }
+ 
++    /// Looks again once the longest wait for add-ons is over.
++    private func startSmartPlaybackWait() {
++        let start = Date()
++        smartPlaybackStart = start
++        let wait = PlaybackChoices.current.wait
++        guard wait > 0 else { return }
++        Task { @MainActor in
++            try? await Task.sleep(for: .seconds(Double(wait) + 0.05))
++            guard smartPlaybackStart == start else { return }
++            finishSmartPlaybackIfPossible()
++        }
++    }
++
+     private func finishSmartPlaybackIfPossible(meta explicitMeta: NuvioMeta? = nil) {
+         guard isSmartPlaybackPending else { return }
+         let meta = explicitMeta ?? viewModel.uiState.meta
+         guard let meta else { return }
+         // Wait for the configured sort to see the complete discovery result.
+-        guard !viewModel.uiState.isLoadingStreams else { return }
++        // The viewer may have set how long to wait at most.
++        let hasWaited = smartPlaybackStart.map { PlaybackChoices.current.hasWaited(since: $0) } ?? false
++        guard !viewModel.uiState.isLoadingStreams || hasWaited else { return }
+ 
+         let unavailableReason: String? = {
+             let streams = viewModel.uiState.streams
+@@ -1036,6 +1053,8 @@ struct DetailsScreen: View {
+ 
+         let episode = activeRequestedEpisode
+         let candidates = automaticStreamCandidates(meta: meta, episode: episode)
++        // Nothing yet after the wait: the add-ons that still load get their turn.
++        if candidates.isEmpty, viewModel.uiState.isLoadingStreams { return }
+         // Several copies at the provider: the viewer picks the version.
+         let picksVersion = playsProviderDirectly && !smartStreamSelection
+             && candidates.count > 1 && candidates.allSatisfy(OnDemandSettings.isOnDemand)
+@@ -1568,7 +1587,8 @@ struct DetailsScreen: View {
+             preferredTags: (preferBingeGroup || reuseBingeGroup) ? preferredTags : nil,
+             subtitleLanguages: subtitleLanguages,
+             preferAV1Sources: preferAV1Sources,
+-            allowsOnDemand: playsProviderDirectly || OnDemandSettings.autoPlays
++            allowsOnDemand: playsProviderDirectly || OnDemandSettings.autoPlays,
++            choices: playsProviderDirectly ? PlaybackChoices() : .current
+         )
+         guard playsProviderDirectly else { return ranked }
+         let own = ranked.filter(OnDemandSettings.isOnDemand)
+@@ -4765,6 +4785,7 @@ enum StreamPickerListBuilder {
+         subtitleLanguages: [String] = [],
+         preferAV1Sources: Bool? = nil,
+         allowsOnDemand: Bool = OnDemandSettings.autoPlays,
++        choices: PlaybackChoices = .current,
+         capability: AppleTVCapability = .current
+     ) -> [NuvioStream] {
+         let source = sourceStreams(streams: streams, groups: groups, selectedAddonId: nil)
+@@ -4784,7 +4805,11 @@ enum StreamPickerListBuilder {
+             capability: capability
+         )
+         var result = OnDemandSettings.automaticChoices(
+-            displayed.filter { $0.unavailabilityReason == nil && !$0.isNotPlayable },
++            choices.allowed(
++                displayed.filter { $0.unavailabilityReason == nil && !$0.isNotPlayable },
++                pluginNames: PluginNames.shared.all.union(groups.filter { $0.addonId.hasPrefix("plugin:") }.map(\.displayName)),
++                ownNames: ownSourceNames.union(ownedLibraryNames(in: groups))
++            ),
+             allowed: allowsOnDemand, continuing: preferredTags?.bingeGroup
+         )
+ 
+@@ -4805,6 +4830,11 @@ enum StreamPickerListBuilder {
+     /// The viewer's own libraries: downloads, network shares, Jellyfin, Emby, and Plex.
+     static let ownedLibraryAddonIds: Set<String> = ["local.downloads", "local.smb", "local.jellyfin", "local.emby", "local.plex"]
+ 
++    /// What the viewer's own libraries and the TV provider are called in a list of streams.
++    static var ownSourceNames: Set<String> {
++        ["Local (SMB)", "Jellyfin", "Emby", "Plex", DownloadItem.sourceName, IPTVVODLibraryIndex.onDemandTitle]
++    }
++
+     /// Add-on names of the library groups in `groups`.
+     static func ownedLibraryNames(in groups: [AddonStreamGroup]) -> Set<String> {
+         Set(groups.filter { ownedLibraryAddonIds.contains($0.addonId) }.map(\.displayName))
+diff --git a/tvosApp/NuvioTV/Sources/UI/Player/PlayerControls.swift b/tvosApp/NuvioTV/Sources/UI/Player/PlayerControls.swift
+index c58741c..81177a4 100644
+--- a/tvosApp/NuvioTV/Sources/UI/Player/PlayerControls.swift
++++ b/tvosApp/NuvioTV/Sources/UI/Player/PlayerControls.swift
+@@ -2066,9 +2066,14 @@ struct PlayerControls: View {
+             return lhs.localizedCaseInsensitiveCompare(rhs) == .orderedAscending
+         }
+ 
+-        return sortedLanguages.map { lang in
++        let all = sortedLanguages.map { lang in
+             SubtitleLanguageGroup(language: lang, options: groups[lang] ?? [])
+         }
++        guard PlaybackChoices.current.onlyPreferredSubtitles, !preferredLanguages.isEmpty else { return all }
++        let preferred = all.filter { group in
++            group.hasSelected || preferredLanguages.contains { SubtitleLanguagePreferences.matchRank(group.language, target: $0) != nil }
++        }
++        return preferred.isEmpty ? all : preferred
+     }
+ 
+     private var orderedAudioTracks: [AudioTrack] {
+diff --git a/tvosApp/NuvioTV/Sources/UI/Player/PlayerSubtitleOverlay.swift b/tvosApp/NuvioTV/Sources/UI/Player/PlayerSubtitleOverlay.swift
+index cad3ef3..966de5c 100644
+--- a/tvosApp/NuvioTV/Sources/UI/Player/PlayerSubtitleOverlay.swift
++++ b/tvosApp/NuvioTV/Sources/UI/Player/PlayerSubtitleOverlay.swift
+@@ -350,13 +350,14 @@ struct PlayerSubtitleOverlay: View {
+         case .text(let string):
+             // A translation is written in reading order, so only the file's own text is put back.
+             let translated = translation.translatedText(for: cue)
+-            outlinedText(translated ?? string, alignment: alignment,
+-                         preFlipped: translated == nil && cuesArePreFlipped)
++            if let shown = translated ?? said(string) {
++                outlinedText(shown, alignment: alignment, preFlipped: translated == nil && cuesArePreFlipped)
++            }
+         case .richText(let runs):
+             if let translated = translation.translatedText(for: cue) {
+                 outlinedText(translated, alignment: alignment)
+             } else {
+-                outlinedRichText(runs, alignment: alignment, preFlipped: cuesArePreFlipped)
++                spokenRichText(runs, alignment: alignment, preFlipped: cuesArePreFlipped)
+             }
+         case .image:
+             EmptyView()
+@@ -372,14 +373,35 @@ struct PlayerSubtitleOverlay: View {
+         switch cue.body {
+         case .text(let string):
+             let plain = playback.isSecondaryASSActive ? (ASSPlainTextFallback.text(from: string) ?? string) : string
+-            outlinedText(plain, alignment: alignment, preFlipped: secondaryCuesArePreFlipped, scale: scale)
++            if let shown = said(plain) {
++                outlinedText(shown, alignment: alignment, preFlipped: secondaryCuesArePreFlipped, scale: scale)
++            }
+         case .richText(let runs):
+-            outlinedRichText(runs, alignment: alignment, preFlipped: secondaryCuesArePreFlipped, scale: scale)
++            spokenRichText(runs, alignment: alignment, preFlipped: secondaryCuesArePreFlipped, scale: scale)
+         case .image:
+             EmptyView()
+         }
+     }
+ 
++    /// The text without notes for the hard of hearing, when the viewer wants that. nil: nothing is said.
++    private func said(_ text: String) -> String? {
++        ProfileSettings.current.bool(forKey: PlaybackChoices.stripSDHKey) ? SubtitleSDHFilter.said(text) : text
++    }
++
++    @ViewBuilder
++    private func spokenRichText(
++        _ runs: [SubtitleTextRun], alignment: TextAlignment, preFlipped: Bool, scale: CGFloat = 1.0
++    ) -> some View {
++        let text = runs.map(\.text).joined()
++        if let shown = said(text) {
++            if shown == text {
++                outlinedRichText(runs, alignment: alignment, preFlipped: preFlipped, scale: scale)
++            } else {
++                outlinedText(shown, alignment: alignment, preFlipped: preFlipped, scale: scale)
++            }
++        }
++    }
++
+     private func outlinedText(
+         _ string: String,
+         alignment: TextAlignment,
+diff --git a/tvosApp/NuvioTV/Sources/UI/Settings/PlaybackChoiceRows.swift b/tvosApp/NuvioTV/Sources/UI/Settings/PlaybackChoiceRows.swift
+new file mode 100644
+index 0000000..10bf4c5
+--- /dev/null
++++ b/tvosApp/NuvioTV/Sources/UI/Settings/PlaybackChoiceRows.swift
+@@ -0,0 +1,241 @@
++import SwiftUI
++
++/// Settings → Playback: what automatic playback may pick and how long it waits.
++struct StreamChoiceRows: View {
++    let accentColor: Color
++    let isAutomatic: Bool
++
++    @AppStorage(PlaybackChoices.regexKey) private var regex = ""
++    @AppStorage(PlaybackChoices.scopeKey) private var scope = PlaybackChoices.Scope.all.rawValue
++    @AppStorage(PlaybackChoices.addonsKey) private var addons = ""
++    @AppStorage(PlaybackChoices.pluginsKey) private var plugins = ""
++    @AppStorage(PlaybackChoices.waitKey) private var wait = 0
++    @AppStorage(PlaybackChoices.nextSourceKey) private var triesNext = true
++    @AppStorage(PlaybackChoices.sourceCountKey) private var sourceCount = 3
++    @AppStorage(PlaybackChoices.startSecondsKey) private var startSeconds = 30
++    @State private var list: NameList?
++
++    private enum NameList: String, Identifiable {
++        case addons = "Allowed Add-ons"
++        case plugins = "Allowed Plugins"
++        var id: String { rawValue }
++    }
++
++    var body: some View {
++        Group {
++            SettingsNativeTextFieldRow(
++                title: "Stream Pattern",
++                subtitle: !regex.isEmpty && StreamPattern(regex) == nil
++                    ? "This pattern can't be read, so nothing is picked automatically."
++                    : "Auto Select Stream only picks streams that fit this regular expression, such as 1080p.*(WEB|BluRay). Empty: any.",
++                placeholder: "Any", text: $regex
++            )
++            SettingsChoiceRow(
++                title: "Automatic Sources", subtitle: "Where Auto Select Stream may pick from. Downloads, servers and On Demand always count.",
++                selection: $scope, options: PlaybackChoices.Scope.allCases.map(\.rawValue),
++                optionLabels: Dictionary(uniqueKeysWithValues: PlaybackChoices.Scope.allCases.map { ($0.rawValue, $0.rawValue) }),
++                accentColor: accentColor
++            )
++            if scope != PlaybackChoices.Scope.plugins.rawValue {
++                SettingsActionRow(
++                    title: NameList.addons.rawValue, subtitle: "The add-ons Auto Select Stream may pick from",
++                    value: summary(addons), accentColor: accentColor
++                ) { list = .addons }
++            }
++            if scope != PlaybackChoices.Scope.addons.rawValue {
++                SettingsActionRow(
++                    title: NameList.plugins.rawValue, subtitle: "The plugins Auto Select Stream may pick from",
++                    value: summary(plugins), accentColor: accentColor
++                ) { list = .plugins }
++            }
++        }
++        .opacity(isAutomatic ? 1 : 0.46)
++        .disabled(!isAutomatic)
++        .settingsLeaf(.pbStream, section: "STREAM AUTO-PLAY")
++        .fullScreenCover(item: $list) { shown in
++            StreamNamesSheet(title: shown.rawValue, isPlugins: shown == .plugins, text: shown == .plugins ? $plugins : $addons) { list = nil }
++        }
++
++        Group {
++            PlaybackNumberRow(
++                title: "Wait for Add-ons", subtitle: "How long Auto Select Stream waits before it picks from what has arrived",
++                value: Binding(get: { Double(wait) }, set: { wait = Int($0) }), options: PlaybackChoices.waits.map(Double.init),
++                label: { $0 == 0 ? "All Add-ons" : "\(Int($0)) s" }, accentColor: accentColor
++            )
++            SettingsToggleRow(
++                title: "Try the Next Source on Failure", subtitle: "When a stream doesn't start, the next one is played. Off: the error is shown.",
++                isOn: $triesNext, accentColor: accentColor
++            )
++            if triesNext {
++                PlaybackNumberRow(
++                    title: "Sources to Try", subtitle: "How many more streams are tried before the error is shown",
++                    value: Binding(get: { Double(sourceCount) }, set: { sourceCount = Int($0) }),
++                    options: PlaybackChoices.sourceCounts.map(Double.init), label: { "\(Int($0))" }, accentColor: accentColor
++                )
++            }
++            PlaybackNumberRow(
++                title: "Time for a Source to Start", subtitle: "A stream that hasn't started by then counts as failed",
++                value: Binding(get: { Double(startSeconds) }, set: { startSeconds = Int($0) }),
++                options: PlaybackChoices.startSeconds.map(Double.init), label: { "\(Int($0)) s" }, accentColor: accentColor
++            )
++        }
++        .settingsLeaf(.pbStream, section: "STREAM AUTO-PLAY")
++    }
++
++    private func summary(_ text: String) -> String {
++        let count = PlaybackChoices.names(text).count
++        return count == 0 ? "All" : "\(count) selected"
++    }
++}
++
++/// Settings → Playback: when the next episode and recommendations are offered.
++struct NextEpisodeChoiceRows: View {
++    let accentColor: Color
++    let asksStillWatching: Bool
++
++    @AppStorage(PlaybackChoices.nextModeKey) private var mode = PlaybackChoices.NextEpisode.minutes.rawValue
++    @AppStorage(PlaybackChoices.nextPercentKey) private var percent = 99.0
++    @AppStorage(PlaybackChoices.nextMinutesKey) private var minutes = 2.0
++    @AppStorage(PlaybackChoices.stillWatchingKey) private var stillWatching = StillWatchingPolicy.defaultThreshold
++    @AppStorage(PlaybackChoices.moviePercentKey) private var moviePercent = 0
++
++    var body: some View {
++        Group {
++            if asksStillWatching {
++                PlaybackNumberRow(
++                    title: "Still Watching After", subtitle: "How many episodes play by themselves before the prompt",
++                    value: Binding(get: { Double(stillWatching) }, set: { stillWatching = Int($0) }),
++                    options: PlaybackChoices.stillWatchingEpisodes.map(Double.init), label: { "\(Int($0)) episodes" }, accentColor: accentColor
++                )
++            }
++            SettingsChoiceRow(
++                title: "Next Episode Timing", subtitle: "When the next episode is offered, if the start of the credits isn't known",
++                selection: $mode, options: PlaybackChoices.NextEpisode.allCases.map(\.rawValue),
++                optionLabels: Dictionary(uniqueKeysWithValues: PlaybackChoices.NextEpisode.allCases.map { ($0.rawValue, $0.rawValue) }),
++                accentColor: accentColor
++            )
++            if mode == PlaybackChoices.NextEpisode.percent.rawValue {
++                PlaybackNumberRow(
++                    title: "Next Episode At", subtitle: "How much of the episode has played", value: $percent,
++                    options: PlaybackChoices.nextPercents, label: { "\($0.formatted())%" }, accentColor: accentColor
++                )
++            } else {
++                PlaybackNumberRow(
++                    title: "Next Episode Before the End", subtitle: "Minutes before the episode ends", value: $minutes,
++                    options: PlaybackChoices.nextMinutes, label: { "\($0.formatted()) min" }, accentColor: accentColor
++                )
++            }
++            PlaybackNumberRow(
++                title: "Movie Recommendation Timing", subtitle: "When recommendations are offered near the end of a movie",
++                value: Binding(get: { Double(moviePercent) }, set: { moviePercent = Int($0) }),
++                options: [0] + [80, 85, 90, 92, 94, 95, 96, 97, 98, 99], label: { $0 == 0 ? "2 min before the end" : "\(Int($0))%" },
++                accentColor: accentColor
++            )
++        }
++        .settingsLeaf(.pbUpnext, section: "NEXT EPISODE")
++    }
++}
++
++/// Settings → Playback: which subtitles are listed, and what they leave out.
++struct SubtitleChoiceRows: View {
++    let accentColor: Color
++
++    @AppStorage(PlaybackChoices.onlyPreferredSubtitlesKey) private var onlyPreferred = false
++    @AppStorage(PlaybackChoices.stripSDHKey) private var stripsSDH = false
++
++    var body: some View {
++        Group {
++            SettingsToggleRow(
++                title: "Show Only Preferred Languages",
++                subtitle: "The player lists subtitles in your preferred languages only. If there are none, it lists them all.",
++                isOn: $onlyPreferred, accentColor: accentColor
++            )
++            SettingsToggleRow(
++                title: "Strip SDH Subtitles", subtitle: "Leaves out sound effects and speaker names, such as [door slams] or JOHN:",
++                isOn: $stripsSDH, accentColor: accentColor
++            )
++        }
++        .settingsLeaf(.pbSubs, section: "Subtitles")
++    }
++}
++
++/// One of several numbers.
++private struct PlaybackNumberRow: View {
++    let title: String
++    let subtitle: String
++    @Binding var value: Double
++    let options: [Double]
++    let label: (Double) -> String
++    let accentColor: Color
++
++    private static func text(_ number: Double) -> String { String(number) }
++
++    var body: some View {
++        SettingsChoiceRow(
++            title: title, subtitle: subtitle,
++            selection: Binding(get: { Self.text(value) }, set: { value = Double($0) ?? value }),
++            options: options.map(Self.text),
++            optionLabels: Dictionary(uniqueKeysWithValues: options.map { (Self.text($0), label($0)) }),
++            accentColor: accentColor
++        )
++    }
++}
++
++/// Add-ons or plugins to choose from. None chosen: all of them.
++private struct StreamNamesSheet: View {
++    let title: String
++    let isPlugins: Bool
++    @Binding var text: String
++    let onClose: () -> Void
++
++    @State private var names: [String]?
++
++    var body: some View {
++        let chosen = PlaybackChoices.names(text)
++        ZStack {
++            Color.black.opacity(0.85).ignoresSafeArea()
++            VStack(alignment: .leading, spacing: 18) {
++                Text(title).font(.system(size: 36, weight: .heavy))
++                ScrollView(.vertical, showsIndicators: false) {
++                    LazyVStack(spacing: 8) {
++                        row("All", isOn: chosen.isEmpty) { text = "" }
++                        // One that is gone can still be taken off the list.
++                        ForEach((names ?? []) + chosen.subtracting(names ?? []).sorted(), id: \.self) { name in
++                            row(name, isOn: chosen.contains(name)) {
++                                text = PlaybackChoices.text(chosen.symmetricDifference([name]))
++                            }
++                        }
++                        if names == nil { ProgressView().padding(20) }
++                    }
++                    .padding(8)
++                }
++            }
++            .foregroundStyle(.white)
++            .padding(36)
++            .frame(width: 900, height: 820, alignment: .topLeading)
++            .background(AppPanelStyle.shape().fill(Color(red: 0.09, green: 0.10, blue: 0.14)))
++        }
++        .onExitCommand(perform: onClose)
++        .task {
++            names = isPlugins
++                ? PluginStore.shared.state.scrapers.filter(\.enabled).map(\.name).sorted()
++                : await CinemetaCatalogRepository().streamAddonNames()
++        }
++    }
++
++    private func row(_ name: String, isOn: Bool, action: @escaping () -> Void) -> some View {
++        let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
++        return Button(action: action) {
++            HStack(spacing: 14) {
++                Image(systemName: isOn ? "checkmark.circle.fill" : "circle")
++                Text(name).lineLimit(1)
++                Spacer()
++            }
++            .font(.system(size: 24, weight: .semibold))
++            .padding(.horizontal, 18).padding(.vertical, 13)
++            .background(shape.fill(Color.white.opacity(0.08)))
++            .overlay(IPTVFocusOutline(shape: shape))
++        }
++        .buttonStyle(PosterCardButtonStyle())
++    }
++}
+diff --git a/tvosApp/NuvioTV/Sources/UI/Settings/SettingsView.swift b/tvosApp/NuvioTV/Sources/UI/Settings/SettingsView.swift
+index a3af4cb..d685d07 100644
+--- a/tvosApp/NuvioTV/Sources/UI/Settings/SettingsView.swift
++++ b/tvosApp/NuvioTV/Sources/UI/Settings/SettingsView.swift
+@@ -993,7 +993,7 @@ enum SettingsKey {
+         streamAddonManifestStates
+     ])
+ 
+-    static let all: [String] = ownKeys + LiveTVOptions.syncedKeys + SportsOptions.syncedKeys + OnDemandSettings.syncedKeys + SearchOptions.syncedKeys + CalendarChoices.syncedKeys
++    static let all: [String] = ownKeys + LiveTVOptions.syncedKeys + SportsOptions.syncedKeys + OnDemandSettings.syncedKeys + SearchOptions.syncedKeys + CalendarChoices.syncedKeys + PlaybackChoices.syncedKeys
+ 
+     private static let ownKeys = [
+         profileName, profilePinEnabled, profileAutoSelectLast, profileRequireSelectionAfterBackground,
+@@ -17770,6 +17770,10 @@ private struct PlaybackSettingsView: View {
+                 )
+                 .settingsLeaf(.pbUpnext, section: "NEXT EPISODE")
+ 
++                if !essentialModeEnabled {
++                    NextEpisodeChoiceRows(accentColor: accentColor, asksStillWatching: stillWatchingPromptEnabled)
++                }
++
+                 if !essentialModeEnabled {
+                     SettingsToggleRow(
+                         title: L10n.string("player_show_current_time", fallback: "Show current time"),
+@@ -18119,6 +18123,8 @@ private struct PlaybackSettingsView: View {
+                 .disabled(!smartStreamSelection)
+                 .settingsLeaf(.pbStream, section: "STREAM AUTO-PLAY")
+ 
++                StreamChoiceRows(accentColor: accentColor, isAutomatic: smartStreamSelection)
++
+                 SettingsToggleRow(
+                     title: L10n.string("tvos_settings_reuse_last_link", fallback: "Reuse Last Link"),
+                     subtitle: L10n.string(
+@@ -18395,6 +18401,8 @@ private struct PlaybackSettingsView: View {
+                     )
+                     .settingsLeaf(.pbSubs, section: "SUBTITLE RENDERING")
+ 
++                    SubtitleChoiceRows(accentColor: accentColor)
++
+                     GeneratedSubtitlesSettingsRow(accentColor: accentColor)
+                     .settingsLeaf(.pbSubs, section: "Subtitles")
+ 
+diff --git a/tvosApp/NuvioTV/Sources/ViewModels/PlayerViewModel.swift b/tvosApp/NuvioTV/Sources/ViewModels/PlayerViewModel.swift
+index fa9e57f..d6d24d2 100644
+--- a/tvosApp/NuvioTV/Sources/ViewModels/PlayerViewModel.swift
++++ b/tvosApp/NuvioTV/Sources/ViewModels/PlayerViewModel.swift
+@@ -600,7 +600,7 @@ class PlayerViewModel: ObservableObject {
+     /// Fallback when IntroDB has no ending marker: show the Next Episode card
+     /// this many seconds before the end. When an ending skip exists, the card
+     /// arms at the same moment as Skip Ending instead.
+-    private static let nextCardLeadSeconds: Double = 120
++    private var nextCardLeadSeconds: Double { PlaybackChoices.current.nextEpisodeLead(duration: time.duration) }
+     private static let nextEpisodeAutoHideSeconds = 10
+     /// Same lead-in used by skip-segment detection so both cards arm together.
+     private static let skipSegmentStartLead: Double = 0.35
+@@ -982,7 +982,13 @@ class PlayerViewModel: ObservableObject {
+     ) async -> PreparedNextStream?)?
+     private var reloadAttempts = 0
+     @Published private(set) var isReloadingStream = false
+-    private static let maxReloadAttempts = 3
++    /// How many other sources are tried. The viewer's choice goes for streams that don't start; a stream
++    /// that breaks off, or a channel, is picked up again as usual.
++    private var maxReloadAttempts: Int {
++        guard !isLiveStream, !hasRenderedFirstFrame else { return 3 }
++        let choices = PlaybackChoices.current
++        return choices.triesNextSource ? choices.sourceCount : 0
++    }
+ 
+     // MARK: Load watchdog + source failover
+ 
+@@ -1022,7 +1028,7 @@ class PlayerViewModel: ObservableObject {
+     private var loadWatchdogGeneration: UInt64?
+     private var loadWatchdogGraceGranted = false
+     /// A source that hasn't started within this long is treated as dead.
+-    private let loadTimeoutSeconds: UInt64 = 30
++    private var loadTimeoutSeconds: UInt64 { isLiveStream ? 30 : UInt64(PlaybackChoices.current.startSeconds) }
+     /// Test hook to override the watchdog window sleep duration without changing reported seconds.
+     var loadWatchdogSleepNanosecondsOverride: UInt64?
+     /// Upper bound on cumulative startup waiting while an active P2P torrent swarm makes progress.
+@@ -1284,7 +1290,7 @@ class PlayerViewModel: ObservableObject {
+             if !isEngineUnavailable,
+                !isStandalonePlaybackSession,
+                reloadCurrentStream != nil,
+-               reloadAttempts < Self.maxReloadAttempts,
++               reloadAttempts < maxReloadAttempts,
+                !isFailingOver,
+                !didShutdown {
+                 if let url = activeStreamURL { failedStreamURLs.insert(url) }
+@@ -1310,7 +1316,7 @@ class PlayerViewModel: ObservableObject {
+     }
+ 
+     var currentErrorDiagnostic: PlaybackErrorDiagnostic? {
+-        if isFailingOver || isReloadingStream || isSwitchingSource || (!hasRenderedFirstFrame && reloadCurrentStream != nil && reloadAttempts < Self.maxReloadAttempts) {
++        if isFailingOver || isReloadingStream || isSwitchingSource || (!hasRenderedFirstFrame && reloadCurrentStream != nil && reloadAttempts < maxReloadAttempts) {
+             return nil
+         }
+         if let startupError = playbackStartupError {
+@@ -3050,7 +3056,7 @@ class PlayerViewModel: ObservableObject {
+         if let ending = effectiveSkipIntervals.first(where: \.isEnding) {
+             return time.current >= max(ending.startTime - Self.skipSegmentStartLead - Self.nextEpisodePreResolveLeadSeconds, 0)
+         }
+-        return time.remaining <= (Self.nextCardLeadSeconds + Self.nextEpisodePreResolveLeadSeconds)
++        return time.remaining <= (nextCardLeadSeconds + Self.nextEpisodePreResolveLeadSeconds)
+     }
+ 
+     /// Prefer IntroDB ending start so Next Episode and Skip Ending appear together.
+@@ -3073,7 +3079,7 @@ class PlayerViewModel: ObservableObject {
+         if let ending = effectiveSkipIntervals.first(where: \.isEnding) {
+             return time.current >= max(ending.startTime - Self.skipSegmentStartLead, 0)
+         }
+-        return time.remaining <= Self.nextCardLeadSeconds
++        return time.remaining <= nextCardLeadSeconds
+     }
+ 
+     private func clearNextEpisodeCard() {
+@@ -3549,7 +3555,8 @@ class PlayerViewModel: ObservableObject {
+             enabled: enabled,
+             autoPlayNextEnabled: autoPlayNextEnabled,
+             nextEpisodeHasAired: hasAired,
+-            consecutiveAutoPlayCount: consecutiveAutoPlayCount
++            consecutiveAutoPlayCount: consecutiveAutoPlayCount,
++            threshold: PlaybackChoices.current.stillWatching
+         )
+     }
+ 
+@@ -4139,7 +4146,8 @@ class PlayerViewModel: ObservableObject {
+             status = .error(reason)
+             return
+         }
+-        guard reloadAttempts < Self.maxReloadAttempts else {
++        // Asked for with the Retry button: always once.
++        guard isAskedFor || reloadAttempts < maxReloadAttempts else {
+             cancelLoadWatchdog()
+             isReloadingStream = false
+             isFailingOver = false
+@@ -4225,7 +4233,7 @@ class PlayerViewModel: ObservableObject {
+                 self.isReloadingStream = false
+                 self.isSwitchingSource = false
+                 self.isAwaitingStreamStart = false
+-                self.reloadAttempts = Self.maxReloadAttempts
++                self.reloadAttempts = max(3, PlaybackChoices.sourceCounts.upperBound)
+                 self.status = .error(reason)
+                 return
+             }
+@@ -4742,7 +4750,7 @@ class PlayerViewModel: ObservableObject {
+                 if !isEngineUnavailable,
+                    !isStandalonePlaybackSession,
+                    reloadCurrentStream != nil,
+-                   reloadAttempts < Self.maxReloadAttempts,
++                   reloadAttempts < maxReloadAttempts,
+                    !didShutdown {
+                     if let url = activeStreamURL { failedStreamURLs.insert(url) }
+                     if let meta = activeMeta {
+@@ -5082,14 +5090,14 @@ class PlayerViewModel: ObservableObject {
+             && !confirmedTrailerEnd
+         let canFailoverDuringStartup = !isStandalonePlaybackSession
+             && reloadCurrentStream != nil
+-            && reloadAttempts < Self.maxReloadAttempts
++            && reloadAttempts < maxReloadAttempts
+ 
+         let engineStatus: PlayerStatus
+         if isFailingOver || isReloadingStream || isSwitchingSource {
+             engineStatus = .buffering
+         } else if !c.currentErrorMessage.isEmpty, !isRecoverableAetherLoading, !skipRenderedStartupResyncError {
+             let isEngineUnavailable = c.currentErrorMessage.contains("unavailable on this device") || c.currentErrorMessage.contains("AetherEngine is unavailable")
+-            if !isEngineUnavailable, reloadCurrentStream != nil, reloadAttempts < Self.maxReloadAttempts {
++            if !isEngineUnavailable, reloadCurrentStream != nil, reloadAttempts < maxReloadAttempts {
+                 engineStatus = .buffering
+             } else {
+                 engineStatus = .error(c.currentErrorMessage)
+diff --git a/tvosApp/NuvioTVTests/PlaybackChoicesTests.swift b/tvosApp/NuvioTVTests/PlaybackChoicesTests.swift
+new file mode 100644
+index 0000000..53462b1
+--- /dev/null
++++ b/tvosApp/NuvioTVTests/PlaybackChoicesTests.swift
+@@ -0,0 +1,93 @@
++import XCTest
++@testable import NuvioTV
++
++final class PlaybackChoicesTests: XCTestCase {
++    private func stream(_ addon: String, _ name: String) -> NuvioStream {
++        NuvioStream(url: "https://example.invalid/\(addon)/\(name).mkv", name: name, description: nil, addonName: addon)
++    }
++
++    private func picked(_ choices: PlaybackChoices, _ streams: [NuvioStream]) -> [String] {
++        choices.allowed(streams, pluginNames: ["Plug", "Other Plug"], ownNames: ["Plex"]).map { "\($0.addonName ?? "") \($0.name ?? "")" }
++    }
++
++    func testWithoutChoicesNothingChanges() throws {
++        let store = try XCTUnwrap(UserDefaults(suiteName: "PlaybackChoicesTests"))
++        store.removePersistentDomain(forName: "PlaybackChoicesTests")
++        let choices = PlaybackChoices(store)
++        XCTAssertEqual(choices, PlaybackChoices())
++        XCTAssertFalse(choices.limitsStreams)
++        XCTAssertEqual(choices.nextEpisodeLead(duration: 3000), 120)
++        XCTAssertFalse(choices.hasWaited(since: .distantPast), "Waits until all add-ons have answered")
++    }
++
++    func testChoicesOutsideTheirRangeAreBroughtBack() throws {
++        let store = try XCTUnwrap(UserDefaults(suiteName: "PlaybackChoicesTests"))
++        defer { store.removePersistentDomain(forName: "PlaybackChoicesTests") }
++        store.set(99, forKey: PlaybackChoices.sourceCountKey)
++        store.set(1, forKey: PlaybackChoices.stillWatchingKey)
++        store.set(20, forKey: PlaybackChoices.moviePercentKey)
++        store.set(50.0, forKey: PlaybackChoices.nextPercentKey)
++        let choices = PlaybackChoices(store)
++        XCTAssertEqual(choices.sourceCount, 10)
++        XCTAssertEqual(choices.stillWatching, 2)
++        XCTAssertEqual(choices.moviePercent, 80)
++        XCTAssertEqual(choices.nextPercent, 97)
++    }
++
++    func testWhichSourcesMayBePicked() {
++        let all = [stream("One", "a"), stream("Two", "b"), stream("Plug", "c"), stream("Other Plug", "d"), stream("Plex", "e")]
++        var choices = PlaybackChoices()
++        choices.scope = .addons
++        XCTAssertEqual(picked(choices, all), ["One a", "Two b", "Plex e"])
++        choices.addons = ["Two"]
++        XCTAssertEqual(picked(choices, all), ["Two b", "Plex e"])
++        choices.scope = .plugins
++        choices.plugins = ["Plug"]
++        XCTAssertEqual(picked(choices, all), ["Plug c", "Plex e"])
++    }
++
++    func testThePattern() {
++        let all = [stream("One", "1080p WEB"), stream("One", "1080p CAM"), stream("One", "2160p WEB")]
++        var choices = PlaybackChoices()
++        choices.regex = "1080P"
++        XCTAssertEqual(picked(choices, all), ["One 1080p WEB", "One 1080p CAM"])
++        choices.regex = "^(?!.*(CAM|TS)).*1080p"
++        XCTAssertEqual(picked(choices, all), ["One 1080p WEB"])
++        choices.regex = "1080p("
++        XCTAssertEqual(picked(choices, all), [], "The viewer gets the list instead")
++    }
++
++    func testWhenTheNextEpisodeIsOffered() {
++        var choices = PlaybackChoices()
++        choices.nextMode = .percent
++        choices.nextPercent = 98
++        XCTAssertEqual(choices.nextEpisodeLead(duration: 3000), 60, accuracy: 0.001)
++        choices.nextMode = .minutes
++        choices.nextMinutes = 0.5
++        XCTAssertEqual(choices.nextEpisodeLead(duration: 3000), 30)
++    }
++
++    func testWhenMovieRecommendationsAreOffered() {
++        func offers(_ position: Double, _ percent: Int) -> Bool {
++            PostPlayRecommendationRules.shouldTriggerPostPlayRecommendation(
++                positionSeconds: position, durationSeconds: 6000, isEnded: false, moviePercent: percent
++            )
++        }
++        XCTAssertTrue(offers(5400, 90))
++        XCTAssertFalse(offers(5390, 90))
++        XCTAssertFalse(offers(5400, 0))
++        XCTAssertTrue(offers(5890, 0))
++    }
++
++    func testWhatIsSaid() {
++        XCTAssertEqual(SubtitleSDHFilter.said("[door slams]\nHello."), "Hello.")
++        XCTAssertNil(SubtitleSDHFilter.said("[music playing]"))
++        XCTAssertNil(SubtitleSDHFilter.said("- (sighs)"))
++        XCTAssertEqual(SubtitleSDHFilter.said("JOHN: Hello.\nMARY: Hi."), "Hello.\nHi.")
++        XCTAssertEqual(SubtitleSDHFilter.said("- John: Hello."), "- Hello.")
++        XCTAssertEqual(SubtitleSDHFilter.said(">> JOHN: Hello."), "Hello.")
++        XCTAssertEqual(SubtitleSDHFilter.said("He said:\nGo."), "He said:\nGo.")
++        XCTAssertEqual(SubtitleSDHFilter.said("Meet at 10:30."), "Meet at 10:30.")
++        XCTAssertEqual(SubtitleSDHFilter.said("In (1999) it was."), "In (1999) it was.")
++    }
++}
