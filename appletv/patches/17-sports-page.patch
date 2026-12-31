@@ -1,0 +1,3573 @@
+diff --git a/tvosApp/NuvioTV/Resources/SettingsGuides/live-tv.md b/tvosApp/NuvioTV/Resources/SettingsGuides/live-tv.md
+index f833042..3f5ecfd 100644
+--- a/tvosApp/NuvioTV/Resources/SettingsGuides/live-tv.md
++++ b/tvosApp/NuvioTV/Resources/SettingsGuides/live-tv.md
+@@ -86,6 +86,15 @@ What can be recorded and what can't is in the guide Downloads and recordings.
+ ## Sports
+ The Sports page shows live and coming games with the channels they are on. Follow your teams in [Teams and Leagues I Follow](setting:=Teams%20and%20Leagues%20I%20Follow;group==Your%20Teams). If a game has no channel, choose **Find channel**.
+ 
++- **My Sports**: a row for each team and league you follow, opened at the game that is on or next. The results are to the left.
++- **All Events**: every game, a week back and a week ahead. **Choose Leagues** turns leagues on and off.
++- **Tables**: the tables of your leagues. OK on a team shows its card with its results and next game.
++- **League Networks**: the leagues' own channels, such as NFL Network, NBA TV and Golf Channel. Hold OK on one to choose a different channel.
++
++With [Video Window](setting:=Video%20Window;group==Watching), a game plays beside the others. Press Play on a game to watch it there, and OK on the window for full screen. Hold OK on a game for more, such as **Watch from the Start** where your provider keeps its programs.
++
++Tables and most scores come from ESPN. Some coming events are from [sporting-events.org](https://sporting-events.org).
++
+ Wrestling, MotoGP, snooker, cycling, horse racing, rugby and cricket have no live scores: their shows are found in your own TV guide, with the channels they are on. Turn them on under **Add More Leagues**, or choose **Your Region**. Follow a name, like a darts player, and shows about it are found in the guide as well.
+ 
+ ## Parental controls
+diff --git a/tvosApp/NuvioTV/Resources/SettingsSearchIndex.json b/tvosApp/NuvioTV/Resources/SettingsSearchIndex.json
+index 8ff03f6..f5cc8bd 100644
+--- a/tvosApp/NuvioTV/Resources/SettingsSearchIndex.json
++++ b/tvosApp/NuvioTV/Resources/SettingsSearchIndex.json
+@@ -12884,6 +12884,18 @@
+    "valueDefault": false,
+    "valueKey": "nuvio.tv.settings.sports.hideScores"
+   },
++  {
++   "category": "Sports",
++   "groupText": "Watching",
++   "kind": "toggle",
++   "leaf": "sports",
++   "pages": [],
++   "section": "Watching",
++   "subtitleText": "Watch a game in a window on the Sports page while you look at the others. OK on the window opens it full screen",
++   "titleText": "Video Window",
++   "valueDefault": true,
++   "valueKey": "nuvio.tv.settings.sports.videoWindow"
++  },
+   {
+    "category": "Sports",
+    "groupText": "Watching",
+diff --git a/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVSportsHubService.swift b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVSportsHubService.swift
+index ce346d3..2afe31d 100644
+--- a/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVSportsHubService.swift
++++ b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVSportsHubService.swift
+@@ -1212,7 +1212,9 @@ enum IPTVSportsChannelMatcher {
+                         ?? (team["name"] as? String)
+                         ?? fallbackName
+                     let abbrev = (team["abbreviation"] as? String) ?? fallbackAbbrev
++                    // A team's own schedule writes its scores differently.
+                     let score = entry["score"] as? String
++                        ?? (entry["score"] as? [String: Any]).flatMap { SportsOtherFeeds.text($0, "displayValue") }
+                     let logoStr = (team["logo"] as? String) ?? (team["logos"] as? [[String: Any]])?.first?["href"] as? String
+                     let logoURL = logoStr.flatMap(URL.init(string:))
+                     let rawColor = (team["color"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines)
+@@ -3425,6 +3427,9 @@ actor IPTVSportsHubService {
+     private var cachedSummaryByEventID: [String: CachedGameSummary] = [:]
+     private var weekByLeague: [IPTVSportsLeague: CachedLeagueEvents] = [:]
+     private var teamsByLeague: [IPTVSportsLeague: [SportsTeam]] = [:]
++    /// "league|20261231" → that day of the feed.
++    private var daysByLeague: [String: CachedLeagueEvents] = [:]
++    private var teamGames: [String: CachedLeagueEvents] = [:]
+     private static let weekLifetime: TimeInterval = 30 * 60
+     private static let cacheLifetime: TimeInterval = 2 * 60
+     private static let summaryCacheLifetime: TimeInterval = 30
+@@ -3702,16 +3707,20 @@ actor IPTVSportsHubService {
+     }
+ 
+     /// The coming week of these leagues, with what is on now as `fetchEvents` has it.
+-    func fetchWeek(for leagues: [IPTVSportsLeague], pdcDartsAPIKey: String? = nil, now: Date = Date()) async -> [IPTVSportsEvent] {
++    /// With `results`, the last week's finished games as well.
++    func fetchWeek(
++        for leagues: [IPTVSportsLeague], pdcDartsAPIKey: String? = nil, now: Date = Date(), results: Bool = false
++    ) async -> [IPTVSportsEvent] {
+         let current = await fetchEvents(for: leagues, pdcDartsAPIKey: pdcDartsAPIKey)
+         let end = now.addingTimeInterval(Self.weekLength)
+-        let months = Self.feedMonths(from: now, to: end)
++        let start = now.addingTimeInterval(-Self.weekLength)
++        let months = Self.feedMonths(from: start, to: end)
+         // One at a time: nobody waits for these.
+         for league in leagues where league.espnPath != nil && !league.isCombat {
+             if let cached = weekByLeague[league], now.timeIntervalSince(cached.fetchedAt) < Self.weekLifetime { continue }
+             guard !Task.isCancelled else { break }
+             if SportsOtherFeeds.handles(league) {
+-                if let events = await SportsOtherFeeds.shared.events(in: league, from: now, to: end, now: now) {
++                if let events = await SportsOtherFeeds.shared.events(in: league, from: start, to: end, now: now) {
+                     weekByLeague[league] = CachedLeagueEvents(fetchedAt: now, events: events.filter { $0.startDate <= end })
+                 }
+                 continue
+@@ -3720,7 +3729,7 @@ actor IPTVSportsHubService {
+             var events: [IPTVSportsEvent]? = []
+             for month in months {
+                 guard let data = await load(
+-                    "https://site.api.espn.com/apis/site/v2/sports/\(path)/scoreboard?dates=\(month)&limit=300"
++                    "https://site.api.espn.com/apis/site/v2/sports/\(path)/scoreboard?dates=\(month)&limit=1000"
+                 ) else { events = nil; break }
+                 events?.append(contentsOf: IPTVSportsChannelMatcher.parseESPNScoreboard(data: data, league: league))
+             }
+@@ -3730,10 +3739,124 @@ actor IPTVSportsHubService {
+         var seen = Set(current.map(\.id))
+         let coming = leagues.flatMap { weekByLeague[$0]?.events ?? [] }
+             // An older answer can't tell what is on now.
+-            .filter { $0.state == .upcoming && $0.startDate > now && seen.insert($0.id).inserted }
++            .filter {
++                ($0.state == .upcoming ? $0.startDate > now : results && $0.state == .final && $0.startDate > start)
++                    && seen.insert($0.id).inserted
++            }
+         return (current + coming).sorted { $0.startDate < $1.startDate }
+     }
+ 
++    // MARK: - Days, results and teams
++
++    private static let feedDay: DateFormatter = {
++        let day = DateFormatter()
++        day.locale = Locale(identifier: "en_US_POSIX")
++        day.timeZone = TimeZone(identifier: "America/New_York")
++        day.dateFormat = "yyyyMMdd"
++        return day
++    }()
++
++    /// The feed's days a day of the viewer's lies in: two, unless the viewer lives by the feed's clock.
++    static func feedDays(from start: Date, to end: Date) -> [String] {
++        let first = feedDay.string(from: start), last = feedDay.string(from: end.addingTimeInterval(-1))
++        return first == last ? [first] : [first, last]
++    }
++
++    /// Every game of one day, results included, with those on now as `fetchEvents` has them.
++    func fetchDay(
++        from start: Date, to end: Date, for leagues: [IPTVSportsLeague], pdcDartsAPIKey: String? = nil, now: Date = Date()
++    ) async -> [IPTVSportsEvent] {
++        let current = await fetchEvents(for: leagues, pdcDartsAPIKey: pdcDartsAPIKey)
++        // What was, stays; what comes can still change.
++        let lifetime: TimeInterval = end < now.addingTimeInterval(-24 * 3_600) ? 3 * 3_600 : 15 * 60
++        daysByLeague = daysByLeague.filter { now.timeIntervalSince($0.value.fetchedAt) < 3 * 3_600 }
++        var wanted: [(key: String, league: IPTVSportsLeague, address: String?)] = []
++        for league in leagues where league.espnPath != nil && !league.isCombat || league.isFromGuide {
++            if SportsOtherFeeds.handles(league) {
++                wanted.append(("\(league.rawValue)|\(Self.feedDay.string(from: start))", league, nil))
++            } else if let path = league.espnPath {
++                for day in Self.feedDays(from: start, to: end) {
++                    wanted.append((
++                        "\(league.rawValue)|\(day)", league,
++                        "https://site.api.espn.com/apis/site/v2/sports/\(path)/scoreboard?dates=\(day)&limit=300"
++                    ))
++                }
++            }
++        }
++        let missing = wanted.filter { item in
++            daysByLeague[item.key].map { now.timeIntervalSince($0.fetchedAt) >= lifetime } ?? true
++        }
++        await withTaskGroup(of: (String, [IPTVSportsEvent]?).self) { group in
++            func read(_ item: (key: String, league: IPTVSportsLeague, address: String?)) {
++                group.addTask {
++                    guard let address = item.address else {
++                        return (item.key, await SportsOtherFeeds.shared.events(in: item.league, from: start, to: end, now: now))
++                    }
++                    guard let data = await self.load(address) else { return (item.key, nil) }
++                    return (item.key, IPTVSportsChannelMatcher.parseESPNScoreboard(data: data, league: item.league))
++                }
++            }
++            var next = 0
++            while next < min(missing.count, 6) {
++                read(missing[next])
++                next += 1
++            }
++            while let (key, events) = await group.next() {
++                if let events { daysByLeague[key] = CachedLeagueEvents(fetchedAt: now, events: events) }
++                if next < missing.count, !Task.isCancelled {
++                    read(missing[next])
++                    next += 1
++                }
++            }
++        }
++        var seen = Set(current.map(\.id))
++        return current + wanted.flatMap { daysByLeague[$0.key]?.events ?? [] }.filter { seen.insert($0.id).inserted }
++    }
++
++    /// The finished games of the last weeks, for the last five results in a table.
++    func fetchRecent(in league: IPTVSportsLeague, now: Date = Date()) async -> [IPTVSportsEvent] {
++        let start = now.addingTimeInterval(-28 * 24 * 3_600)
++        if SportsOtherFeeds.handles(league) {
++            return await SportsOtherFeeds.shared.events(in: league, from: start, to: now, now: now) ?? []
++        }
++        guard let path = league.espnPath else { return [] }
++        var games: [IPTVSportsEvent] = []
++        for month in Self.feedMonths(from: start, to: now) {
++            guard let data = await load("https://site.api.espn.com/apis/site/v2/sports/\(path)/scoreboard?dates=\(month)&limit=1000") else { continue }
++            games += IPTVSportsChannelMatcher.parseESPNScoreboard(data: data, league: league)
++        }
++        return games.filter { $0.startDate <= now }
++    }
++
++    /// A team's results and games to come. `id`: its number in the feed.
++    func fetchTeamGames(_ team: SportsTeam, id: String, now: Date = Date()) async -> [IPTVSportsEvent] {
++        let league = team.league
++        if let known = teamGames[team.id], now.timeIntervalSince(known.fetchedAt) < 3_600 { return known.events }
++        var games: [IPTVSportsEvent] = []
++        if SportsOtherFeeds.handles(league) {
++            let around = 21 * 24 * 3_600.0
++            games = await SportsOtherFeeds.shared.events(
++                in: league, from: now.addingTimeInterval(-around), to: now.addingTimeInterval(around), now: now
++            ) ?? []
++        } else if let path = league.espnPath {
++            let address = "https://site.api.espn.com/apis/site/v2/sports/\(path)/teams/\(id)/schedule"
++            for extra in league.isSoccer ? ["", "?fixture=true"] : [""] {
++                guard let data = await load(address + extra) else { continue }
++                games += IPTVSportsChannelMatcher.parseESPNScoreboard(data: data, league: league)
++            }
++        }
++        var seen = Set<String>()
++        games = games.filter { game in
++            [game.homeTeam, game.awayTeam].contains { SportsFollows.teamKey($0, in: league) == team.id } && seen.insert(game.id).inserted
++        }
++        .sorted { $0.startDate < $1.startDate }
++        if !games.isEmpty {
++            if teamGames.count > 8 { teamGames = [:] }
++            teamGames[team.id] = CachedLeagueEvents(fetchedAt: now, events: games)
++        }
++        return games
++    }
++
+     private func load(_ address: String) async -> Data? {
+         guard let url = URL(string: address) else { return nil }
+         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 15)
+@@ -3748,6 +3871,8 @@ actor IPTVSportsHubService {
+         cachedEventsByLeague = [:]
+         cachedSummaryByEventID = [:]
+         weekByLeague = [:]
++        daysByLeague = [:]
++        teamGames = [:]
+     }
+ 
+     func invalidateCache(for league: IPTVSportsLeague) {
+diff --git a/tvosApp/NuvioTV/Sources/Core/IPTV/SportsDays.swift b/tvosApp/NuvioTV/Sources/Core/IPTV/SportsDays.swift
+new file mode 100644
+index 0000000..95f5672
+--- /dev/null
++++ b/tvosApp/NuvioTV/Sources/Core/IPTV/SportsDays.swift
+@@ -0,0 +1,152 @@
++import Foundation
++
++/// The days of the Sports page, a week back to a week ahead, and how a day's games are laid out.
++enum SportsDays {
++    static let back = 7
++    static let ahead = 7
++
++    static func start(of day: Int, now: Date, calendar: Calendar = .current) -> Date {
++        let today = calendar.startOfDay(for: now)
++        return calendar.date(byAdding: .day, value: day, to: today) ?? today
++    }
++
++    static func title(of day: Int, now: Date, calendar: Calendar = .current) -> String {
++        switch day {
++        case -1: return "Yesterday"
++        case 0: return "Today"
++        case 1: return "Tomorrow"
++        default:
++            let formatter = DateFormatter()
++            formatter.calendar = calendar
++            formatter.timeZone = calendar.timeZone
++            formatter.dateFormat = "EEE d"
++            return formatter.string(from: start(of: day, now: now, calendar: calendar))
++        }
++    }
++
++    struct Sections: Equatable, Sendable {
++        var live: [IPTVSportsMatchedEvent] = []
++        var upcoming: [IPTVSportsMatchedEvent] = []
++        /// Tournaments that run for days while none of the viewer's channels shows them.
++        var week: [IPTVSportsMatchedEvent] = []
++        var finished: [IPTVSportsMatchedEvent] = []
++
++        var all: [IPTVSportsMatchedEvent] { live + upcoming + week + finished }
++        var isEmpty: Bool { live.isEmpty && upcoming.isEmpty && week.isEmpty && finished.isEmpty }
++    }
++
++    static func isOn(_ event: IPTVSportsEvent, from start: Date, to end: Date, now: Date) -> Bool {
++        let last = event.endDate ?? event.startDate
++        switch event.state {
++        case .final:
++            // On the day it finished only.
++            let finished = event.hasTime ? event.startDate : min(last, now)
++            return finished >= start && finished < end
++        case .upcoming:
++            return event.startDate >= start && event.startDate < end
++        case .live:
++            if event.hasTime, event.endDate == nil { return event.startDate < end && end > now && start <= now }
++            return end > now && event.startDate < end && last >= start
++        }
++    }
++
++    /// On now for days on end, as tournaments and race weekends are.
++    static func isLong(_ event: IPTVSportsEvent) -> Bool {
++        guard event.state == .live else { return false }
++        return !event.hasTime || (event.endDate.map { $0.timeIntervalSince(event.startDate) > 36 * 3_600 } ?? false)
++            || ["golf", "tennis"].contains(SportsLeagueCatalog.sport(of: event.league))
++    }
++
++    static func sections(
++        _ events: [IPTVSportsMatchedEvent], from start: Date, to end: Date, now: Date,
++        follows: SportsFollows, preferences: IPTVSportsPreferences, onlyMyChannels: Bool
++    ) -> Sections {
++        let shown = events.filter { item in
++            preferences.isEnabled(item.event.league) || follows.leagues.contains(item.event.league) || follows.followsSide(of: item.event)
++        }.filter { item in
++            isOn(item.event, from: start, to: end, now: now)
++                && (!onlyMyChannels || item.event.state == .final || !item.channelMatches.isEmpty || follows.follows(item.event))
++        }
++        func isAiring(_ item: IPTVSportsMatchedEvent) -> Bool { item.channelMatches.contains { $0.matchedProgrammeTitle != nil } }
++        func rank(_ item: IPTVSportsMatchedEvent) -> Int { preferences.priorityRank(for: item.event.league) }
++        /// Followed, then on a channel, then the league's place, then the time.
++        func order(_ item: IPTVSportsMatchedEvent, byTime: Bool) -> [Double] {
++            let mine = follows.follows(item.event) ? 0.0 : 1, onChannel = item.channelMatches.isEmpty ? 1.0 : 0
++            let time = item.event.startDate.timeIntervalSince1970, place = Double(min(rank(item), 999))
++            return byTime ? [item.event.hasTime ? time : 0, mine, place] : [mine, onChannel, place, time]
++        }
++        func sorted(_ items: [IPTVSportsMatchedEvent], byTime: Bool) -> [IPTVSportsMatchedEvent] {
++            items.map { (order: order($0, byTime: byTime), item: $0) }
++                .sorted { $0.order == $1.order ? $0.item.id < $1.item.id : $0.order.lexicographicallyPrecedes($1.order) }
++                .map(\.item)
++        }
++        var result = Sections()
++        let live = shown.filter { $0.event.state == .live }
++        result.week = sorted(live.filter { isLong($0.event) && !isAiring($0) }, byTime: false)
++        result.live = sorted(live.filter { !isLong($0.event) || isAiring($0) }, byTime: false)
++        result.upcoming = sorted(shown.filter { $0.event.state == .upcoming }, byTime: true)
++        result.finished = shown.filter { $0.event.state == .final }.sorted {
++            $0.event.startDate == $1.event.startDate ? (rank($0), $0.id) < (rank($1), $1.id) : $0.event.startDate > $1.event.startDate
++        }
++        return result
++    }
++
++    // MARK: - My Sports
++
++    /// The games of a row in the order they are played: the last results, then what is on and what comes.
++    static func timeline(
++        _ row: SportsFollows.Row, _ events: [IPTVSportsMatchedEvent], now: Date
++    ) -> (games: [IPTVSportsMatchedEvent], first: Int) {
++        let own = events.filter { row.has($0.event) }.sorted { ($0.event.startDate, $0.id) < ($1.event.startDate, $1.id) }
++        var results = own.filter { $0.event.state == .final }
++        let coming = own.filter { $0.event.state != .final }
++        if case .league = row {
++            results = Array(results.filter { $0.event.startDate > now.addingTimeInterval(-2 * 24 * 3_600) }.suffix(8))
++        } else {
++            results = Array(results.suffix(5))
++        }
++        return (results + coming.prefix(40), coming.isEmpty ? max(results.count - 1, 0) : results.count)
++    }
++
++    /// On now or in the next week, across everything that is followed.
++    static func liveAndUpcoming(_ events: [IPTVSportsMatchedEvent], follows: SportsFollows, now: Date) -> [IPTVSportsMatchedEvent] {
++        let soon = events.filter { item in
++            follows.follows(item.event) && (item.event.state == .live
++                || (item.event.state == .upcoming && item.event.startDate < now.addingTimeInterval(8 * 24 * 3_600)))
++        }
++        .sorted {
++            let first = $0.event.state == .live, second = $1.event.state == .live
++            return first == second ? ($0.event.startDate, $0.id) < ($1.event.startDate, $1.id) : first
++        }
++        return Array(soon.prefix(24))
++    }
++
++    // MARK: - Sports
++
++    struct Sport: Identifiable, Equatable, Sendable {
++        let title: String
++        let icon: String
++        let leagues: Set<IPTVSportsLeague>
++        var id: String { title }
++    }
++
++    private static let icons = [
++        "soccer": "soccerball", "football": "football.fill", "basketball": "basketball.fill", "hockey": "hockey.puck.fill",
++        "baseball": "baseball.fill", "rugby": "figure.rugby", "rugby-league": "figure.rugby", "cricket": "cricket.ball.fill",
++        "australian-football": "figure.australian.football", "racing": "flag.checkered", "wrestling": "figure.wrestling",
++        "golf": "figure.golf", "tennis": "tennisball.fill", "volleyball": "volleyball.fill", "lacrosse": "figure.lacrosse",
++        "field-hockey": "figure.hockey", "mma": "figure.boxing", "snooker": "circle.grid.cross.fill", "cycling": "bicycle",
++        "horse-racing": "figure.equestrian.sports"
++    ]
++
++    static func icon(_ sport: String) -> String { icons[sport] ?? "trophy.fill" }
++
++    /// The sports of the teams and leagues that are followed, in the catalog's order.
++    static func followed(_ follows: SportsFollows) -> [Sport] {
++        let mine = follows.teams.map(\.league) + follows.leagues
++        return SportsLeagueCatalog.sports.compactMap { sport in
++            guard let league = mine.first(where: sport.leagues.contains) else { return nil }
++            return Sport(title: sport.title, icon: icon(SportsLeagueCatalog.sport(of: league)), leagues: Set(sport.leagues))
++        }
++    }
++}
+diff --git a/tvosApp/NuvioTV/Sources/Core/IPTV/SportsFollows.swift b/tvosApp/NuvioTV/Sources/Core/IPTV/SportsFollows.swift
+index 12e7e4f..7dd9eee 100644
+--- a/tvosApp/NuvioTV/Sources/Core/IPTV/SportsFollows.swift
++++ b/tvosApp/NuvioTV/Sources/Core/IPTV/SportsFollows.swift
+@@ -177,6 +177,7 @@ struct SportsOptions: Equatable, Sendable {
+     private static let prefix = "nuvio.tv.settings.sports."
+     static let scoreOnBarKey = prefix + "scoreOnInfoBar"
+     static let pinnedKey = prefix + "pinnedScores"
++    static let videoWindowKey = prefix + "videoWindow"
+     static let bestFirstKey = prefix + "bestChannelFirst"
+     static let remindTeamsKey = prefix + "remindMyTeams"
+     static let remindMinutesKey = prefix + "remindMinutes"
+@@ -187,8 +188,9 @@ struct SportsOptions: Equatable, Sendable {
+     static let preferredGroupsKey = prefix + "preferredGroups"
+ 
+     static let syncedKeys = [
+-        scoreOnBarKey, pinnedKey, bestFirstKey, remindTeamsKey, remindMinutesKey, autoSwitchKey, alertsKey,
+-        channelRegionKey, regionKey, preferredGroupsKey, SportsFollows.key, SportsChannelLinks.key
++        scoreOnBarKey, pinnedKey, videoWindowKey, bestFirstKey, remindTeamsKey, remindMinutesKey, autoSwitchKey, alertsKey,
++        channelRegionKey, regionKey, preferredGroupsKey, SportsFollows.key, SportsChannelLinks.key,
++        SportsLeagueNetwork.pickedKey
+     ]
+ 
+     var hideScores = false
+diff --git a/tvosApp/NuvioTV/Sources/Core/IPTV/SportsLeagueNetworks.swift b/tvosApp/NuvioTV/Sources/Core/IPTV/SportsLeagueNetworks.swift
+new file mode 100644
+index 0000000..d08edaf
+--- /dev/null
++++ b/tvosApp/NuvioTV/Sources/Core/IPTV/SportsLeagueNetworks.swift
+@@ -0,0 +1,92 @@
++import Foundation
++
++/// A league's or a sport's own channel, such as NFL Network, NBA TV or Golf Channel.
++struct SportsLeagueNetwork: Identifiable, Equatable, Sendable {
++    let id: String
++    let sport: String
++    let name: String
++    let mark: String
++    let color: UInt32
++    /// What the channel's name says.
++    let words: [String]
++    /// A name with one of these is another channel: RedZone isn't NFL Network.
++    var not: [String] = []
++
++    struct Tile: Identifiable, Equatable, Sendable {
++        let network: SportsLeagueNetwork
++        let channel: IPTVBaseChannel?
++        let others: [IPTVBaseChannel]
++        let isPicked: Bool
++        var id: String { network.id }
++    }
++
++    static let pickedKey = "nuvio.tv.settings.sports.leagueNetworks"
++
++    static let all: [SportsLeagueNetwork] = [
++        .init(id: "nfl", sport: "Football", name: "NFL Network", mark: "NFL", color: 0x1C4F9C, words: ["nfl network"], not: ["redzone", "red zone"]),
++        .init(id: "redzone", sport: "Football", name: "NFL RedZone", mark: "RZ", color: 0xA8322D, words: ["redzone", "red zone"]),
++        .init(id: "nbatv", sport: "Basketball", name: "NBA TV", mark: "NBA", color: 0x8A3B1F, words: ["nba tv"], not: ["canada"]),
++        .init(id: "nbatvca", sport: "Basketball", name: "NBA TV Canada", mark: "NBA", color: 0x5A3A8F, words: ["nba tv canada"]),
++        .init(id: "mlb", sport: "Baseball", name: "MLB Network", mark: "MLB", color: 0x1D6B5A, words: ["mlb network"], not: ["strike zone"]),
++        .init(id: "strikezone", sport: "Baseball", name: "MLB Strike Zone", mark: "SZ", color: 0x4B5870, words: ["strike zone"]),
++        .init(id: "nhl", sport: "Hockey", name: "NHL Network", mark: "NHL", color: 0x2F5D8A, words: ["nhl network"]),
++        .init(id: "golf", sport: "Golf", name: "Golf Channel", mark: "GC", color: 0x2E7D4F, words: ["golf channel"]),
++        .init(id: "tennis", sport: "Tennis", name: "Tennis Channel", mark: "TC", color: 0x7A8A22, words: ["tennis channel"]),
++        .init(id: "laliga", sport: "Soccer", name: "LaLiga TV", mark: "LL", color: 0xB5372E, words: ["laliga tv", "la liga tv"]),
++        .init(id: "ligue1", sport: "Soccer", name: "Ligue 1+", mark: "L1", color: 0x2A3F8F, words: ["ligue 1 plus"])
++    ]
++
++    /// Replays or an archive of the channel, not the channel.
++    private static let notTheChannel = ["replay", "replays", "24 7", "classic", "vault", "encore", "highlights"]
++
++    /// By the channels' names only, so that it need only be done again when the channels change.
++    static func find(in channels: [IPTVBaseChannel]) -> [String: [IPTVBaseChannel]] {
++        var found: [String: [IPTVBaseChannel]] = [:]
++        for channel in channels where channel.streamURL != nil && !IPTVNoticeChannel.isNotice(name: channel.name, group: channel.group) {
++            let name = SportsGuideShows.words(channel.name.replacingOccurrences(of: "+", with: " plus "))
++            func has(_ word: String) -> Bool { name.contains(" \(word) ") }
++            for network in all where network.words.contains(where: has) {
++                if network.not.contains(where: has) || notTheChannel.contains(where: has) { continue }
++                found[network.id, default: []].append(channel)
++            }
++        }
++        return found
++    }
++
++    /// The channel the viewer picked leads, else the best of those found.
++    static func tiles(
++        _ found: [String: [IPTVBaseChannel]], picked: [String: IPTVBaseChannel], options: SportsOptions
++    ) -> [Tile] {
++        all.map { network in
++            var list = found[network.id] ?? []
++            let near = list.filter { SportsChannelRegion.includes($0, options.channelRegion) }
++            if !near.isEmpty { list = near }
++            func rank(_ channel: IPTVBaseChannel) -> [Int] {
++                [options.preferredGroups.contains(channel.group) ? 0 : 1, -SportsChannelOrder.quality(channel.name)]
++            }
++            let sorted = list.map { (rank: rank($0), channel: $0) }
++                .sorted { $0.rank == $1.rank ? $0.channel.name < $1.channel.name : $0.rank.lexicographicallyPrecedes($1.rank) }
++                .map(\.channel)
++            let own = picked[network.id]
++            let lead = own ?? sorted.first
++            return Tile(network: network, channel: lead, others: sorted.filter { $0.id != lead?.id }, isPicked: own != nil)
++        }
++    }
++
++    // MARK: - Picked by hand
++
++    static func picked(_ defaults: UserDefaults) -> [String: String] {
++        defaults.string(forKey: pickedKey).flatMap { try? JSONDecoder().decode([String: String].self, from: Data($0.utf8)) } ?? [:]
++    }
++
++    /// nil: found by itself again.
++    static func pick(_ channelID: String?, for network: String, _ defaults: UserDefaults) {
++        var all = picked(defaults)
++        all[network] = channelID
++        guard !all.isEmpty, let data = try? JSONEncoder().encode(all) else {
++            defaults.removeObject(forKey: pickedKey)
++            return
++        }
++        defaults.set(String(decoding: data, as: UTF8.self), forKey: pickedKey)
++    }
++}
+diff --git a/tvosApp/NuvioTV/Sources/Core/IPTV/SportsOtherFeeds.swift b/tvosApp/NuvioTV/Sources/Core/IPTV/SportsOtherFeeds.swift
+index a02008d..357e788 100644
+--- a/tvosApp/NuvioTV/Sources/Core/IPTV/SportsOtherFeeds.swift
++++ b/tvosApp/NuvioTV/Sources/Core/IPTV/SportsOtherFeeds.swift
+@@ -424,6 +424,139 @@ actor SportsOtherFeeds {
+         }
+     }
+ 
++    // MARK: - Tables
++
++    /// The tables of the smaller hockey leagues and Minor League Baseball, read in ESPN's shape.
++    func standings(in league: IPTVSportsLeague, now: Date) async -> SportsStandings? {
++        let code = Self.code(league)
++        if league.rawValue.hasPrefix("hockeytech/") {
++            guard let seasons = await read(hockeyFeed(code, "seasons"), age: 12 * 3_600),
++                  let season = Self.hockeySeason(seasons, now: now),
++                  let data = await read(
++                    "\(Self.hockeyTech)feed=statviewfeed&view=teams&groupTeamsBy=division&context=overall&site_id=0&season=\(season)"
++                        + "&special=false&key=\(Self.hockeyKeys[code] ?? "")&client_code=\(code)"
++                        + "&league_id=\(Self.hockeyLeagueIDs[code] ?? "")&division=-1&sort=points&lang=en",
++                    age: 30 * 60
++                  ) else { return nil }
++            return SportsStandings.parse(Self.hockeyTable(data, league: league), league: league, now: now)
++        }
++        guard league.rawValue.hasPrefix("milb/") else { return nil }
++        let parts = Calendar.current.dateComponents([.year, .month], from: now)
++        guard let year = parts.year, let month = parts.month else { return nil }
++        // The season starts in spring: until then the last one stands.
++        let season = month < 3 ? year - 1 : year
++        guard let leagues = await read("\(Self.mlb)leagues?sportId=\(code)&season=\(season)", age: 12 * 3_600) else { return nil }
++        let names = Self.namesByID(leagues, "leagues")
++        guard !names.isEmpty, let data = await read(
++            "\(Self.mlb)standings?leagueId=\(names.keys.sorted().joined(separator: ","))&season=\(season)"
++                + "&standingsTypes=regularSeason&hydrate=team", age: 30 * 60
++        ) else { return nil }
++        let divisions = await read("\(Self.mlb)divisions?sportId=\(code)&season=\(season)", age: 12 * 3_600)
++            .map { Self.namesByID($0, "divisions") } ?? [:]
++        return SportsStandings.parse(Self.baseballTable(data, leagues: names, divisions: divisions), league: league, now: now)
++    }
++
++    private static func namesByID(_ data: Data, _ list: String) -> [String: String] {
++        let pairs = (object(data)[list] as? [[String: Any]] ?? []).compactMap { item -> (String, String)? in
++            guard let id = text(item, "id"), let name = text(item, "name") else { return nil }
++            return (id, name)
++        }
++        return Dictionary(pairs, uniquingKeysWith: { first, _ in first })
++    }
++
++    /// The regular season that runs, or the last one.
++    static func hockeySeason(_ data: Data, now: Date) -> String? {
++        let all = (object(data)["SiteKit"] as? [String: Any])?["Seasons"] as? [[String: Any]] ?? []
++        let day = DateFormatter()
++        day.locale = Locale(identifier: "en_US_POSIX")
++        day.dateFormat = "yyyy-MM-dd"
++        let today = day.string(from: now)
++        let regular = all.filter { text($0, "playoff") != "1" && text($0, "career") != "0" }
++        let season = regular.first { (text($0, "start_date") ?? "") <= today } ?? regular.first ?? all.first
++        return season.flatMap { text($0, "season_id") }
++    }
++
++    private static func stat(_ name: String, _ value: String?) -> [String: Any]? {
++        guard let value else { return nil }
++        return ["name": name, "displayValue": value, "value": Double(value) ?? 0]
++    }
++
++    static func hockeyTable(_ data: Data, league: IPTVSportsLeague) -> [String: Any] {
++        typealias JSON = [String: Any]
++        // A list of sections in brackets, sometimes with the real ones inside.
++        var words = String(decoding: data, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
++        if words.hasPrefix("("), let close = words.lastIndex(of: ")") {
++            words = String(words[words.index(after: words.startIndex)..<close])
++        }
++        let read = try? JSONSerialization.jsonObject(with: Data(words.utf8))
++        let top = read as? [JSON] ?? (read as? JSON)?["sections"] as? [JSON] ?? []
++        let sections = top.flatMap { section -> [JSON] in
++            let inner = section["sections"] as? [JSON] ?? []
++            return inner.isEmpty ? [section] : inner
++        }
++        let children = sections.compactMap { section -> JSON? in
++            let entries = (section["data"] as? [JSON] ?? []).compactMap { line -> JSON? in
++                guard let row = line["row"] as? JSON, let links = line["prop"] as? JSON,
++                      let id = (links["name"] as? JSON).flatMap({ text($0, "teamLink") })
++                        ?? (links["team_code"] as? JSON).flatMap({ text($0, "teamLink") }),
++                      let written = text(row, "name", "team_name") else { return nil }
++                // "x - Montréal Victoire": the letter says what they have won.
++                let parts = written.components(separatedBy: " - ")
++                let hasLetter = parts.count > 1 && parts[0].count <= 2 && parts[0] == parts[0].lowercased()
++                let name = hasLetter ? parts.dropFirst().joined(separator: " - ") : written
++                func number(_ key: String) -> Int? { text(row, key).flatMap { Int($0) } }
++                func sum(_ first: String, _ second: String) -> Int? {
++                    let both = [number(first), number(second)].compactMap { $0 }
++                    return both.isEmpty ? nil : both.reduce(0, +)
++                }
++                let stats = [
++                    stat("gamesPlayed", text(row, "games_played")),
++                    stat("wins", (number("wins") ?? sum("regulation_wins", "non_reg_wins")).map(String.init)),
++                    stat("losses", text(row, "losses")),
++                    stat("otLosses", (sum("ot_losses", "shootout_losses") ?? number("non_reg_losses")).map(String.init)),
++                    stat("points", text(row, "points")), stat("streak", text(row, "streak")),
++                    stat("rank", (number("rank") ?? number("overall_rank")).map(String.init)), stat("clincher", hasLetter ? parts[0] : nil)
++                ].compactMap { $0 }
++                return [
++                    "team": ["id": id, "displayName": name, "logos": [["href": "https://assets.leaguestat.com/\(code(league))/logos/\(id).png"]]] as JSON,
++                    "stats": stats
++                ]
++            }
++            guard !entries.isEmpty else { return nil }
++            return ["name": text(section, "title") ?? league.displayName, "standings": ["entries": entries] as JSON]
++        }
++        return ["children": children]
++    }
++
++    static func baseballTable(_ data: Data, leagues: [String: String], divisions: [String: String]) -> [String: Any] {
++        typealias JSON = [String: Any]
++        let children = (object(data)["records"] as? [JSON] ?? []).compactMap { record -> JSON? in
++            func name(_ part: String, _ names: [String: String]) -> String? {
++                (record[part] as? JSON).flatMap { text($0, "id") }.flatMap { names[$0] }
++            }
++            let entries = (record["teamRecords"] as? [JSON] ?? []).compactMap { line -> JSON? in
++                guard let team = line["team"] as? JSON, let id = text(team, "id"), let written = text(team, "name") else { return nil }
++                let stats = [
++                    stat("wins", text(line, "wins")), stat("losses", text(line, "losses")), stat("winPercent", text(line, "winningPercentage")),
++                    stat("gamesBehind", text(line, "gamesBack")),
++                    stat("streak", (line["streak"] as? JSON).flatMap { text($0, "streakCode") }),
++                    stat("rank", text(line, "divisionRank", "leagueRank"))
++                ].compactMap { $0 }
++                return [
++                    "team": [
++                        "id": id, "displayName": written, "logos": [["href": baseballLogo(id)?.absoluteString ?? ""]]
++                    ] as JSON,
++                    "stats": stats
++                ]
++            }
++            guard !entries.isEmpty else { return nil }
++            return [
++                "name": name("division", divisions) ?? name("league", leagues) ?? "Standings", "standings": ["entries": entries] as JSON
++            ]
++        }
++        return ["children": children]
++    }
++
+     // MARK: - A game's page
+ 
+     func summary(for event: IPTVSportsEvent) async -> IPTVSportsGameSummary? {
+diff --git a/tvosApp/NuvioTV/Sources/Core/IPTV/SportsStandings.swift b/tvosApp/NuvioTV/Sources/Core/IPTV/SportsStandings.swift
+new file mode 100644
+index 0000000..8f0d89e
+--- /dev/null
++++ b/tvosApp/NuvioTV/Sources/Core/IPTV/SportsStandings.swift
+@@ -0,0 +1,530 @@
++import Foundation
++
++/// A league's table: points tables, the American leagues' records and the drivers' championships.
++struct SportsStandings: Equatable, Sendable {
++    enum Kind: Equatable, Sendable {
++        /// Points tables (football, rugby, Australian football): P W D L GD PTS.
++        case table
++        /// American leagues: W L PCT GB STRK.
++        case record
++        /// Ice hockey: GP W L OTL PTS.
++        case hockey
++        /// The drivers' championship.
++        case racing
++    }
++
++    enum Grouping: String, CaseIterable, Identifiable, Sendable {
++        case division = "Division", conference = "Conference", league = "League"
++        var id: String { rawValue }
++    }
++
++    struct Column: Identifiable, Equatable, Sendable {
++        let key: String
++        let label: String
++        var id: String { key }
++    }
++
++    /// What a place leads to, such as the Champions League or relegation.
++    struct Zone: Equatable, Sendable {
++        let label: String
++        let color: UInt32
++    }
++
++    struct Row: Identifiable, Equatable, Sendable {
++        /// The team's (or driver's) number in its feed.
++        let id: String
++        let name: String
++        let shortName: String
++        let logo: URL?
++        var place: Int
++        /// What each column shows.
++        var values: [String: String]
++        /// Last results, oldest first: "WDLWW".
++        var form = ""
++        var zone: Zone?
++        /// American leagues: "x" in the playoffs, "y" won the division, "z" first in the conference, "e" out.
++        var clincher: String?
++        var clincherText: String?
++        var seed: Int?
++        /// Places moved since the last round: + up, - down.
++        var change: Int?
++        var record: String?
++        var home: String?
++        var road: String?
++        /// Sorts a view of several groups.
++        var sortValue = 0.0
++        var isDriver = false
++        var colorHex: String?
++        var alternateColorHex: String?
++
++        var streak: String? { values["streak"] }
++    }
++
++    /// A division, a conference, a group or the whole league. `parent`: its conference.
++    struct Group: Identifiable, Equatable, Sendable {
++        let name: String
++        var parent: String?
++        var rows: [Row]
++        var id: String { "\(parent ?? "")|\(name)" }
++    }
++
++    let league: IPTVSportsLeague
++    var season: String?
++    let kind: Kind
++    var columns: [Column]
++    var groups: [Group]
++    let readAt: Date
++
++    // MARK: - Views
++
++    var conferences: [String] {
++        var seen = Set<String>()
++        return groups.compactMap(\.parent).filter { seen.insert($0).inserted }
++    }
++
++    var hasDivisions: Bool { !conferences.isEmpty }
++
++    func shown(_ grouping: Grouping, conference: String?) -> [Group] {
++        guard hasDivisions else { return groups }
++        let chosen = conference.flatMap { conferences.contains($0) ? $0 : nil } ?? conferences[0]
++        switch grouping {
++        case .division: return groups.filter { $0.parent == chosen }
++        case .conference: return [Self.merged(chosen, groups.filter { $0.parent == chosen }.flatMap(\.rows), bySeed: true)]
++        case .league: return [Self.merged(league.displayName, groups.flatMap(\.rows), bySeed: false)]
++        }
++    }
++
++    private static func merged(_ name: String, _ rows: [Row], bySeed: Bool) -> Group {
++        let sorted = bySeed && rows.allSatisfy { $0.seed != nil }
++            ? rows.sorted { ($0.seed ?? 0) < ($1.seed ?? 0) } : rows.sorted { $0.sortValue > $1.sortValue }
++        return Group(name: name, parent: nil, rows: sorted.enumerated().map { index, row in
++            var row = row
++            row.place = index + 1
++            return row
++        })
++    }
++
++    func find(team name: String) -> (group: Group, row: Row)? {
++        for group in groups {
++            if let row = group.rows.first(where: { $0.name.caseInsensitiveCompare(name) == .orderedSame }) { return (group, row) }
++        }
++        return nil
++    }
++
++    /// "2nd in Premier League", "1st in AFC West".
++    func placeText(team name: String) -> String? {
++        guard let (group, row) = find(team: name) else { return nil }
++        return "\(Self.ordinal(row.place)) in \(groups.count == 1 ? league.displayName : Self.shortName(group.name))"
++    }
++
++    /// The lines under the last playoff places: after which place, and what they say.
++    func playoffLines(_ grouping: Grouping) -> [(after: Int, label: String)] {
++        let isConference = hasDivisions ? grouping == .conference : groups.count > 1
++        let isLeague = hasDivisions ? grouping == .league : groups.count == 1
++        switch league {
++        case .nfl: return isConference ? [(7, "Playoff line")] : []
++        case .nba: return isConference ? [(6, "Playoffs"), (10, "Play-In")] : []
++        case .nhl: return isConference ? [(8, "Playoff line")] : []
++        case .mlb: return isConference ? [(6, "Playoff line")] : []
++        case .mls: return isConference ? [(9, "Playoff line")] : []
++        case .basketballWnba: return isLeague ? [(8, "Playoff line")] : []
++        default: return []
++        }
++    }
++
++    static func ordinal(_ number: Int) -> String {
++        let ending: String
++        if (11...13).contains(number % 100) { ending = "th" } else {
++            switch number % 10 {
++            case 1: ending = "st"
++            case 2: ending = "nd"
++            case 3: ending = "rd"
++            default: ending = "th"
++            }
++        }
++        return "\(number)\(ending)"
++    }
++
++    static func shortName(_ group: String) -> String {
++        switch group {
++        case "American Football Conference": return "AFC"
++        case "National Football Conference": return "NFC"
++        case "American League": return "AL"
++        case "National League": return "NL"
++        default: return group
++        }
++    }
++
++    /// "17 points · 5 won, 2 drawn, 1 lost", "5–1 · 4 wins in a row".
++    func summary(_ row: Row) -> String {
++        let values = row.values
++        func joined(_ parts: [String?], _ separator: String) -> String? {
++            let text = parts.compactMap { $0 }.joined(separator: separator)
++            return text.isEmpty ? nil : text
++        }
++        func nonZero(_ value: String?) -> String? { value.flatMap { ["0", "", "–", "-"].contains($0) ? nil : $0 } }
++        let parts: [String?]
++        switch kind {
++        case .table:
++            parts = [
++                values["points"].map { "\($0) points" },
++                joined([values["wins"].map { "\($0) won" }, values["ties"].map { "\($0) drawn" }, values["losses"].map { "\($0) lost" }], ", "),
++                values["pointDifferential"].map { "goal difference \($0)" }
++            ]
++        case .hockey:
++            parts = [
++                values["points"].map { "\($0) points" },
++                joined([values["wins"], values["losses"], values["otLosses"]], "–"), Self.streakWords(row.streak)
++            ]
++        case .racing:
++            parts = [
++                values["points"].map { "\($0) points" },
++                nonZero(values["behind"]).map { "\($0.trimmingCharacters(in: CharacterSet(charactersIn: "-"))) behind the leader" }
++            ]
++        case .record:
++            parts = [
++                joined([values["wins"], values["losses"], nonZero(values["ties"])], "–"), Self.streakWords(row.streak),
++                nonZero(values["gamesBehind"]).map { "\($0) games behind" }
++            ]
++        }
++        return joined(parts, " · ") ?? ""
++    }
++
++    static func streakWords(_ streak: String?) -> String? {
++        guard let first = streak?.first, let count = streak.flatMap({ Int($0.dropFirst()) }), count > 1 else { return nil }
++        switch first {
++        case "W": return "\(count) wins in a row"
++        case "L": return "\(count) losses in a row"
++        default: return nil
++        }
++    }
++
++    static func clinchWords(_ letter: String) -> String {
++        switch letter {
++        case "x": return "In the playoffs"
++        case "y": return "Won the division"
++        case "z": return "First in the conference"
++        case "*": return "First in the league"
++        case "e": return "Out of the playoffs"
++        case "p": return "Won the Presidents' Trophy"
++        default: return "Clinched"
++        }
++    }
++
++    // MARK: - Which leagues have one
++
++    private static let racingTables: Set<IPTVSportsLeague> = [
++        .f1, .racingIrl, .racingNascarPremier, .racingNascarSecondary, .racingNascarTruck
++    ]
++
++    static func mayHaveTable(_ league: IPTVSportsLeague) -> Bool {
++        guard league != .all, league != .cricketInternational, !league.isCombat, league != .pdcDarts, league.espnPath != nil else { return false }
++        if racingTables.contains(league) { return true }
++        return !league.isFromGuide && !SportsLeagueCatalog.isSingleEvent(league)
++    }
++
++    /// The tables of what is followed: the teams' leagues with their European competitions, and the leagues.
++    static func leagues(of follows: SportsFollows) -> [IPTVSportsLeague] {
++        let european: [IPTVSportsLeague] = [.championsLeague, .soccerUefaEuropa, .soccerUefaEuropaConf]
++        let topFlights: Set<IPTVSportsLeague> = [.premierLeague, .laLiga, .serieA, .bundesliga, .soccerFra1, .soccerSco1, .superLig]
++        var seen = Set<IPTVSportsLeague>()
++        return follows.rows.flatMap { row -> [IPTVSportsLeague] in
++            switch row {
++            case .team(let team): return [team.league] + (topFlights.contains(team.league) ? european : [])
++            case .league(let league): return [league]
++            case .word: return []
++            }
++        }
++        .filter { mayHaveTable($0) && seen.insert($0).inserted }
++    }
++
++    // MARK: - ESPN's answer
++
++    static func address(_ league: IPTVSportsLeague) -> String? {
++        guard let path = league.espnPath else { return nil }
++        let byDivision = [IPTVSportsLeague.nfl, .nba, .nhl, .mlb].contains(league)
++        return "https://site.api.espn.com/apis/v2/sports/\(path)/standings" + (byDivision ? "?level=3" : "")
++    }
++
++    static func parse(_ data: Data, league: IPTVSportsLeague, now: Date) -> SportsStandings? {
++        guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }
++        return parse(root, league: league, now: now)
++    }
++
++    static func parse(_ root: [String: Any], league: IPTVSportsLeague, now: Date) -> SportsStandings? {
++        typealias JSON = [String: Any]
++        struct Leaf { let name: String; let parent: String?; let entries: [JSON] }
++        var leaves: [Leaf] = []
++        var season: String?
++        func walk(_ node: JSON, parent: String?, isRoot: Bool) {
++            let name = SportsOtherFeeds.text(node, "name", "abbreviation")
++            if let standings = node["standings"] as? JSON, let entries = standings["entries"] as? [JSON], !entries.isEmpty {
++                if season == nil { season = SportsOtherFeeds.text(standings, "seasonDisplayName", "season") }
++                leaves.append(Leaf(name: name ?? league.displayName, parent: parent, entries: entries))
++            }
++            for child in node["children"] as? [JSON] ?? [] { walk(child, parent: isRoot ? nil : name, isRoot: false) }
++        }
++        walk(root, parent: nil, isRoot: true)
++        guard let first = leaves.first else { return nil }
++
++        let isRacing = first.entries.first?["athlete"] != nil
++        // The drivers come first, then the constructors.
++        let used = isRacing ? [first] : leaves
++        let names = Set(used.flatMap { ($0.entries.first?["stats"] as? [JSON] ?? []).compactMap { $0["name"] as? String } })
++        let kind: Kind
++        if isRacing {
++            kind = .racing
++        } else if names.contains("otLosses") {
++            kind = .hockey
++        } else if league.isSoccer || (names.contains("points") && names.contains("ties") && !names.contains("winPercent")) {
++            kind = .table
++        } else {
++            kind = .record
++        }
++        let groups = used.map { Group(name: $0.name, parent: $0.parent, rows: rows($0.entries, kind: kind)) }.filter { !$0.rows.isEmpty }
++        guard !groups.isEmpty else { return nil }
++
++        let all = groups.flatMap(\.rows)
++        let hasTies = all.contains { !["", "0"].contains($0.values["ties"] ?? "") }
++        var columns = usualColumns(kind, hasTies: hasTies).filter { column in
++            all.contains { !($0.values[column.key] ?? "").isEmpty }
++        }
++        if columns.count < 2, !isRacing {
++            // A table in the feed's own words, such as cricket's: its columns as it calls them.
++            var seen = Set<String>()
++            let own = (used[0].entries.first?["stats"] as? [JSON] ?? []).compactMap { stat -> Column? in
++                guard let name = stat["name"] as? String, !["rank", "rankChange", "clincher", "playoffSeed"].contains(name),
++                      SportsOtherFeeds.text(stat, "displayValue") != nil, seen.insert(name).inserted else { return nil }
++                let label = SportsOtherFeeds.text(stat, "abbreviation", "shortDisplayName", "displayName") ?? name
++                return Column(key: name, label: String(label.uppercased().prefix(5)))
++            }
++            if own.count > 1 { columns = Array(own.prefix(7)) }
++        }
++        return SportsStandings(league: league, season: season, kind: kind, columns: columns, groups: groups, readAt: now)
++    }
++
++    private static func usualColumns(_ kind: Kind, hasTies: Bool) -> [Column] {
++        let list: [(String, String)]
++        switch kind {
++        case .table:
++            list = [("gamesPlayed", "P"), ("wins", "W"), ("ties", "D"), ("losses", "L"), ("pointDifferential", "GD"), ("points", "PTS")]
++        case .hockey:
++            list = [("gamesPlayed", "GP"), ("wins", "W"), ("losses", "L"), ("otLosses", "OTL"), ("points", "PTS"), ("streak", "STRK")]
++        case .racing:
++            list = [("points", "PTS"), ("behind", "BEHIND")]
++        case .record:
++            list = [("wins", "W"), ("losses", "L")] + (hasTies ? [("ties", "T")] : [])
++                + [("winPercent", "PCT"), ("gamesBehind", "GB"), ("streak", "STRK")]
++        }
++        return list.map { Column(key: $0.0, label: $0.1) }
++    }
++
++    private static func rows(_ entries: [[String: Any]], kind: Kind) -> [Row] {
++        let read = entries.compactMap { row($0, kind: kind) }
++        // The feed's own places, or its order where it gives none.
++        let ordered = read.allSatisfy { $0.place > 0 }
++            ? read.enumerated().sorted { ($0.element.place, $0.offset) < ($1.element.place, $1.offset) }.map(\.element) : read
++        let leader = ordered.first.flatMap { $0.values["points"].flatMap(Double.init) }
++        return ordered.enumerated().map { index, row in
++            var row = row
++            if row.place <= 0 { row.place = index + 1 }
++            if kind == .racing, let leader {
++                let points = row.values["points"].flatMap(Double.init)
++                row.values["behind"] = index == 0 ? "–" : points.map { "-\(plain(leader - $0))" } ?? "–"
++            }
++            return row
++        }
++    }
++
++    private static func plain(_ number: Double) -> String {
++        number == number.rounded() ? String(Int(number)) : String(format: "%.1f", number)
++    }
++
++    private static func row(_ entry: [String: Any], kind: Kind) -> Row? {
++        typealias JSON = [String: Any]
++        let team = entry["team"] as? JSON, driver = entry["athlete"] as? JSON
++        guard let who = team ?? driver, let id = SportsOtherFeeds.text(who, "id"),
++              let name = SportsOtherFeeds.text(who, "displayName", "name") else { return nil }
++        var stats: [String: JSON] = [:], byType: [String: String] = [:]
++        for stat in entry["stats"] as? [JSON] ?? [] {
++            if let name = stat["name"] as? String { stats[name] = stat }
++            if let type = (stat["type"] as? String)?.lowercased() { byType[type] = SportsOtherFeeds.text(stat, "summary", "displayValue") }
++        }
++        func number(_ name: String) -> Double? {
++            guard let value = stats[name]?["value"] else { return nil }
++            return (value as? NSNumber)?.doubleValue ?? (value as? String).flatMap(Double.init)
++        }
++        var values = stats.compactMapValues { SportsOtherFeeds.text($0, "displayValue") }
++        if kind == .racing, let points = values["championshipPts"] { values["points"] = points }
++        if values["gamesBehind"] == "-" { values["gamesBehind"] = "–" }
++
++        let logos = team?["logos"] as? [JSON]
++        let logo = logos?.first.flatMap { $0["href"] as? String } ?? (driver?["flag"] as? JSON)?["href"] as? String
++        var row = Row(
++            id: id, name: name, shortName: SportsOtherFeeds.text(who, "shortDisplayName", "shortName") ?? name,
++            logo: logo.flatMap { URL(string: $0) }, place: number("rank").map { Int($0) } ?? 0, values: values
++        )
++        if let note = entry["note"] as? JSON, let label = SportsOtherFeeds.text(note, "description") {
++            row.zone = Zone(label: label, color: color(note["color"] as? String) ?? zoneColor(label))
++        }
++        if let letter = values["clincher"], letter != "*", letter.count <= 2 {
++            row.clincher = letter
++            row.clincherText = stats["clincher"].flatMap { SportsOtherFeeds.text($0, "description") }
++        }
++        row.seed = number("playoffSeed").map { Int($0) }.flatMap { $0 > 0 ? $0 : nil }
++        row.change = number("rankChange").map { Int($0) }.flatMap { $0 == 0 ? nil : $0 }
++        row.record = byType["total"]
++        row.home = byType["home"]
++        row.road = byType["road"] ?? byType["away"]
++        row.isDriver = team == nil
++        switch kind {
++        case .table, .hockey, .racing:
++            row.sortValue = (number("points") ?? number("championshipPts") ?? 0) * 1_000 + (number("pointDifferential") ?? 0)
++        case .record:
++            row.sortValue = (number("winPercent") ?? 0) * 1_000 + (number("wins") ?? 0)
++        }
++        return row
++    }
++
++    /// "#81D6AC", now and then written "##B5E7CE".
++    static func color(_ written: String?) -> UInt32? {
++        guard let hex = written?.trimmingCharacters(in: CharacterSet(charactersIn: "# ")), hex.count == 6 else { return nil }
++        return UInt32(hex, radix: 16)
++    }
++
++    static func zoneColor(_ label: String) -> UInt32 {
++        let label = label.lowercased()
++        if label.contains("relegat") { return 0xE53935 }
++        if label.contains("champions") { return 0x2B7DE9 }
++        if label.contains("europa"), !label.contains("conference") { return 0xF39C12 }
++        if label.contains("conference") { return 0x27AE60 }
++        if label.contains("play") { return 0x8E6CEF }
++        if label.contains("promot") { return 0x2E9E5B }
++        return 0x5FA8E6
++    }
++
++    // MARK: - Form, colors and moves
++
++    /// Adds what games tell about the teams: their last five results and their colors.
++    func with(games: [IPTVSportsEvent]) -> SportsStandings {
++        guard kind != .racing else { return self }
++        var results: [String: [(date: Date, letter: Character)]] = [:]
++        var colors: [String: (String?, String?)] = [:]
++        for game in games where game.league == league {
++            let home = game.homeTeam.lowercased(), away = game.awayTeam.lowercased()
++            if game.homeColorHex != nil { colors[home] = (game.homeColorHex, game.homeAlternateColorHex) }
++            if game.awayColorHex != nil { colors[away] = (game.awayColorHex, game.awayAlternateColorHex) }
++            guard game.state == .final, let ours = game.homeScore.flatMap(Double.init), let theirs = game.awayScore.flatMap(Double.init) else { continue }
++            results[home, default: []].append((game.startDate, ours > theirs ? "W" : ours < theirs ? "L" : "D"))
++            results[away, default: []].append((game.startDate, theirs > ours ? "W" : theirs < ours ? "L" : "D"))
++        }
++        return mapped { row, _ in
++            let key = row.name.lowercased()
++            if row.form.isEmpty, let known = results[key] {
++                row.form = String(known.sorted { $0.date < $1.date }.suffix(5).map(\.letter))
++            }
++            if let color = colors[key] { (row.colorHex, row.alternateColorHex) = color }
++        }
++    }
++
++    /// The places at the last round, to tell who moved.
++    struct Memory: Codable, Equatable, Sendable {
++        var played = -1.0
++        var places: [String: Int] = [:]
++        var before: [String: Int] = [:]
++    }
++
++    func with(memory: Memory?) -> (table: SportsStandings, memory: Memory) {
++        var played = 0.0, places: [String: Int] = [:]
++        for group in groups {
++            for row in group.rows {
++                func number(_ key: String) -> Double? { row.values[key].flatMap(Double.init) }
++                places["\(group.name)|\(row.id)"] = row.place
++                played += number("gamesPlayed") ?? ((number("wins") ?? 0) + (number("losses") ?? 0) + (number("ties") ?? 0))
++                if kind == .racing { played += number("points") ?? 0 }
++            }
++        }
++        // Nothing to compare with yet, or a new season began.
++        guard let memory, played >= memory.played / 2 else { return (self, Memory(played: played, places: places, before: [:])) }
++        // A round was played since: the last table is what this one compares with.
++        let before = played > memory.played ? memory.places : memory.before
++        let table = mapped { row, group in
++            guard row.change == nil, let old = before["\(group.name)|\(row.id)"], old != row.place else { return }
++            row.change = old - row.place
++        }
++        return (table, Memory(played: max(played, memory.played), places: places, before: before))
++    }
++
++    private func mapped(_ edit: (inout Row, Group) -> Void) -> SportsStandings {
++        var table = self
++        table.groups = groups.map { group in
++            var changed = group
++            changed.rows = group.rows.map { row in
++                var row = row
++                edit(&row, group)
++                return row
++            }
++            return changed
++        }
++        return table
++    }
++}
++
++/// Reads the tables, and keeps each for an hour.
++actor SportsStandingsReader {
++    static let shared = SportsStandingsReader()
++
++    private let session: URLSession
++    private var tables: [IPTVSportsLeague: SportsStandings] = [:]
++    private var withoutTable: [IPTVSportsLeague: Date] = [:]
++    private let folder = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first?
++        .appendingPathComponent("sports-tables", isDirectory: true)
++
++    init(session: URLSession = .shared) {
++        self.session = session
++    }
++
++    func table(of league: IPTVSportsLeague) async -> SportsStandings? {
++        let now = Date()
++        if let table = tables[league], now.timeIntervalSince(table.readAt) < 3_600 { return table }
++        if let missing = withoutTable[league], now.timeIntervalSince(missing) < 12 * 3_600 { return nil }
++        guard SportsStandings.mayHaveTable(league) else { return nil }
++
++        let read: SportsStandings?
++        if SportsOtherFeeds.hasOwnSummary(league) {
++            read = await SportsOtherFeeds.shared.standings(in: league, now: now)
++        } else {
++            guard let address = SportsStandings.address(league), let url = URL(string: address) else { return nil }
++            var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 15)
++            request.setValue("NuvioTV", forHTTPHeaderField: "User-Agent")
++            guard let (data, response) = try? await session.data(for: request),
++                  let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else { return tables[league] }
++            read = SportsStandings.parse(data, league: league, now: now)
++            if read == nil { withoutTable[league] = now }
++        }
++        guard let read else { return tables[league] }
++
++        let games = read.kind == .racing ? [] : await IPTVSportsHubService.shared.fetchRecent(in: league, now: now)
++        let moved = read.with(games: games).with(memory: memory(of: league))
++        save(moved.memory, of: league)
++        tables[league] = moved.table
++        return moved.table
++    }
++
++    /// A cup or the like, which was found to have no table.
++    func hasNone(_ league: IPTVSportsLeague) -> Bool { withoutTable[league] != nil || !SportsStandings.mayHaveTable(league) }
++
++    private func file(_ league: IPTVSportsLeague) -> URL? {
++        folder?.appendingPathComponent(league.rawValue.replacingOccurrences(of: "/", with: "_") + ".json")
++    }
++
++    private func memory(of league: IPTVSportsLeague) -> SportsStandings.Memory? {
++        file(league).flatMap { try? Data(contentsOf: $0) }.flatMap { try? JSONDecoder().decode(SportsStandings.Memory.self, from: $0) }
++    }
++
++    private func save(_ memory: SportsStandings.Memory, of league: IPTVSportsLeague) {
++        guard let folder, let file = file(league), let data = try? JSONEncoder().encode(memory) else { return }
++        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
++        try? data.write(to: file)
++    }
++}
+diff --git a/tvosApp/NuvioTV/Sources/NuvioTVApp.swift b/tvosApp/NuvioTV/Sources/NuvioTVApp.swift
+index 82941de..e235c57 100644
+--- a/tvosApp/NuvioTV/Sources/NuvioTVApp.swift
++++ b/tvosApp/NuvioTV/Sources/NuvioTVApp.swift
+@@ -6969,7 +6969,7 @@ private struct TVMainTabView: View {
+     @FocusState private var railProfileFocus: String?
+     /// Counts the times focus has left the Nuvio sidebar for the page.
+     @State private var nuvioRailExitCount = 0
+-    @State private var selectedSettingsCategory: SettingsCategory = WhatsNewSettings.isDismissed() ? .account : .whatsNew
++    @State private var selectedSettingsCategory: SettingsCategory = .account
+     /// Settings' search, kept here as the category is: see `SettingsSearchState`.
+     @State private var settingsSearch = SettingsSearchState()
+     @State private var collectionDestinations: [CollectionHomeDestination] = []
+diff --git a/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVLiveView.swift b/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVLiveView.swift
+index cd74d39..9dc3ddc 100644
+--- a/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVLiveView.swift
++++ b/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVLiveView.swift
+@@ -122,6 +122,7 @@ struct IPTVLiveView: View {
+     var onOpenMultiview: ((IPTVMultiviewLaunchContext) -> Void)? = nil
+     /// Only the games page, as its own page of the main menu.
+     var isSportsPage = false
++    @AppStorage(SportsOptions.videoWindowKey) private var sportsVideoWindow = true
+     var onSearch: (() -> Void)?
+     var onFind: ((String) -> Void)?
+     @Environment(\.scenePhase) private var scenePhase
+@@ -686,6 +687,11 @@ struct IPTVLiveView: View {
+                             onTuneChannel: { channel in
+                                 playChannel(channel)
+                             },
++                            picture: sportsVideoWindow ? sportsPicture(activeChannel, isPreviewing: previewRequest != nil) : nil,
++                            playingChannelID: sportsVideoWindow ? inlinePreviewChannelID : nil,
++                            onWatchHere: { selectChannelForPreview($0, openFullscreenIfAlreadyPreviewing: false) },
++                            onReplay: { channel, programme in playCatchup(channel: channel, programme: programme) },
++                            isChannelShown: isShown,
+                             onExitToSidebar: isSportsPage ? nil : { returnToSidebarCurrentTab() }
+                         )
+                     } else if activeSidebarItem == .liveTV, !preparedLineup.baseChannels.isEmpty {
+@@ -1671,8 +1677,11 @@ struct IPTVLiveView: View {
+                 vodFocusRequestID = UUID()
+             }
+         case .sportsNow:
+-            inlinePreviewChannelID = nil
+-            stopInlinePreview(releaseAetherEngine: true)
++            // With the video window, what was playing stays on.
++            if !sportsVideoWindow {
++                inlinePreviewChannelID = nil
++                stopInlinePreview(releaseAetherEngine: true)
++            }
+             selectedCategory = Self.allCategoriesID
+             recomputeCategories()
+             recomputeVisibleChannels()
+@@ -2535,6 +2544,29 @@ struct IPTVLiveView: View {
+     }
+ 
+     // MARK: - Display Model & Cached Data Mapping
++    /// Whether this page shows the live picture beside its content. Sports does with its video window.
++    private var showsPicture: Bool {
++        IPTVLiveFocusPolicy.showsInlinePreview(for: activeSidebarItem) || (activeSidebarItem == .sportsNow && sportsVideoWindow)
++    }
++
++    private func sportsPicture(_ channel: IPTVBaseChannel?, isPreviewing: Bool) -> AnyView {
++        AnyView(IPTVOneScreenPicture(
++            channel: inlinePreviewChannelID == nil ? nil : channel,
++            player: isFullscreenPreviewTransitionActive ? nil : inlinePreviewPlayer,
++            aether: isFullscreenPreviewTransitionActive ? nil : inlineAetherPreviewController,
++            aetherIsReady: inlineAetherPreviewIsReady,
++            isLoading: isPreviewing && !inlinePreviewIsReady && !inlineAetherPreviewIsReady && inlinePreviewErrorMessage == nil
++                && !isFullscreenPreviewTransitionActive,
++            message: isPreviewing ? inlinePreviewErrorMessage : nil,
++            onReady: { player, channelID in markInlinePreviewReady(for: player, channelID: channelID) }
++        ))
++    }
++
++    private func isShown(_ channel: IPTVBaseChannel) -> Bool {
++        !lockedGroups.contains(channel.group) && !categoryPreferences.hiddenGroupIDs.contains(channel.group)
++            && !channelPreferences.hiddenChannelKeys.contains(channel.id)
++    }
++
+     private var activeSelectedChannel: IPTVBaseChannel? {
+         if let selectedChannelID, let found = preparedLineup.baseChannelsByID[selectedChannelID] {
+             return found
+@@ -3530,7 +3562,7 @@ struct IPTVLiveView: View {
+     private func eligibleInlinePreviewRequest(for channel: IPTVBaseChannel) -> IPTVInlinePreviewRequestKey? {
+         guard isActive, !loading,
+               liveOptions.showPreview || activeSidebarItem != .liveTV,
+-              IPTVLiveFocusPolicy.showsInlinePreview(for: activeSidebarItem),
++              showsPicture,
+               inlinePreviewChannelID == channel.id,
+               selectedChannelID == channel.id, scenePhase == .active, !showingCredentialsModal,
+               !PictureInPictureManager.shared.isPictureInPictureActive,
+@@ -3862,7 +3894,7 @@ struct IPTVLiveView: View {
+ 
+     private func resumeInlinePreviewAfterFullscreenReturnIfNeeded() {
+         guard isActive, scenePhase == .active, !showingCredentialsModal else { return }
+-        guard IPTVLiveFocusPolicy.showsInlinePreview(for: activeSidebarItem) else {
++        guard showsPicture else {
+             externalFullscreenReturnChannelID = nil
+             inlinePreviewChannelID = nil
+             IPTVLivePreviewHandoffStore.shared.endFullscreenSessionWithoutReturn()
+@@ -4053,7 +4085,7 @@ struct IPTVLiveView: View {
+         headers: [String: String] = [:],
+         programmes: [IPTVProgramme] = []
+     ) {
+-        if IPTVLiveFocusPolicy.showsInlinePreview(for: activeSidebarItem) {
++        if showsPicture {
+             externalFullscreenReturnChannelID = id
+             IPTVLivePreviewHandoffStore.shared.beginFullscreenSession(channelID: id)
+         } else {
+@@ -4102,7 +4134,7 @@ struct IPTVLiveView: View {
+             },
+             onChannelTuned: { tunedChannel in
+                 selectedChannelID = tunedChannel.id
+-                if IPTVLiveFocusPolicy.showsInlinePreview(for: activeSidebarItem) {
++                if showsPicture {
+                     externalFullscreenReturnChannelID = tunedChannel.id
+                     IPTVLivePreviewHandoffStore.shared.beginFullscreenSession(channelID: tunedChannel.id)
+                 } else {
+diff --git a/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVSportsHubView.swift b/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVSportsHubView.swift
+index 758b058..7e5d287 100644
+--- a/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVSportsHubView.swift
++++ b/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVSportsHubView.swift
+@@ -1,9 +1,17 @@
+ import SwiftUI
+ 
+-/// Dedicated Sports Hub showing live game scorecards, upcoming schedules across
+-/// major leagues matched to configured Live TV channels/add-ons, plus live
+-/// sports detected directly from EPG listings.
++/// The Sports page of the Android TV app: the viewer's own teams, every game day by day, the
++/// leagues' tables and the leagues' own channels, with the picture beside them.
+ struct IPTVSportsHubView: View {
++    enum Page: Hashable {
++        case mine
++        case all
++        case tables
++        case networks
++        /// My Sports for one sport only.
++        case sport(String)
++    }
++
+     let profileID: String
+     let channels: [IPTVBaseChannel]
+     let epgSportsChannels: [IPTVBaseChannel]
+@@ -16,31 +24,54 @@ struct IPTVSportsHubView: View {
+     let onUpdateSportsPreferences: (IPTVSportsPreferences) -> Void
+     let onOpenSettings: () -> Void
+     let onTuneChannel: (IPTVBaseChannel) -> Void
++    /// The video window. nil: it is off, and channels open full screen.
++    var picture: AnyView?
++    var playingChannelID: String?
++    var onWatchHere: (IPTVBaseChannel) -> Void = { _ in }
++    var onReplay: (IPTVBaseChannel, IPTVProgramme) -> Void = { _, _ in }
++    /// False for hidden and locked channels.
++    var isChannelShown: (IPTVBaseChannel) -> Bool = { _ in true }
+     /// Nil on the main menu's games page: Back then opens the main menu.
+     let onExitToSidebar: (() -> Void)?
+ 
+-    @State private var selectedLeague: IPTVSportsLeague = .all
++    private struct Row: Identifiable, Equatable {
++        let id: String
++        let title: String
++        let games: [IPTVSportsMatchedEvent]
++        /// Where the row opens: the first game that isn't over.
++        let first: Int
++        var team: SportsTeam?
++    }
++
+     @AppStorage(LiveTVOptions.hideScoresKey) private var hideScores = false
+     @AppStorage(LiveTVOptions.onlyMyGamesKey) private var onlyMyGames = false
+-    @State private var liveOnlyFilter = false
+     @ObservedObject private var watcher = SportsGameWatcher.shared
+     @AppStorage(SportsOptions.pinnedKey) private var pinsAreOn = true
+-    /// The viewer's own teams and leagues instead of all games.
+-    @State private var isMySports = false
++    @State private var page = Page.all
+     @State private var hasChosenPage = false
++    @State private var day = 0
++    /// What the feeds had for each day that was looked at.
++    @State private var days: [Int: [IPTVSportsMatchedEvent]] = [:]
++    @State private var sections = SportsDays.Sections()
++    @State private var liveCount = 0
+     @State private var myEvents: [IPTVSportsMatchedEvent] = []
++    @State private var rows: [Row] = []
++    @State private var tables: [IPTVSportsLeague: SportsStandings] = [:]
++    /// The game whose table is open.
++    @State private var tableRequest: SportsTablesPage.Request?
+     @State private var showingTeams = false
+     @FocusState private var teamsFocused: Bool
+-    @State private var matchedEvents: [IPTVSportsMatchedEvent] = []
+     @State private var isLoading = false
+     @State private var selectedDetailEvent: IPTVSportsMatchedEvent?
+     @State private var showingCustomizeSheet = false
+     @State private var pdcDartsAPIKeyVersion = 0
+     @State private var lastOpenedEventID: String?
+     @State private var pendingTuneChannel: IPTVBaseChannel?
++    @State private var pendingReplay: IPTVSportsMatchedEvent?
+     @State private var pendingOpenSettingsAfterDetailDismiss = false
++    @State private var notice: String?
+     private static let gamesID = "games"
+-    @FocusState private var liveOnlyFocused: Bool
++    @FocusState private var focusedPage: Page?
+     @FocusState private var customizeFocused: Bool
+     @FocusState private var focusedEventID: String?
+     @FocusState private var focusedEPGChannelID: String?
+@@ -55,44 +86,79 @@ struct IPTVSportsHubView: View {
+ 
+     private let upcomingDateFormatter: DateFormatter = {
+         let f = DateFormatter()
+-        f.setLocalizedDateFormatFromTemplate("MMMd")
++        f.setLocalizedDateFormatFromTemplate("EEEMMMd")
+         return f
+     }()
+ 
++    private var isWindowOn: Bool { picture != nil && !channels.isEmpty }
++
++    private var showsRows: Bool {
++        switch page {
++        case .mine, .sport: return true
++        case .all, .tables, .networks: return false
++        }
++    }
++
+     private func upcomingText(_ event: IPTVSportsEvent) -> String {
+         guard !event.hasTime else { return formattedUpcomingTime(for: event.startDate) }
+         let day = upcomingDateFormatter.string(from: event.startDate)
+         return event.statusText.isEmpty ? day : "\(day) · \(event.statusText)"
+     }
+ 
++    private func finishedText(_ event: IPTVSportsEvent) -> String {
++        let status = event.statusText.trimmingCharacters(in: .whitespacesAndNewlines)
++        return "\(status.isEmpty ? "Final" : status) · \(upcomingDateFormatter.string(from: event.startDate))"
++    }
++
+     private func formattedUpcomingTime(for date: Date) -> String {
+         let timeText = startTimeFormatter.string(from: date)
+-        if abs(date.timeIntervalSince(guideNow)) < 20 * 3600 {
+-            return timeText
+-        }
++        if Calendar.current.isDate(date, inSameDayAs: guideNow) { return timeText }
+         return "\(upcomingDateFormatter.string(from: date)) · \(timeText)"
+     }
+ 
+-    private var filteredMatchedEvents: [IPTVSportsMatchedEvent] {
+-        matchedEvents.filter { item in
+-            guard sportsPreferences.isEnabled(item.event.league) else { return false }
+-            if selectedLeague != .all && item.event.league != selectedLeague { return false }
+-            if liveOnlyFilter && item.event.state != .live { return false }
+-            if onlyMyGames && item.channelMatches.isEmpty && !watcher.follows.follows(item.event) { return false }
+-            return item.event.state != .final
+-        }
+-    }
+-
+-    private var pageEvents: [IPTVSportsMatchedEvent] {
+-        isMySports ? myEvents.filter { !liveOnlyFilter || $0.event.state == .live } : filteredMatchedEvents
+-    }
++    // MARK: - What is shown
+ 
+-    private var liveMatchedEvents: [IPTVSportsMatchedEvent] {
+-        pageEvents.filter { $0.event.state == .live }
++    private func updateSections() {
++        let now = Date()
++        let start = SportsDays.start(of: day, now: now), end = SportsDays.start(of: day + 1, now: now)
++        sections = SportsDays.sections(
++            days[day] ?? [], from: start, to: end, now: now, follows: watcher.follows, preferences: sportsPreferences,
++            onlyMyChannels: onlyMyGames && !channels.isEmpty
++        )
++        if day == 0 { liveCount = sections.live.count }
++    }
++
++    private func updateRows() {
++        let now = Date(), follows = watcher.follows
++        var chosen: Set<IPTVSportsLeague>?
++        if case .sport(let title) = page { chosen = SportsDays.followed(follows).first { $0.title == title }?.leagues }
++        let events = chosen.map { leagues in myEvents.filter { leagues.contains($0.event.league) } } ?? myEvents
++        var result: [Row] = []
++        let soon = SportsDays.liveAndUpcoming(events, follows: follows, now: now)
++        if !soon.isEmpty { result.append(Row(id: "up", title: "Live & Upcoming", games: soon, first: 0)) }
++        for row in follows.rows {
++            var team: SportsTeam?
++            switch row {
++            case .team(let followed):
++                if let chosen, !chosen.contains(followed.league) { continue }
++                team = followed
++            case .league(let league):
++                if let chosen, !chosen.contains(league) { continue }
++            case .word:
++                if chosen != nil { continue }
++            }
++            let line = SportsDays.timeline(row, events, now: now)
++            result.append(Row(id: row.id, title: row.title, games: line.games, first: line.first, team: team))
++        }
++        rows = result
+     }
+ 
+-    private var upcomingMatchedEvents: [IPTVSportsMatchedEvent] {
+-        pageEvents.filter { $0.event.state == .upcoming }
++    private func open(_ chosen: Page) {
++        hasChosenPage = true
++        tableRequest = nil
++        guard page != chosen else { return }
++        page = chosen
++        updateRows()
+     }
+ 
+     var body: some View {
+@@ -100,111 +166,47 @@ struct IPTVSportsHubView: View {
+             headerRow
+                 .focusSection()
+ 
+-            if !sportsPreferences.filterBarLeagues.isEmpty || !watcher.follows.isEmpty {
+-                leagueFilterBar
++            if page == .all, tableRequest == nil {
++                dayBar
+                     .focusSection()
+             }
+ 
+-            ScrollViewReader { proxy in
+-            ScrollView(.vertical, showsIndicators: false) {
+-                    LazyVStack(alignment: .leading, spacing: 26) {
+-                        if isLoading && matchedEvents.isEmpty {
+-                            HStack(spacing: 12) {
+-                                ProgressView()
+-                                Text(L10n.string("iptv_sports_loading", fallback: "Loading live scores & matchups…"))
+-                                    .font(.system(size: 20, weight: .medium))
+-                                    .foregroundStyle(.white.opacity(0.72))
+-                            }
+-                            .padding(.vertical, 24)
+-                        }
+-
+-                        if isMySports { mySports }
+-
+-                        if !isMySports, !liveMatchedEvents.isEmpty {
+-                            sectionHeader(
+-                                L10n.string("iptv_sports_live_now", fallback: "Live Games"),
+-                                count: liveMatchedEvents.count
+-                            )
+-                            eventGrid(liveMatchedEvents)
+-                        }
+-
+-                        if !isMySports, !upcomingMatchedEvents.isEmpty {
+-                            sectionHeader(
+-                                L10n.string("iptv_sports_upcoming", fallback: "Upcoming Games"),
+-                                count: upcomingMatchedEvents.count
+-                            )
+-                            eventGrid(Array(upcomingMatchedEvents.prefix(24)))
+-                        }
+-
+-                        if !isMySports && !epgSportsChannels.isEmpty && (selectedLeague == .all || !liveOnlyFilter) {
+-                            sectionHeader(
+-                                L10n.string("iptv_sports_channels_on_now", fallback: "On Your Sports Channels Now"),
+-                                count: epgSportsChannels.count
+-                            )
+-                            ScrollView(.horizontal, showsIndicators: false) {
+-                                LazyHStack(spacing: 16) {
+-                                    ForEach(epgSportsChannels) { channel in
+-                                        epgSportsChannelCard(channel)
+-                                    }
+-                                }
+-                                .padding(.vertical, 4)
+-                            }
+-                        }
+-
+-                        if isMySports {
+-                            EmptyView()
+-                        } else if sportsPreferences.enabledRankedLeagues.isEmpty {
+-                            VStack(alignment: .leading, spacing: 14) {
+-                                Text(L10n.string(
+-                                    "iptv_sports_all_disabled",
+-                                    fallback: "All sports leagues are disabled. Choose Customize to turn them back on."
+-                                ))
+-                                .font(.system(size: 21, weight: .medium))
+-                                .foregroundStyle(.white.opacity(0.72))
+-
+-                                Button {
+-                                    showingCustomizeSheet = true
+-                                } label: {
+-                                    Label(
+-                                        L10n.string("iptv_sports_customize", fallback: "Customize"),
+-                                        systemImage: "slider.horizontal.3"
+-                                    )
+-                                    .font(.system(size: 19, weight: .semibold))
+-                                    .foregroundColor(.white)
+-                                    .padding(.horizontal, 22)
+-                                    .padding(.vertical, 12)
+-                                    .background(Capsule().fill(Color.white.opacity(0.14)))
+-                                    .overlay(IPTVFocusOutline(shape: Capsule()))
+-                                }
+-                                .buttonStyle(PosterCardButtonStyle())
+-                            }
+-                            .padding(.vertical, 24)
+-                        } else if !isLoading && liveMatchedEvents.isEmpty && upcomingMatchedEvents.isEmpty && epgSportsChannels.isEmpty {
+-                            Text(L10n.string("iptv_empty_sports_now", fallback: "No live sports matchups found right now."))
+-                                .font(.system(size: 21, weight: .medium))
+-                                .foregroundStyle(.white.opacity(0.62))
+-                                .padding(.vertical, 36)
+-                        }
+-                    }
+-                    .padding(.top, 6)
+-                    .padding(.bottom, 48)
+-                    .id(Self.gamesID)
++            if showsRows, isWindowOn, tableRequest == nil {
++                // The big picture on top, with the rows across the whole page below it.
++                HStack(alignment: .top, spacing: 24) {
++                    nowPlaying
++                        .frame(maxWidth: .infinity, alignment: .topLeading)
++                    window
++                        .frame(width: 560)
+                 }
+-                .ignoresSafeArea(.container, edges: .bottom)
+                 .focusSection()
+-                // tvOS doesn't get from the games to the main menu by itself: first to the top,
+-                // where the next Back opens the menu.
+-                .onExitCommand(perform: onExitToSidebar ?? {
+-                    proxy.scrollTo(Self.gamesID, anchor: .top)
+-                    liveOnlyFocused = true
+-                })
++                content
++            } else if isWindowOn {
++                HStack(alignment: .top, spacing: 28) {
++                    content
++                        .frame(maxWidth: .infinity)
++                    VStack(alignment: .leading, spacing: 16) {
++                        window
++                        nowPlaying
++                    }
++                    .frame(maxWidth: .infinity, alignment: .topLeading)
++                    .focusSection()
++                }
++            } else {
++                content
+             }
+         }
++        .overlay(alignment: .bottom) { noticeBar }
+         .onExitCommand(perform: onExitToSidebar)
+-        .onChange(of: sportsPreferences, initial: true) { _, prefs in
+-            if !prefs.filterBarLeagues.contains(selectedLeague) {
+-                selectedLeague = prefs.filterBarLeagues.first ?? .all
+-            }
++        .onPlayPauseCommand {
++            if let item = focusedItem { quickWatch(item) }
++        }
++        .onChange(of: sportsPreferences) { _, _ in updateSections() }
++        .onChange(of: onlyMyGames) { _, _ in updateSections() }
++        .onChange(of: watcher.follows) { _, follows in
++            if case .sport(let title) = page, !SportsDays.followed(follows).contains(where: { $0.title == title }) { page = .mine }
++            updateSections()
++            updateRows()
+         }
+         .onChange(of: focusRequestID, initial: true) { _, requestID in
+             pendingInitialFocus = true
+@@ -214,13 +216,13 @@ struct IPTVSportsHubView: View {
+             guard !loading, pendingInitialFocus else { return }
+             focusEntryItem(requestID: focusRequestID)
+         }
+-        .task(id: "\(isActive)|\(profileID)|\(pdcDartsAPIKeyVersion)|\(channels.count)|\(guideByChannel.count)|\(sportsPreferences.enabledRankedLeagues.map(\.rawValue).joined(separator: ","))|\(watcher.follows.rows.map(\.id).joined(separator: ","))") {
++        .task(id: loadKey) {
+             guard isActive else { return }
+-            if watcher.follows.isEmpty { isMySports = false } else if !hasChosenPage { isMySports = true }
++            if !hasChosenPage { page = watcher.follows.isEmpty ? .all : .mine }
+             await loadAndMatch(forceRefresh: false)
+             // The scores stay up to date while the page is open.
+             while !Task.isCancelled {
+-                try? await Task.sleep(for: .seconds(120))
++                try? await Task.sleep(for: .seconds(sections.live.isEmpty ? 120 : 60))
+                 guard !Task.isCancelled else { return }
+                 await loadAndMatch(forceRefresh: false, isQuiet: true)
+             }
+@@ -250,6 +252,16 @@ struct IPTVSportsHubView: View {
+                     selectedDetailEvent = nil
+                 },
+                 onLinksChanged: { Task { await loadAndMatch(forceRefresh: false, isQuiet: true) } },
++                onReplay: replay(of: eventItem) == nil ? nil : {
++                    pendingReplay = eventItem
++                    selectedDetailEvent = nil
++                },
++                onTable: !SportsStandings.mayHaveTable(eventItem.event.league) || hideScores ? nil : {
++                    tableRequest = SportsTablesPage.Request(
++                        league: eventItem.event.league, teams: [eventItem.event.homeTeam, eventItem.event.awayTeam], game: eventItem
++                    )
++                    selectedDetailEvent = nil
++                },
+                 onDismiss: {
+                     selectedDetailEvent = nil
+                 }
+@@ -283,151 +295,395 @@ struct IPTVSportsHubView: View {
+         }
+     }
+ 
+-    private var headerRow: some View {
+-        HStack(spacing: 16) {
+-            VStack(alignment: .leading, spacing: 4) {
+-                Text(L10n.string("iptv_sports_hub_title", fallback: "Sports Hub"))
+-                    .font(.system(size: 36, weight: .bold))
+-                    .foregroundStyle(.white)
+-                Text(L10n.format(
+-                    "iptv_sports_hub_subtitle",
+-                    fallback: "%d live matchups · matched to %d channels",
+-                    liveMatchedEvents.count,
+-                    channels.count
+-                ))
+-                .font(.system(size: 20, weight: .medium))
+-                .foregroundStyle(.white.opacity(0.75))
+-            }
++    private var loadKey: String {
++        [
++            "\(isActive)", profileID, "\(pdcDartsAPIKeyVersion)", "\(channels.count)", "\(guideByChannel.count)", "\(showsRows)", "\(day)",
++            sportsPreferences.enabledRankedLeagues.map(\.rawValue).joined(separator: ","),
++            watcher.follows.rows.map(\.id).joined(separator: ",")
++        ].joined(separator: "|")
++    }
+ 
+-            Spacer()
++    // MARK: - The top bar
+ 
+-            Button {
+-                liveOnlyFilter.toggle()
+-            } label: {
+-                Label(
+-                    L10n.string("iptv_sports_live_only", fallback: "Live Only"),
+-                    systemImage: liveOnlyFilter ? "dot.radiowaves.left.and.right" : "circle"
+-                )
+-                .font(.system(size: 20, weight: .semibold))
+-                .foregroundColor(liveOnlyFilter ? .black : .white)
+-                .padding(.horizontal, 22)
+-                .padding(.vertical, 11)
+-                .background(Capsule().fill(liveOnlyFilter ? Color.white : Color.white.opacity(0.14)))
+-                .overlay(IPTVFocusOutline(shape: Capsule(), color: liveOnlyFilter ? .black.opacity(0.8) : nil))
++    private var headerRow: some View {
++        HStack(spacing: 20) {
++            Text("Sports")
++                .font(.system(size: 36, weight: .bold))
++                .foregroundStyle(.white)
++            ScrollView(.horizontal, showsIndicators: false) {
++                HStack(spacing: 12) {
++                    pagePill("My Sports", "star.fill", .mine)
++                    pagePill(liveCount > 0 ? "All Events · \(liveCount) live" : "All Events", "square.grid.2x2.fill", .all)
++                    pagePill("Tables", "trophy.fill", .tables)
++                    pagePill("League Networks", "antenna.radiowaves.left.and.right", .networks)
++                    let sports = SportsDays.followed(watcher.follows)
++                    if sports.count > 1 {
++                        Rectangle().fill(Color.white.opacity(0.18)).frame(width: 2, height: 28)
++                        ForEach(sports) { sport in pagePill(nil, sport.icon, .sport(sport.title), label: sport.title) }
++                    }
++                }
++                .padding(.vertical, 4)
++                .padding(.horizontal, 4)
++            }
++            if showsRows {
++                Button {
++                    showingTeams = true
++                } label: {
++                    Self.pillLabel("Follow Teams & Leagues", "pencil", isSelected: false)
++                }
++                .buttonStyle(PosterCardButtonStyle())
++                .focused($teamsFocused)
++                .accessibilityIdentifier("avonio.sports.teams")
+             }
++        }
++        .frame(height: 60)
++    }
++
++    private func pagePill(_ title: String?, _ icon: String, _ chosen: Page, label: String? = nil) -> some View {
++        Button { open(chosen) } label: { Self.pillLabel(title, icon, isSelected: page == chosen) }
+             .buttonStyle(PosterCardButtonStyle())
+-            .focused($liveOnlyFocused)
++            .focused($focusedPage, equals: chosen)
++            .accessibilityLabel(label ?? title ?? "")
++            .accessibilityAddTraits(page == chosen ? .isSelected : [])
++            .accessibilityIdentifier("avonio.sports.page.\(label ?? title?.components(separatedBy: " · ").first ?? "")")
++    }
+ 
+-            Button {
+-                showingTeams = true
+-            } label: {
+-                Label(L10n.string("avonio_sports_my_teams", fallback: "My Teams"), systemImage: "star")
+-                    .font(.system(size: 20, weight: .semibold))
+-                    .foregroundColor(.white)
+-                    .padding(.horizontal, 22)
+-                    .padding(.vertical, 11)
+-                    .background(Capsule().fill(Color.white.opacity(0.14)))
+-                    .overlay(IPTVFocusOutline(shape: Capsule()))
++    private static func pillLabel(_ title: String?, _ icon: String?, isSelected: Bool) -> some View {
++        HStack(spacing: 10) {
++            if let icon { Image(systemName: icon) }
++            if let title { Text(title).lineLimit(1) }
++        }
++        .font(.system(size: 20, weight: isSelected ? .bold : .medium))
++        .foregroundColor(isSelected ? .black : .white)
++        .padding(.horizontal, 20)
++        .padding(.vertical, 10)
++        .background(Capsule().fill(isSelected ? Color.white : Color.white.opacity(0.14)))
++        .overlay(IPTVFocusOutline(shape: Capsule(), color: isSelected ? .black.opacity(0.8) : nil))
++        .fixedSize()
++    }
++
++    private var dayBar: some View {
++        ScrollViewReader { proxy in
++            ScrollView(.horizontal, showsIndicators: false) {
++                HStack(spacing: 10) {
++                    ForEach(-SportsDays.back...SportsDays.ahead, id: \.self) { offset in
++                        Button {
++                            day = offset
++                            updateSections()
++                        } label: {
++                            Self.pillLabel(SportsDays.title(of: offset, now: guideNow), nil, isSelected: day == offset)
++                        }
++                        .buttonStyle(PosterCardButtonStyle())
++                        .accessibilityIdentifier("avonio.sports.day.\(offset)")
++                        .id(offset)
++                    }
++                }
++                .padding(4)
+             }
+-            .buttonStyle(PosterCardButtonStyle())
+-            .focused($teamsFocused)
+-            .accessibilityIdentifier("avonio.sports.teams")
++            .onAppear { proxy.scrollTo(max(day - 1, -SportsDays.back), anchor: .leading) }
++        }
++        .frame(height: 56)
++    }
+ 
+-            Button {
+-                showingCustomizeSheet = true
+-            } label: {
+-                Label(
+-                    L10n.string("iptv_sports_customize", fallback: "Customize"),
+-                    systemImage: "slider.horizontal.3"
++    // MARK: - The games
++
++    @ViewBuilder
++    private var content: some View {
++        if let tableRequest {
++            SportsTablesPage(
++                leagues: SportsStandings.leagues(of: watcher.follows), request: tableRequest, hideScores: hideScores,
++                guideNow: guideNow, onOpen: { openGame($0) }, onWatch: { game in Task { await watchGame(game) } }
++            )
++            .id(tableRequest.id)
++            .onExitCommand {
++                self.tableRequest = nil
++                // Back to the game the table was opened from.
++                if let game = tableRequest.game { selectedDetailEvent = game }
++            }
++        } else {
++            switch page {
++            case .tables:
++                SportsTablesPage(
++                    leagues: SportsStandings.leagues(of: watcher.follows), request: nil, hideScores: hideScores,
++                    guideNow: guideNow, onOpen: { openGame($0) }, onWatch: { game in Task { await watchGame(game) } }
+                 )
+-                .font(.system(size: 20, weight: .semibold))
+-                .foregroundColor(.white)
+-                .padding(.horizontal, 22)
+-                .padding(.vertical, 11)
+-                .background(Capsule().fill(Color.white.opacity(0.14)))
+-                .overlay(IPTVFocusOutline(shape: Capsule()))
++                .onExitCommand(perform: onExitToSidebar ?? { focusedPage = .tables })
++            case .networks:
++                SportsLeagueNetworksPage(
++                    channels: channels, guideByChannel: guideByChannel, now: guideNow, columns: isWindowOn ? 2 : 3,
++                    playingChannelID: playingChannelID, timeFormatter: startTimeFormatter, isShown: isChannelShown, onWatch: { watch($0) }
++                )
++                .onExitCommand(perform: onExitToSidebar ?? { focusedPage = .networks })
++            case .mine, .sport, .all:
++                games
+             }
+-            .buttonStyle(PosterCardButtonStyle())
+-            .focused($customizeFocused)
++        }
++    }
+ 
+-            Button {
+-                Task { await loadAndMatch(forceRefresh: true) }
+-            } label: {
+-                Label(L10n.string("action_refresh", fallback: "Refresh"), systemImage: "arrow.clockwise")
+-                    .font(.system(size: 20, weight: .semibold))
+-                    .foregroundColor(.white)
+-                    .padding(.horizontal, 22)
+-                    .padding(.vertical, 11)
+-                    .background(Capsule().fill(Color.white.opacity(0.14)))
+-                    .overlay(IPTVFocusOutline(shape: Capsule()))
++    private var games: some View {
++        ScrollViewReader { proxy in
++            ScrollView(.vertical, showsIndicators: false) {
++                LazyVStack(alignment: .leading, spacing: 26) {
++                    if isLoading && (showsRows ? myEvents.isEmpty : days[day] == nil) {
++                        HStack(spacing: 12) {
++                            ProgressView()
++                            Text("Getting the games…")
++                                .font(.system(size: 20, weight: .medium))
++                                .foregroundStyle(.white.opacity(0.72))
++                        }
++                        .padding(.vertical, 24)
++                    }
++                    if showsRows { mySports } else { allEvents }
++                }
++                .padding(.top, 6)
++                .padding(.bottom, 48)
++                .id(Self.gamesID)
+             }
+-            .buttonStyle(PosterCardButtonStyle())
+-            .disabled(isLoading)
++            .ignoresSafeArea(.container, edges: .bottom)
++            .focusSection()
++            // tvOS doesn't get from the games to the main menu by itself: first to the top,
++            // where the next Back opens the menu.
++            .onExitCommand(perform: onExitToSidebar ?? {
++                proxy.scrollTo(Self.gamesID, anchor: .top)
++                focusedPage = page
++            })
+         }
+     }
+ 
+-    private var leagueFilterBar: some View {
+-        ScrollView(.horizontal, showsIndicators: false) {
+-            LazyHStack(spacing: 12) {
+-                if !watcher.follows.isEmpty { filterPill("My Sports", isSelected: isMySports) { isMySports = true } }
+-                ForEach(sportsPreferences.filterBarLeagues) { league in
+-                    let isSelected = !isMySports && selectedLeague == league
+-                    Button {
+-                        hasChosenPage = true
+-                        isMySports = false
+-                        selectedLeague = league
+-                    } label: {
+-                        Text(league.displayName)
+-                            .font(.system(size: 20, weight: isSelected ? .bold : .medium))
+-                            .foregroundColor(isSelected ? .black : .white)
+-                            .padding(.horizontal, 20)
+-                            .padding(.vertical, 10)
+-                            .background(Capsule().fill(isSelected ? Color.white : Color.white.opacity(0.14)))
+-                            .overlay(IPTVFocusOutline(shape: Capsule(), color: isSelected ? .black.opacity(0.8) : nil))
++    @ViewBuilder
++    private var allEvents: some View {
++        leaguesBar
++
++        if channels.isEmpty {
++            Text("Add a playlist in Live TV to watch games from here. Scores and times still show.")
++                .font(.system(size: 20, weight: .medium))
++                .foregroundStyle(.white.opacity(0.62))
++        }
++        if !sections.live.isEmpty {
++            sectionHeader("Live Now", count: sections.live.count)
++            eventGrid(sections.live)
++        }
++        if !sections.upcoming.isEmpty {
++            sectionHeader(day == 0 ? "Coming Up" : day > 0 ? "Schedule" : "Didn't Start", count: sections.upcoming.count)
++            eventGrid(sections.upcoming)
++        }
++        if !sections.week.isEmpty {
++            sectionHeader("This Week", count: sections.week.count)
++            eventGrid(sections.week)
++        }
++        if !sections.finished.isEmpty {
++            sectionHeader(day < 0 ? "Results" : "Finished", count: sections.finished.count)
++            eventGrid(sections.finished)
++        }
++        if sections.isEmpty, days[day] != nil {
++            Text(sportsPreferences.enabledRankedLeagues.isEmpty
++                ? "No league is chosen. Choose Leagues turns them on." : "Nothing on this day.")
++                .font(.system(size: 24, weight: .semibold))
++                .foregroundStyle(.white.opacity(0.8))
++                .padding(.vertical, 24)
++            if day == 0, !epgSportsChannels.isEmpty {
++                sectionHeader("On Your Sports Channels Now", count: epgSportsChannels.count)
++                ScrollView(.horizontal, showsIndicators: false) {
++                    LazyHStack(spacing: 16) {
++                        ForEach(epgSportsChannels) { channel in
++                            epgSportsChannelCard(channel)
++                        }
+                     }
+-                    .buttonStyle(PosterCardButtonStyle())
++                    .padding(.vertical, 4)
+                 }
++                .focusSection()
+             }
+-            .padding(.vertical, 2)
+         }
+-        .frame(height: 56)
+     }
+ 
+-    private func filterPill(_ title: String, isSelected: Bool, action: @escaping () -> Void) -> some View {
+-        Button {
+-            hasChosenPage = true
+-            action()
++    /// How many leagues show, and the way to the list that turns them on and off.
++    private var leaguesBar: some View {
++        let shown = sportsPreferences.enabledRankedLeagues.count, hidden = sportsPreferences.disabledLeagues.count
++        let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
++        return Button {
++            showingCustomizeSheet = true
+         } label: {
+-            Text(title)
+-                .font(.system(size: 20, weight: isSelected ? .bold : .medium))
+-                .foregroundColor(isSelected ? .black : .white)
+-                .padding(.horizontal, 20)
+-                .padding(.vertical, 10)
+-                .background(Capsule().fill(isSelected ? Color.white : Color.white.opacity(0.14)))
+-                .overlay(IPTVFocusOutline(shape: Capsule(), color: isSelected ? .black.opacity(0.8) : nil))
++            HStack {
++                Text((shown == 1 ? "Showing 1 league" : "Showing \(shown) leagues") + (hidden > 0 ? "  ·  \(hidden) hidden" : ""))
++                    .foregroundStyle(.white.opacity(0.65))
++                Spacer()
++                Text("Choose Leagues  ›").foregroundStyle(.white)
++            }
++            .font(.system(size: 20, weight: .semibold))
++            .padding(.horizontal, 24)
++            .padding(.vertical, 14)
++            .background(shape.fill(Color.white.opacity(0.07)))
++            .overlay(IPTVFocusOutline(shape: shape))
+         }
+         .buttonStyle(PosterCardButtonStyle())
++        .focused($customizeFocused)
++        .accessibilityIdentifier("avonio.sports.leagues")
++    }
++
++    // MARK: - The picture
++
++    private var window: some View {
++        let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
++        return Button {
++            if let channel = playingChannel { onTuneChannel(channel) }
++        } label: {
++            ZStack {
++                Color.black
++                if playingChannelID != nil, let picture {
++                    picture
++                } else {
++                    VStack(spacing: 10) {
++                        Image(systemName: "play.fill").font(.system(size: 34)).foregroundStyle(.white.opacity(0.6))
++                        Text("Pick a game to watch here").font(.system(size: 24, weight: .bold)).foregroundStyle(.white)
++                        Text("Press Play on a game, or open it and choose a channel")
++                            .font(.system(size: 18)).foregroundStyle(.white.opacity(0.6)).multilineTextAlignment(.center)
++                    }
++                    .padding(20)
++                }
++            }
++            .aspectRatio(16.0 / 9.0, contentMode: .fit)
++            .clipShape(shape)
++            .overlay(IPTVFocusOutline(shape: shape))
++        }
++        .buttonStyle(PosterCardButtonStyle())
++        .disabled(playingChannelID == nil)
++        .accessibilityLabel(playingChannel.map { "\($0.name), full screen" } ?? "Pick a game to watch here")
++        .accessibilityIdentifier("avonio.sports.window")
++    }
++
++    private var playingChannel: IPTVBaseChannel? {
++        playingChannelID.flatMap { id in channels.first { $0.id == id } }
++    }
++
++    /// The game on the channel in the window.
++    private var playingGame: IPTVSportsMatchedEvent? {
++        guard let playingChannelID else { return nil }
++        let known = (days[0] ?? []) + myEvents
++        let shown = known.filter { item in item.channelMatches.contains { $0.channel.id == playingChannelID } }
++        return shown.first { $0.event.state == .live } ?? shown.first { $0.event.state == .upcoming && $0.event.startDate < Date().addingTimeInterval(3_600) }
++    }
++
++    private var nowPlaying: some View {
++        SportsNowPlayingPanel(
++            game: playingGame, channel: playingChannel, hideScores: hideScores,
++            timeText: playingGame.map { upcomingText($0.event) } ?? ""
++        )
+     }
+ 
+-    /// A row for every team, league and name that is followed.
++    @ViewBuilder
++    private var noticeBar: some View {
++        if let notice {
++            Text(notice)
++                .font(.system(size: 22, weight: .semibold))
++                .foregroundStyle(.white)
++                .padding(.horizontal, 28)
++                .padding(.vertical, 16)
++                .background(Capsule().fill(Color(red: 0.12, green: 0.13, blue: 0.18)))
++                .overlay(Capsule().stroke(Color.white.opacity(0.2), lineWidth: 1))
++                .padding(.bottom, 24)
++                .task(id: notice) {
++                    try? await Task.sleep(for: .seconds(5))
++                    if !Task.isCancelled { self.notice = nil }
++                }
++        }
++    }
++
++    // MARK: - Watching
++
++    private var focusedItem: IPTVSportsMatchedEvent? {
++        guard let focusedEventID else { return nil }
++        if showsRows {
++            for row in rows {
++                if let item = row.games.first(where: { Self.focusID($0, row: row.id) == focusedEventID }) { return item }
++            }
++            return nil
++        }
++        return sections.all.first { $0.id == focusedEventID }
++    }
++
++    /// In the window; the channel that already plays there: full screen.
++    private func watch(_ channel: IPTVBaseChannel) {
++        if isWindowOn, playingChannelID != channel.id { onWatchHere(channel) } else { onTuneChannel(channel) }
++    }
++
++    /// The best channel of a game, straight away. A game that is over plays from its start, where the provider keeps it.
++    private func quickWatch(_ item: IPTVSportsMatchedEvent) {
++        if item.event.state == .final {
++            if let (channel, programme) = replay(of: item) {
++                onReplay(channel, programme)
++            } else {
++                notice = "\(item.event.name) has finished, and none of your channels can replay it."
++            }
++        } else if let channel = item.channelMatches.first?.channel {
++            watch(channel)
++        } else {
++            notice = "No channel found for \(item.event.name). Open it and choose Find channel to pick one."
++        }
++    }
++
++    /// The show a game was in, on a channel that keeps its programmes.
++    private func replay(of item: IPTVSportsMatchedEvent) -> (IPTVBaseChannel, IPTVProgramme)? {
++        let event = item.event
++        guard event.state != .upcoming, event.hasTime else { return nil }
++        for channel in item.channelMatches.map(\.channel) where channel.catchupInfo != nil {
++            let programmes = channel.guideLookupKeys().lazy.compactMap { guideByChannel[$0] }.first { !$0.isEmpty } ?? []
++            // On air 20 minutes into the game: a show can begin long before it.
++            let moment = event.startDate.addingTimeInterval(20 * 60)
++            if let programme = programmes.first(where: { $0.start <= moment && $0.end > moment }), LiveTVActions.canReplay(programme, on: channel) {
++                return (channel, programme)
++            }
++        }
++        return nil
++    }
++
++    /// A game from a team's card, which hasn't been looked for on the channels yet.
++    private func watchGame(_ event: IPTVSportsEvent) async {
++        if let item = await matched([event]).first { quickWatch(item) }
++    }
++
++    private func openGame(_ event: IPTVSportsEvent) {
++        Task { @MainActor in
++            if let item = await matched([event]).first { selectedDetailEvent = item }
++        }
++    }
++
++    // MARK: - My Sports
++
+     @ViewBuilder
+     private var mySports: some View {
+-        ForEach(watcher.follows.rows) { row in
+-            let games = (liveMatchedEvents + upcomingMatchedEvents).filter { row.has($0.event) }
+-            sectionHeader(row.title, count: games.count)
+-            if games.isEmpty {
++        if watcher.follows.isEmpty {
++            Text("You're not following any teams yet. Choose Follow Teams & Leagues at the top, and their games show here.")
++                .font(.system(size: 24, weight: .semibold))
++                .foregroundStyle(.white.opacity(0.8))
++                .padding(.vertical, 24)
++        }
++        ForEach(rows) { row in
++            HStack(alignment: .firstTextBaseline, spacing: 14) {
++                Text(row.title).font(.system(size: 26, weight: .bold)).foregroundStyle(.white)
++                if !hideScores, let team = row.team, let place = tables[team.league]?.placeText(team: team.name) {
++                    Text(place).font(.system(size: 20, weight: .medium)).foregroundStyle(.white.opacity(0.62))
++                }
++            }
++            if row.games.isEmpty {
+                 Text("No games found for \(row.title) yet. They show here as soon as the schedule has them.")
+                     .font(.system(size: 20, weight: .medium))
+                     .foregroundStyle(.white.opacity(0.62))
+             } else {
+-                ScrollView(.horizontal, showsIndicators: false) {
+-                    LazyHStack(spacing: 20) {
+-                        ForEach(games.prefix(20)) { item in
+-                            eventCard(item, row: row.id).frame(width: 620)
++                ScrollViewReader { proxy in
++                    ScrollView(.horizontal, showsIndicators: false) {
++                        LazyHStack(spacing: 20) {
++                            ForEach(row.games) { item in
++                                eventCard(item, row: row.id).frame(width: 620).id(item.id)
++                            }
+                         }
++                        .padding(.vertical, 4)
++                    }
++                    // The results are to the left of the game that is on or next.
++                    .onAppear {
++                        if row.first > 0, row.games.indices.contains(row.first) { proxy.scrollTo(row.games[row.first].id, anchor: .leading) }
+                     }
+-                    .padding(.vertical, 4)
+                 }
++                .frame(height: 324)
+                 .focusSection()
+             }
+         }
+@@ -436,8 +692,20 @@ struct IPTVSportsHubView: View {
+     @ViewBuilder
+     private func eventMenu(_ item: IPTVSportsMatchedEvent) -> some View {
+         let event = item.event
+-        if let channel = item.channelMatches.first?.channel {
+-            Button { onTuneChannel(channel) } label: { Label("Watch on \(channel.name)", systemImage: "play.fill") }
++        if event.state == .final {
++            if let (channel, programme) = replay(of: item) {
++                Button { onReplay(channel, programme) } label: { Label("Watch from the Start", systemImage: "gobackward") }
++            }
++        } else if let channel = item.channelMatches.first?.channel {
++            if isWindowOn, playingChannelID != channel.id {
++                Button { onWatchHere(channel) } label: { Label("Watch Here on \(channel.name)", systemImage: "play.fill") }
++                Button { onTuneChannel(channel) } label: { Label("Watch Full Screen", systemImage: "arrow.up.left.and.arrow.down.right") }
++            } else {
++                Button { onTuneChannel(channel) } label: { Label("Watch on \(channel.name)", systemImage: "play.fill") }
++            }
++            if event.state == .live, let (channel, programme) = replay(of: item) {
++                Button { onReplay(channel, programme) } label: { Label("Watch from the Start", systemImage: "gobackward") }
++            }
+         }
+         if event.state == .upcoming, event.hasTime {
+             let isOn = watcher.follows.reminds(event)
+@@ -491,10 +759,7 @@ struct IPTVSportsHubView: View {
+ 
+     private func eventGrid(_ items: [IPTVSportsMatchedEvent]) -> some View {
+         LazyVGrid(
+-            columns: [
+-                GridItem(.flexible(), spacing: 20),
+-                GridItem(.flexible(), spacing: 20)
+-            ],
++            columns: Array(repeating: GridItem(.flexible(), spacing: 20), count: isWindowOn ? 1 : 2),
+             spacing: 20
+         ) {
+             ForEach(items) { item in
+@@ -598,6 +863,12 @@ struct IPTVSportsHubView: View {
+                 VStack(spacing: 6) {
+                     cardStatusOverlay(event: event, isLive: isLive)
+                         .padding(.top, 14)
++                        .overlay(alignment: .trailing) {
++                            if let playingChannelID, isWindowOn, item.channelMatches.contains(where: { $0.channel.id == playingChannelID }) {
++                                Image(systemName: "play.circle.fill").font(.system(size: 24)).foregroundStyle(.white)
++                                    .offset(x: 40, y: 7).accessibilityLabel("Playing")
++                            }
++                        }
+                     Spacer()
+                     if event.artworkURL != nil {
+                         Text(event.name)
+@@ -648,7 +919,7 @@ struct IPTVSportsHubView: View {
+             }
+             .shadow(color: .black.opacity(0.38), radius: 3, y: 1)
+         } else {
+-            Text(upcomingText(event).uppercased())
++            Text((event.state == .final ? finishedText(event) : upcomingText(event)).uppercased())
+                 .font(.system(size: 18, weight: .bold))
+                 .foregroundStyle(.white.opacity(0.92))
+                 .lineLimit(1)
+@@ -918,22 +1189,16 @@ struct IPTVSportsHubView: View {
+             if let firstEventID = firstFocusID {
+                 pendingInitialFocus = false
+                 focusedEventID = firstEventID
+-            } else if let firstEPGID = epgSportsChannels.first?.id {
+-                pendingInitialFocus = false
+-                focusedEPGChannelID = firstEPGID
+             } else {
+-                liveOnlyFocused = true
++                focusedPage = page
+             }
+         }
+     }
+ 
+     private var firstFocusID: String? {
+-        let games = liveMatchedEvents + upcomingMatchedEvents
+-        guard isMySports else { return games.first?.id }
+-        for row in watcher.follows.rows {
+-            if let first = games.first(where: { row.has($0.event) }) { return Self.focusID(first, row: row.id) }
+-        }
+-        return nil
++        guard showsRows else { return page == .all ? sections.all.first?.id : nil }
++        guard let row = rows.first(where: { !$0.games.isEmpty }) else { return nil }
++        return Self.focusID(row.games[min(row.first, row.games.count - 1)], row: row.id)
+     }
+ 
+     private func handleEventTap(_ item: IPTVSportsMatchedEvent, row: String? = nil) {
+@@ -944,55 +1209,87 @@ struct IPTVSportsHubView: View {
+     private func handleDetailDismiss() {
+         if let channel = pendingTuneChannel {
+             pendingTuneChannel = nil
+-            onTuneChannel(channel)
++            watch(channel)
++        } else if let item = pendingReplay {
++            pendingReplay = nil
++            if let (channel, programme) = replay(of: item) { onReplay(channel, programme) }
++            return
+         } else if pendingOpenSettingsAfterDetailDismiss {
+             pendingOpenSettingsAfterDetailDismiss = false
+             onOpenSettings()
+-        } else if let targetID = lastOpenedEventID {
+-            Task { @MainActor in
+-                await Task.yield()
+-                focusedEventID = targetID
+-            }
++            return
++        }
++        guard tableRequest == nil, let targetID = lastOpenedEventID else { return }
++        Task { @MainActor in
++            await Task.yield()
++            focusedEventID = targetID
+         }
+     }
+ 
++    // MARK: - Reading
++
+     private func loadAndMatch(forceRefresh: Bool, isQuiet: Bool = false) async {
+-        let currentPreferences = sportsPreferences
+-        let enabledLeagues = currentPreferences.enabledRankedLeagues
+-        let follows = watcher.follows
+-        guard !enabledLeagues.isEmpty || !follows.isEmpty else {
+-            matchedEvents = []
+-            myEvents = []
+-            return
+-        }
+         if !isQuiet { isLoading = true }
+-        defer { if !isQuiet { isLoading = false } }
+-        let pdcDartsAPIKey = IPTVPDCDartsAPIKeyStore.load(profileID: profileID)
+-        let currentChannels = channels, currentGuide = guideByChannel
+-        let events = await IPTVSportsHubService.shared.fetchEvents(
+-            for: enabledLeagues,
+-            pdcDartsAPIKey: pdcDartsAPIKey,
+-            forceRefresh: forceRefresh
++        if showsRows {
++            await loadMine()
++            if !Task.isCancelled { isLoading = false }
++            // How many games are on now, for the button to all of them.
++            let now = Date(), leagues = sportsPreferences.enabledRankedLeagues
++            let events = await IPTVSportsHubService.shared.fetchEvents(for: leagues, pdcDartsAPIKey: IPTVPDCDartsAPIKeyStore.load(profileID: profileID))
++            guard !Task.isCancelled else { return }
++            liveCount = events.filter { $0.state == .live && !SportsDays.isLong($0) && $0.startDate <= now }.count
++        } else {
++            await loadDay(day, forceRefresh: forceRefresh)
++            if !Task.isCancelled { isLoading = false }
++        }
++    }
++
++    private func loadDay(_ offset: Int, forceRefresh: Bool) async {
++        let preferences = sportsPreferences, follows = watcher.follows
++        var seen = Set<IPTVSportsLeague>()
++        let leagues = (preferences.enabledRankedLeagues + follows.neededLeagues).filter { seen.insert($0).inserted }
++        let now = Date()
++        let start = SportsDays.start(of: offset, now: now), end = SportsDays.start(of: offset + 1, now: now)
++        let events = await IPTVSportsHubService.shared.fetchDay(
++            from: start, to: end, for: leagues, pdcDartsAPIKey: IPTVPDCDartsAPIKeyStore.load(profileID: profileID)
+         )
+         guard !Task.isCancelled else { return }
+         let all = await SportsGuideShows.adding(
+-            to: events, channels: currentChannels, guide: currentGuide, leagues: enabledLeagues, followed: follows.words, now: Date()
++            to: events, channels: channels, guide: guideByChannel, leagues: leagues, followed: follows.words, now: Date()
+         )
+         guard !Task.isCancelled else { return }
+-        matchedEvents = IPTVSportsChannelMatcher.sortMatchedEvents(await matched(all), preferences: currentPreferences)
++        // Only this day's games are looked for on the channels.
++        let found = await matched(all.filter { SportsDays.isOn($0, from: start, to: end, now: now) })
++        guard !Task.isCancelled else { return }
++        days[offset] = found
++        if offset == day { updateSections() }
++    }
+ 
++    private func loadMine() async {
++        let follows = watcher.follows
+         guard !follows.isEmpty else {
+             myEvents = []
++            updateRows()
+             return
+         }
+-        let week = await IPTVSportsHubService.shared.fetchWeek(for: follows.neededLeagues, pdcDartsAPIKey: pdcDartsAPIKey)
++        let week = await IPTVSportsHubService.shared.fetchWeek(
++            for: follows.neededLeagues, pdcDartsAPIKey: IPTVPDCDartsAPIKeyStore.load(profileID: profileID), results: true
++        )
+         guard !Task.isCancelled else { return }
+         let known = await SportsGuideShows.adding(
+-            to: week, channels: currentChannels, guide: currentGuide, leagues: follows.neededLeagues, followed: follows.words, now: Date()
++            to: week, channels: channels, guide: guideByChannel, leagues: follows.neededLeagues, followed: follows.words, now: Date()
+         )
+         guard !Task.isCancelled else { return }
+-        let mine = await matched(known.filter { $0.state != .final && follows.follows($0) })
+-        myEvents = mine.filter { $0.event.state == .live } + mine.filter { $0.event.state == .upcoming }
++        let found = await matched(known.filter { follows.follows($0) })
++        guard !Task.isCancelled else { return }
++        myEvents = found
++        updateRows()
++        guard !hideScores else { return }
++        // "2nd in Premier League" beside a team's name.
++        for league in Set(follows.teams.map(\.league)) where tables[league] == nil {
++            if let table = await SportsStandingsReader.shared.table(of: league) { tables[league] = table }
++            guard !Task.isCancelled else { return }
++        }
+     }
+ 
+     private func matched(_ events: [IPTVSportsEvent]) async -> [IPTVSportsMatchedEvent] {
+@@ -1038,6 +1335,10 @@ private struct IPTVSportsEventDetailView: View {
+     let onPlayChannel: (IPTVBaseChannel) -> Void
+     let onOpenSettings: () -> Void
+     let onLinksChanged: () -> Void
++    /// nil: no channel can play it from its start.
++    let onReplay: (() -> Void)?
++    /// nil: its league has no table.
++    let onTable: (() -> Void)?
+     let onDismiss: () -> Void
+ 
+     @ObservedObject private var watcher = SportsGameWatcher.shared
+@@ -1094,6 +1395,8 @@ private struct IPTVSportsEventDetailView: View {
+ 
+     @ViewBuilder
+     private var gameActions: some View {
++        if let onReplay { actionPill("From the Start", "gobackward", action: onReplay) }
++        if let onTable { actionPill("Table", "trophy", action: onTable) }
+         if event.state == .upcoming, event.hasTime {
+             let isOn = watcher.follows.reminds(event)
+             actionPill(isOn ? "Reminder On" : "Remind Me", isOn ? "bell.fill" : "bell") { watcher.change { $0.toggleReminder(event) } }
+diff --git a/tvosApp/NuvioTV/Sources/UI/IPTV/SportsLeagueNetworksPage.swift b/tvosApp/NuvioTV/Sources/UI/IPTV/SportsLeagueNetworksPage.swift
+new file mode 100644
+index 0000000..85831e7
+--- /dev/null
++++ b/tvosApp/NuvioTV/Sources/UI/IPTV/SportsLeagueNetworksPage.swift
+@@ -0,0 +1,249 @@
++import SwiftUI
++
++/// The leagues' own channels, such as NFL Network, NBA TV and Golf Channel, by sport.
++struct SportsLeagueNetworksPage: View {
++    let channels: [IPTVBaseChannel]
++    let guideByChannel: [String: [IPTVProgramme]]
++    let now: Date
++    let columns: Int
++    let playingChannelID: String?
++    let timeFormatter: DateFormatter
++    /// Hidden and locked channels are left out.
++    let isShown: (IPTVBaseChannel) -> Bool
++    let onWatch: (IPTVBaseChannel) -> Void
++
++    private typealias Tile = SportsLeagueNetwork.Tile
++
++    @State private var found: [String: [IPTVBaseChannel]]?
++    @State private var picked: [String: String] = [:]
++    @State private var choosing: SportsLeagueNetwork?
++
++    private var defaults: UserDefaults { ProfileSettings.current }
++
++    private var tiles: [Tile] {
++        let own = picked.compactMapValues { id in channels.first { $0.id == id && isShown($0) } }
++        return SportsLeagueNetwork.tiles(found ?? [:], picked: own, options: SportsOptions.load(defaults))
++    }
++
++    var body: some View {
++        ScrollView(.vertical, showsIndicators: false) {
++            VStack(alignment: .leading, spacing: 18) {
++                if channels.isEmpty {
++                    note("Add a playlist in Live TV, and the leagues' own channels show here.")
++                } else if found == nil {
++                    note("Looking through your channels…")
++                } else {
++                    note("The leagues' own channels, found among yours. Hold OK on one for its other copies or to choose a different channel.")
++                    let tiles = self.tiles
++                    ForEach(sports, id: \.self) { sport in
++                        Text(sport).font(.system(size: 26, weight: .bold)).foregroundStyle(.white)
++                        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 18), count: columns), spacing: 18) {
++                            ForEach(tiles.filter { $0.network.sport == sport }) { tile($0) }
++                        }
++                    }
++                }
++            }
++            .padding(6)
++            .padding(.bottom, 48)
++        }
++        .focusSection()
++        .task(id: channels.count) {
++            picked = SportsLeagueNetwork.picked(defaults)
++            let shown = channels.filter(isShown)
++            let result = await Task.detached(priority: .userInitiated) { SportsLeagueNetwork.find(in: shown) }.value
++            if !Task.isCancelled { found = result }
++        }
++        .fullScreenCover(item: $choosing) { network in
++            SportsChannelPicker(title: "The Channel for \(network.name)", channels: channels, isShown: isShown) { channel in
++                pick(channel.id, for: network)
++                choosing = nil
++            } onClose: {
++                choosing = nil
++            }
++        }
++    }
++
++    private var sports: [String] {
++        var seen = Set<String>()
++        return SportsLeagueNetwork.all.map(\.sport).filter { seen.insert($0).inserted }
++    }
++
++    private func note(_ text: String) -> some View {
++        Text(text).font(.system(size: 20, weight: .medium)).foregroundStyle(.white.opacity(0.62))
++    }
++
++    private func pick(_ channelID: String?, for network: SportsLeagueNetwork) {
++        SportsLeagueNetwork.pick(channelID, for: network.id, defaults)
++        picked = SportsLeagueNetwork.picked(defaults)
++    }
++
++    private func guide(_ channel: IPTVBaseChannel) -> [IPTVProgramme] {
++        channel.guideLookupKeys().lazy.compactMap { guideByChannel[$0] }.first { !$0.isEmpty } ?? []
++    }
++
++    private func tile(_ tile: Tile) -> some View {
++        let shape = RoundedRectangle(cornerRadius: 20, style: .continuous)
++        let programmes = tile.channel.map { guide($0) } ?? []
++        let current = IPTVChannelGuideLookup.currentProgramme(in: programmes, at: now)
++        let next = IPTVChannelGuideLookup.upcomingProgrammes(in: programmes, at: now, limit: 1).first
++        let isPlaying = tile.channel != nil && tile.channel?.id == playingChannelID
++        return Button {
++            if let channel = tile.channel { onWatch(channel) } else { choosing = tile.network }
++        } label: {
++            HStack(spacing: 18) {
++                Text(tile.network.mark)
++                    .font(.system(size: 24, weight: .heavy)).foregroundStyle(.white)
++                    .frame(width: 84, height: 84)
++                    .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color(sportsHex: tile.network.color)))
++                VStack(alignment: .leading, spacing: 5) {
++                    HStack(spacing: 10) {
++                        Text(tile.network.name).font(.system(size: 24, weight: .bold)).foregroundStyle(.white).lineLimit(1)
++                        if isPlaying { Image(systemName: "play.circle.fill").foregroundStyle(SportsColors.win).accessibilityLabel("Playing") }
++                    }
++                    if let channel = tile.channel {
++                        Text(current?.title ?? channel.name).font(.system(size: 19, weight: .medium)).foregroundStyle(.white.opacity(0.82)).lineLimit(1)
++                        Text(next.map { "\(timeFormatter.string(from: $0.start)) \($0.title)" }
++                            ?? (tile.others.isEmpty ? channel.group : "+\(tile.others.count) others"))
++                            .font(.system(size: 17)).foregroundStyle(.white.opacity(0.55)).lineLimit(1)
++                    } else {
++                        Text("Not found. Press OK to choose a channel").font(.system(size: 18)).foregroundStyle(.white.opacity(0.55)).lineLimit(2)
++                    }
++                }
++                Spacer(minLength: 0)
++            }
++            .padding(16)
++            .frame(maxWidth: .infinity)
++            .frame(height: 126)
++            .background(shape.fill(Color.white.opacity(tile.channel == nil ? 0.04 : 0.09)))
++            .overlay(IPTVFocusOutline(shape: shape))
++        }
++        .buttonStyle(PosterCardButtonStyle())
++        .accessibilityIdentifier("avonio.sports.network.\(tile.network.id)")
++        .contextMenu {
++            if let channel = tile.channel {
++                Button { onWatch(channel) } label: { Label("Watch \(channel.name)", systemImage: "play.fill") }
++            }
++            ForEach(tile.others.prefix(8)) { other in
++                Button { onWatch(other) } label: { Text("\(other.name) · \(other.group)") }
++            }
++            Button { choosing = tile.network } label: { Label("Choose a Different Channel", systemImage: "magnifyingglass") }
++            if tile.isPicked {
++                Button { pick(nil, for: tile.network) } label: { Label("Find It Automatically Again", systemImage: "arrow.counterclockwise") }
++            }
++        }
++    }
++}
++
++/// Any of the viewer's channels, by its name.
++struct SportsChannelPicker: View {
++    let title: String
++    let channels: [IPTVBaseChannel]
++    let isShown: (IPTVBaseChannel) -> Bool
++    let onPick: (IPTVBaseChannel) -> Void
++    let onClose: () -> Void
++
++    @State private var text = ""
++
++    private var shown: [IPTVBaseChannel] {
++        guard text.count >= 2 else { return [] }
++        return Array(channels.lazy.filter {
++            $0.streamURL != nil && $0.name.range(of: text, options: [.caseInsensitive, .diacriticInsensitive]) != nil && isShown($0)
++        }.prefix(60))
++    }
++
++    var body: some View {
++        ZStack {
++            Color.black.opacity(0.88).ignoresSafeArea()
++            VStack(alignment: .leading, spacing: 18) {
++                Text(title).font(.system(size: 38, weight: .bold)).foregroundColor(.white).lineLimit(1)
++                TextField("Search all my channels…", text: $text)
++                ScrollView {
++                    LazyVStack(spacing: 12) {
++                        ForEach(shown) { channel in
++                            Button { onPick(channel) } label: {
++                                HStack(spacing: 20) {
++                                    IPTVChannelBadgeView(channel: channel, size: CGSize(width: 90, height: 50))
++                                    VStack(alignment: .leading, spacing: 3) {
++                                        Text(channel.name).font(.system(size: 25, weight: .semibold)).lineLimit(1)
++                                        Text(channel.group).font(.system(size: 18)).opacity(0.6).lineLimit(1)
++                                    }
++                                    Spacer()
++                                }
++                                .frame(maxWidth: .infinity)
++                            }
++                        }
++                        if shown.isEmpty {
++                            Text(text.count < 2 ? "Search for a channel above." : "No channel has that name.").foregroundColor(.white.opacity(0.6))
++                        }
++                    }
++                    .padding(24)
++                }
++                .focusSection()
++                Button("Cancel", action: onClose)
++            }
++            .frame(width: 1_100)
++            .padding(.vertical, 50)
++        }
++        .onExitCommand(perform: onClose)
++    }
++}
++
++/// Beside the picture: the game on its channel, its score and the latest scoring.
++struct SportsNowPlayingPanel: View {
++    let game: IPTVSportsMatchedEvent?
++    let channel: IPTVBaseChannel?
++    let hideScores: Bool
++    let timeText: String
++
++    @State private var scoring: String?
++
++    var body: some View {
++        if let channel {
++            VStack(alignment: .leading, spacing: 10) {
++                if let event = game?.event {
++                    Text("\(event.league.displayName) · \(event.state == .live ? IPTVSportsCardFormatting.liveStatusText(event.statusText) : timeText)")
++                        .font(.system(size: 18, weight: .bold)).foregroundStyle(.white.opacity(0.65)).lineLimit(1)
++                    if event.awayTeam.isEmpty || event.homeTeam.isEmpty {
++                        Text(event.name).font(.system(size: 26, weight: .bold)).lineLimit(2)
++                    } else {
++                        side(event.awayTeam, event.awayLogoURL, event.awayScore, event)
++                        side(event.homeTeam, event.homeLogoURL, event.homeScore, event)
++                    }
++                    if let scoring, !hideScores {
++                        Text(scoring).font(.system(size: 19, weight: .medium)).foregroundStyle(.white.opacity(0.8)).lineLimit(2)
++                    }
++                }
++                Text("Watching on \(channel.name)").font(.system(size: 19, weight: .semibold)).lineLimit(1)
++                let others = (game?.channelMatches ?? []).map(\.channel.name).filter { $0 != channel.name }
++                if !others.isEmpty {
++                    Text("Also on \(others.prefix(3).joined(separator: ", "))")
++                        .font(.system(size: 18)).foregroundStyle(.white.opacity(0.6)).lineLimit(2)
++                }
++            }
++            .foregroundStyle(.white)
++            .padding(22)
++            .frame(maxWidth: .infinity, alignment: .leading)
++            .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Color.white.opacity(0.08)))
++            .task(id: game?.id) {
++                scoring = nil
++                while !Task.isCancelled, let event = game?.event, event.state == .live, !hideScores {
++                    let summary = await IPTVSportsHubService.shared.fetchGameSummary(for: event, forceRefresh: true)
++                    guard !Task.isCancelled else { return }
++                    scoring = summary?.plays.last { $0.isScoringPlay }.map { [$0.clock, $0.text].filter { !$0.isEmpty }.joined(separator: " · ") }
++                    try? await Task.sleep(for: .seconds(60))
++                }
++            }
++        }
++    }
++
++    private func side(_ name: String, _ logo: URL?, _ score: String?, _ event: IPTVSportsEvent) -> some View {
++        HStack(spacing: 14) {
++            AsyncImage(url: logo) { $0.resizable().scaledToFit() } placeholder: { Color.clear }.frame(width: 38, height: 38)
++            Text(name).font(.system(size: 25, weight: .bold)).lineLimit(1).minimumScaleFactor(0.75)
++            Spacer(minLength: 8)
++            if !hideScores, event.state != .upcoming, let score, !score.isEmpty {
++                Text(score).font(.system(size: 28, weight: .heavy)).monospacedDigit()
++            }
++        }
++    }
++}
+diff --git a/tvosApp/NuvioTV/Sources/UI/IPTV/SportsTablesPage.swift b/tvosApp/NuvioTV/Sources/UI/IPTV/SportsTablesPage.swift
+new file mode 100644
+index 0000000..40ced91
+--- /dev/null
++++ b/tvosApp/NuvioTV/Sources/UI/IPTV/SportsTablesPage.swift
+@@ -0,0 +1,649 @@
++import SwiftUI
++
++/// The Tables page: the leagues that are followed across the top, the table of the one that is
++/// chosen below. OK on a team opens its card.
++struct SportsTablesPage: View {
++    /// A game's own table: its league, with both teams marked.
++    struct Request: Equatable, Identifiable {
++        let league: IPTVSportsLeague
++        let teams: [String]
++        let game: IPTVSportsMatchedEvent?
++        var id: String { "\(league.rawValue)|\(game?.id ?? "")" }
++    }
++
++    let leagues: [IPTVSportsLeague]
++    let request: Request?
++    let hideScores: Bool
++    let guideNow: Date
++    let onOpen: (IPTVSportsEvent) -> Void
++    let onWatch: (IPTVSportsEvent) -> Void
++
++    private struct Card: Identifiable {
++        let row: SportsStandings.Row
++        let table: SportsStandings
++        var id: String { row.id }
++    }
++
++    /// A game that was chosen on a team's card, for after the card has closed.
++    private enum Chosen {
++        case open(IPTVSportsEvent)
++        case watch(IPTVSportsEvent)
++    }
++
++    @ObservedObject private var watcher = SportsGameWatcher.shared
++    @State private var picked: IPTVSportsLeague?
++    @State private var tables: [IPTVSportsLeague: SportsStandings] = [:]
++    /// Cups and the like, which turned out to have no table.
++    @State private var without: Set<IPTVSportsLeague> = []
++    @State private var failed: Set<IPTVSportsLeague> = []
++    @State private var grouping = SportsStandings.Grouping.division
++    @State private var conference: String?
++    @State private var card: Card?
++    @State private var chosen: Chosen?
++    @FocusState private var focusedRow: String?
++
++    private var shownLeagues: [IPTVSportsLeague] {
++        let all = request.map { asked in [asked.league] + leagues.filter { $0 != asked.league } } ?? leagues
++        return all.filter { !without.contains($0) }
++    }
++
++    private var league: IPTVSportsLeague? {
++        if let picked, shownLeagues.contains(picked) { return picked }
++        return shownLeagues.first
++    }
++
++    private func isMarked(_ row: SportsStandings.Row, in league: IPTVSportsLeague) -> Bool {
++        isFollowed(row, in: league) || (request?.league == league && (request?.teams.contains(row.name) ?? false))
++    }
++
++    private func isFollowed(_ row: SportsStandings.Row, in league: IPTVSportsLeague) -> Bool {
++        !row.isDriver && watcher.follows.followsTeam(row.name, in: league)
++    }
++
++    var body: some View {
++        VStack(alignment: .leading, spacing: 12) {
++            if shownLeagues.isEmpty {
++                message(watcher.follows.isEmpty
++                    ? "Follow a team or a league, and its table shows here."
++                    : "None of your leagues has a table. Cups, golf, tennis and fights don't.")
++            } else {
++                leagueBar.focusSection()
++                if hideScores {
++                    message("Tables are hidden while Hide Scores is on (Sports settings), so they don't give results away.")
++                } else if let league, let table = tables[league] {
++                    if table.hasDivisions { groupingBar(table).focusSection() }
++                    tableView(table).focusSection()
++                } else if let league, failed.contains(league) {
++                    message("Couldn't get this table right now. Choose it again to try once more.")
++                } else {
++                    message("Getting the table…")
++                }
++            }
++            Spacer(minLength: 0)
++        }
++        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
++        .task(id: league) {
++            if let league { await read(league) }
++        }
++        .task(id: leagues) {
++            // Which of the others have a table.
++            try? await Task.sleep(for: .milliseconds(500))
++            for other in leagues where other != league && tables[other] == nil {
++                guard !Task.isCancelled else { return }
++                if let table = await SportsStandingsReader.shared.table(of: other) {
++                    tables[other] = table
++                } else if await SportsStandingsReader.shared.hasNone(other) {
++                    without.insert(other)
++                }
++            }
++        }
++        .fullScreenCover(item: $card, onDismiss: {
++            switch chosen {
++            case .open(let game): onOpen(game)
++            case .watch(let game): onWatch(game)
++            case nil: break
++            }
++            chosen = nil
++        }) { card in
++            SportsTeamCard(
++                team: SportsTeam(league: card.table.league, name: card.row.name, logo: card.row.logo), row: card.row, table: card.table,
++                hideScores: hideScores, now: guideNow,
++                onOpen: { chosen = .open($0); self.card = nil },
++                onWatch: { chosen = .watch($0); self.card = nil },
++                onClose: { self.card = nil }
++            )
++        }
++    }
++
++    private func read(_ league: IPTVSportsLeague) async {
++        grouping = .division
++        conference = nil
++        if tables[league] == nil {
++            failed.remove(league)
++            guard let table = await SportsStandingsReader.shared.table(of: league) else {
++                if await SportsStandingsReader.shared.hasNone(league) { without.insert(league) } else if !Task.isCancelled { failed.insert(league) }
++                return
++            }
++            guard !Task.isCancelled else { return }
++            tables[league] = table
++        }
++        guard let table = tables[league] else { return }
++        // It opens on the viewer's own team.
++        conference = table.groups.first { $0.rows.contains { isMarked($0, in: league) } }?.parent
++        if request?.league == league {
++            try? await Task.sleep(for: .milliseconds(250))
++            focusedRow = firstMarked(table)
++        }
++    }
++
++    private func firstMarked(_ table: SportsStandings) -> String? {
++        for group in table.shown(grouping, conference: conference) {
++            if let row = group.rows.first(where: { isMarked($0, in: table.league) }) { return Self.rowID(row, in: group) }
++        }
++        return nil
++    }
++
++    private static func rowID(_ row: SportsStandings.Row, in group: SportsStandings.Group) -> String { "\(group.id)|\(row.id)" }
++
++    private func message(_ text: String) -> some View {
++        Text(text)
++            .font(.system(size: 22, weight: .medium))
++            .foregroundStyle(.white.opacity(0.7))
++            .padding(.top, 20)
++    }
++
++    // MARK: - The bars
++
++    private func pill(_ title: String, isSelected: Bool, action: @escaping () -> Void) -> some View {
++        Button(action: action) {
++            Text(title)
++                .font(.system(size: 20, weight: isSelected ? .bold : .medium))
++                .foregroundColor(isSelected ? .black : .white)
++                .padding(.horizontal, 20)
++                .padding(.vertical, 10)
++                .background(Capsule().fill(isSelected ? Color.white : Color.white.opacity(0.14)))
++                .overlay(IPTVFocusOutline(shape: Capsule(), color: isSelected ? .black.opacity(0.8) : nil))
++                .fixedSize()
++        }
++        .buttonStyle(PosterCardButtonStyle())
++        .accessibilityAddTraits(isSelected ? .isSelected : [])
++    }
++
++    private var leagueBar: some View {
++        ScrollView(.horizontal, showsIndicators: false) {
++            HStack(spacing: 10) {
++                ForEach(shownLeagues, id: \.self) { item in
++                    pill(item.displayName, isSelected: item == league) {
++                        if item == league, failed.contains(item) { Task { await read(item) } }
++                        picked = item
++                    }
++                    .accessibilityIdentifier("avonio.sports.table.\(item.rawValue)")
++                }
++            }
++            .padding(4)
++        }
++        .frame(height: 56)
++    }
++
++    private func groupingBar(_ table: SportsStandings) -> some View {
++        ScrollView(.horizontal, showsIndicators: false) {
++            HStack(spacing: 10) {
++                ForEach(SportsStandings.Grouping.allCases) { item in
++                    pill(item.rawValue, isSelected: item == grouping) { grouping = item }
++                }
++                if grouping != .league {
++                    Rectangle().fill(Color.white.opacity(0.18)).frame(width: 2, height: 28)
++                    ForEach(table.conferences, id: \.self) { name in
++                        pill(SportsStandings.shortName(name), isSelected: name == (conference ?? table.conferences.first)) { conference = name }
++                    }
++                }
++            }
++            .padding(4)
++        }
++        .frame(height: 56)
++    }
++
++    // MARK: - The table
++
++    private static let placeWidth: CGFloat = 74
++    private static let formWidth: CGFloat = 126
++
++    private static func width(_ key: String) -> CGFloat {
++        switch key {
++        case "gamesPlayed", "wins", "ties", "losses", "otLosses": return 48
++        case "pointDifferential", "points", "gamesBehind": return 62
++        case "winPercent": return 72
++        case "behind": return 100
++        default: return 70
++        }
++    }
++
++    private func tableView(_ table: SportsStandings) -> some View {
++        let groups = table.shown(grouping, conference: conference)
++        // The last five results; the American leagues' streak gives way to them.
++        let showsForm = table.kind != .racing && groups.contains { $0.rows.contains { !$0.form.isEmpty } }
++        let columns = showsForm ? table.columns.filter { $0.key != "streak" } : table.columns
++        let lines = table.playoffLines(grouping)
++        let showsMoves = !table.hasDivisions || grouping == .division
++        return VStack(alignment: .leading, spacing: 6) {
++            Text([table.season.map { "Season \($0)" }, Self.source(table.league)].compactMap { $0 }.joined(separator: " · "))
++                .font(.system(size: 17)).foregroundStyle(.white.opacity(0.5)).padding(.leading, 12)
++            HStack(spacing: 0) {
++                Text(table.kind == .racing ? "DRIVER" : "TEAM").padding(.leading, Self.placeWidth + 50)
++                Spacer(minLength: 0)
++                ForEach(columns) { Text($0.label).lineLimit(1).minimumScaleFactor(0.6).frame(width: Self.width($0.key), alignment: .trailing) }
++                if showsForm { Text("LAST 5").frame(width: Self.formWidth, alignment: .trailing) }
++            }
++            .font(.system(size: 16, weight: .heavy))
++            .foregroundStyle(.white.opacity(0.6))
++            .padding(.horizontal, 12)
++            ScrollViewReader { proxy in
++                ScrollView(.vertical, showsIndicators: false) {
++                    LazyVStack(alignment: .leading, spacing: 6) {
++                        ForEach(groups) { group in
++                            if groups.count > 1 || table.hasDivisions {
++                                Text(SportsStandings.shortName(group.name).uppercased())
++                                    .font(.system(size: 18, weight: .heavy)).foregroundStyle(.white.opacity(0.6))
++                                    .padding(.leading, 12).padding(.top, 12)
++                            }
++                            ForEach(Array(group.rows.enumerated()), id: \.element.id) { index, row in
++                                line(row, id: Self.rowID(row, in: group), table: table, columns: columns, showsForm: showsForm, showsMoves: showsMoves)
++                                if index + 1 < group.rows.count, let cut = lines.first(where: { $0.after == index + 1 }) {
++                                    playoffLine(cut.label)
++                                }
++                            }
++                        }
++                        SportsTableKey(table: table, grouping: grouping).padding(.top, 18)
++                    }
++                    .padding(6)
++                    .padding(.bottom, 48)
++                }
++                .onAppear { scroll(proxy, table) }
++                .onChange(of: conference) { _, _ in scroll(proxy, table) }
++                .onChange(of: grouping) { _, _ in scroll(proxy, table) }
++            }
++            .id(table.league)
++        }
++    }
++
++    private func scroll(_ proxy: ScrollViewProxy, _ table: SportsStandings) {
++        if let id = firstMarked(table) { proxy.scrollTo(id, anchor: .center) }
++    }
++
++    private static func source(_ league: IPTVSportsLeague) -> String? {
++        SportsOtherFeeds.handles(league) ? nil : "from ESPN"
++    }
++
++    private func line(
++        _ row: SportsStandings.Row, id: String, table: SportsStandings, columns: [SportsStandings.Column], showsForm: Bool, showsMoves: Bool
++    ) -> some View {
++        let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
++        let isMine = isFollowed(row, in: table.league)
++        return Button {
++            card = Card(row: row, table: table)
++        } label: {
++            HStack(spacing: 0) {
++                RoundedRectangle(cornerRadius: 2).fill(row.zone.map { Color(sportsHex: $0.color) } ?? .clear).frame(width: 5, height: 34)
++                Text("\(row.place)").font(.system(size: 21, weight: .bold)).monospacedDigit().frame(width: 38, alignment: .trailing)
++                Group {
++                    if showsMoves, let change = row.change {
++                        Text(change > 0 ? "▲\(change)" : "▼\(-change)").foregroundStyle(change > 0 ? SportsColors.win : SportsColors.loss)
++                    } else {
++                        Text("")
++                    }
++                }
++                .font(.system(size: 13, weight: .bold)).frame(width: 31)
++                AsyncImage(url: row.logo) { $0.resizable().scaledToFit() } placeholder: { Color.clear }
++                    .frame(width: 36, height: 36).padding(.trailing, 14)
++                HStack(spacing: 8) {
++                    Text(row.shortName).lineLimit(1).minimumScaleFactor(0.75)
++                    if isMine { Image(systemName: "star.fill").font(.system(size: 15)).foregroundStyle(.yellow) }
++                    if let letter = row.clincher {
++                        Text(letter).font(.system(size: 17, weight: .heavy)).foregroundStyle(letter == "e" ? SportsColors.loss : SportsColors.win)
++                    }
++                }
++                .font(.system(size: 21, weight: isMarked(row, in: table.league) ? .heavy : .semibold))
++                Spacer(minLength: 4)
++                ForEach(columns) { column in
++                    let value = row.values[column.key] ?? "", isMain = column.key == "points" || (table.kind == .record && column.key == "winPercent")
++                    Text(value.isEmpty ? "–" : value)
++                        .font(.system(size: 20, weight: isMain ? .heavy : .medium)).monospacedDigit()
++                        .foregroundStyle(column.key == "streak" ? SportsColors.streak(value) : .white.opacity(isMain ? 1 : 0.75))
++                        .lineLimit(1).minimumScaleFactor(0.6)
++                        .frame(width: Self.width(column.key), alignment: .trailing)
++                }
++                if showsForm { SportsFormSquares(form: row.form).frame(width: Self.formWidth, alignment: .trailing) }
++            }
++            .foregroundStyle(.white)
++            .padding(.horizontal, 12)
++            .frame(height: 54)
++            .background(shape.fill(Color.white.opacity(isMarked(row, in: table.league) ? 0.18 : 0.06)))
++            .overlay(IPTVFocusOutline(shape: shape))
++        }
++        .buttonStyle(PosterCardButtonStyle())
++        .focused($focusedRow, equals: id)
++        .accessibilityLabel("\(SportsStandings.ordinal(row.place)), \(row.name), \(table.summary(row))")
++        .id(id)
++    }
++
++    private func playoffLine(_ label: String) -> some View {
++        HStack(spacing: 12) {
++            Rectangle().fill(SportsColors.line).frame(height: 2)
++            Text(label.uppercased()).font(.system(size: 15, weight: .heavy)).foregroundStyle(SportsColors.line).fixedSize()
++            Rectangle().fill(SportsColors.line).frame(height: 2)
++        }
++        .padding(.horizontal, 12)
++    }
++}
++
++enum SportsColors {
++    static let win = Color(red: 0.37, green: 0.83, blue: 0.55)
++    static let loss = Color(red: 0.88, green: 0.35, blue: 0.31)
++    static let line = Color(red: 0.55, green: 0.72, blue: 1.0)
++
++    static func streak(_ value: String) -> Color {
++        value.hasPrefix("W") ? win : value.hasPrefix("L") ? loss : .white.opacity(0.75)
++    }
++
++    static func result(_ letter: Character) -> Color {
++        switch letter {
++        case "W": return Color(red: 0.18, green: 0.62, blue: 0.36)
++        case "L": return Color(red: 0.75, green: 0.22, blue: 0.17)
++        default: return Color(red: 0.35, green: 0.37, blue: 0.43)
++        }
++    }
++}
++
++extension Color {
++    init(sportsHex hex: UInt32) {
++        self.init(
++            red: Double((hex >> 16) & 0xFF) / 255, green: Double((hex >> 8) & 0xFF) / 255, blue: Double(hex & 0xFF) / 255
++        )
++    }
++}
++
++/// The last results as squares, oldest first.
++struct SportsFormSquares: View {
++    let form: String
++
++    var body: some View {
++        HStack(spacing: 4) {
++            ForEach(Array(form.enumerated()), id: \.offset) { _, letter in
++                Text(String(letter)).font(.system(size: 12, weight: .heavy)).foregroundStyle(.white)
++                    .frame(width: 20, height: 20)
++                    .background(RoundedRectangle(cornerRadius: 5).fill(SportsColors.result(letter)))
++            }
++        }
++        .accessibilityElement(children: .ignore)
++        .accessibilityLabel(form.isEmpty ? "" : "Last results \(form)")
++    }
++}
++
++/// What the colored edges, the letters and the lines mean.
++struct SportsTableKey: View {
++    let table: SportsStandings
++    let grouping: SportsStandings.Grouping
++
++    private var zones: [SportsStandings.Zone] {
++        var seen = Set<String>()
++        return table.groups.flatMap(\.rows).compactMap(\.zone).filter { seen.insert($0.label).inserted }
++    }
++
++    private var letters: [(letter: String, words: String)] {
++        var seen = Set<String>()
++        return table.groups.flatMap(\.rows).compactMap { row in
++            row.clincher.map { (letter: $0, words: row.clincherText ?? SportsStandings.clinchWords($0)) }
++        }
++        .filter { seen.insert($0.letter).inserted }
++    }
++
++    var body: some View {
++        VStack(alignment: .leading, spacing: 8) {
++            ForEach(zones, id: \.label) { zone in
++                HStack(spacing: 12) {
++                    RoundedRectangle(cornerRadius: 2).fill(Color(sportsHex: zone.color)).frame(width: 6, height: 22)
++                    Text(zone.label)
++                }
++            }
++            ForEach(letters, id: \.letter) { item in
++                HStack(spacing: 12) {
++                    Text(item.letter).fontWeight(.heavy).foregroundStyle(item.letter == "e" ? SportsColors.loss : SportsColors.win)
++                    Text(item.words)
++                }
++            }
++            ForEach(table.playoffLines(grouping), id: \.after) { line in
++                Text("\(line.label) after \(SportsStandings.ordinal(line.after))")
++            }
++        }
++        .font(.system(size: 18))
++        .foregroundStyle(.white.opacity(0.7))
++        .padding(.horizontal, 12)
++    }
++}
++
++/// A team's card: where it stands, its game now, its last results and the next one.
++struct SportsTeamCard: View {
++    let team: SportsTeam
++    let row: SportsStandings.Row
++    let table: SportsStandings
++    let hideScores: Bool
++    let now: Date
++    let onOpen: (IPTVSportsEvent) -> Void
++    let onWatch: (IPTVSportsEvent) -> Void
++    let onClose: () -> Void
++
++    @ObservedObject private var watcher = SportsGameWatcher.shared
++    @State private var games: [IPTVSportsEvent]?
++    @State private var showsAll = false
++    @FocusState private var focusedGame: String?
++
++    private var live: IPTVSportsEvent? { games?.first { $0.state == .live } }
++    private var last: [IPTVSportsEvent] { Array((games ?? []).filter { $0.state == .final }.suffix(3).reversed()) }
++    private var next: IPTVSportsEvent? { games?.first { $0.state == .upcoming } }
++
++    var body: some View {
++        let isFollowed = watcher.follows.followsTeam(team.name, in: team.league)
++        ZStack {
++            Color.black.opacity(0.72).ignoresSafeArea()
++            VStack(alignment: .leading, spacing: 18) {
++                HStack(spacing: 20) {
++                    AsyncImage(url: team.logo) { $0.resizable().scaledToFit() } placeholder: { Color.clear }.frame(width: 84, height: 84)
++                    VStack(alignment: .leading, spacing: 4) {
++                        HStack(spacing: 12) {
++                            Text(team.name).font(.system(size: 36, weight: .heavy)).lineLimit(1).minimumScaleFactor(0.7)
++                            if isFollowed { Image(systemName: "star.fill").foregroundStyle(.yellow) }
++                        }
++                        Text(([hideScores ? nil : table.placeText(team: team.name)].compactMap { $0 } + [team.league.displayName])
++                            .reduce(into: [String]()) { list, text in if !list.contains(where: { $0.hasSuffix(text) }) { list.append(text) } }
++                            .joined(separator: " · "))
++                            .font(.system(size: 21, weight: .semibold)).foregroundStyle(.white.opacity(0.8))
++                    }
++                }
++                if showsAll { allGames } else { overview }
++                buttons(isFollowed: isFollowed)
++            }
++            .foregroundStyle(.white)
++            .padding(36)
++            .frame(width: 1_060, alignment: .topLeading)
++            .background(AppPanelStyle.shape().fill(Color(red: 0.09, green: 0.10, blue: 0.14)))
++            .overlay(AppPanelStyle.shape().strokeBorder(Color.white.opacity(0.18), lineWidth: 1))
++        }
++        .task {
++            guard !row.isDriver else {
++                games = []
++                return
++            }
++            games = await IPTVSportsHubService.shared.fetchTeamGames(team, id: row.id)
++        }
++        .onExitCommand {
++            if showsAll { showsAll = false } else { onClose() }
++        }
++    }
++
++    // MARK: - Parts
++
++    private var numbers: [(label: String, value: String)] {
++        let values = row.values
++        func box(_ label: String, _ value: String?) -> (label: String, value: String)? {
++            value.flatMap { $0.isEmpty ? nil : (label: label, value: $0) }
++        }
++        let place = box("PLACE", SportsStandings.ordinal(row.place))
++        switch table.kind {
++        case .table:
++            return [place, box("POINTS", values["points"]), box("GOAL DIFF", values["pointDifferential"]), box("FORM", row.form.isEmpty ? row.record : row.form)]
++                .compactMap { $0 }
++        case .racing:
++            return [place, box("POINTS", values["points"]), box("BEHIND", values["behind"])].compactMap { $0 }
++        case .record, .hockey:
++            let ties = values["otLosses"] ?? values["ties"].flatMap { $0 == "0" ? nil : $0 }
++            let record = [values["wins"], values["losses"], ties].compactMap { $0 }.joined(separator: "–")
++            return [box("RECORD", record), box("STREAK", row.streak), box("HOME", row.home), box("AWAY", row.road)].compactMap { $0 }
++        }
++    }
++
++    @ViewBuilder
++    private var overview: some View {
++        if !hideScores {
++            HStack(spacing: 14) {
++                ForEach(numbers, id: \.label) { item in
++                    VStack(alignment: .leading, spacing: 4) {
++                        Text(item.label).font(.system(size: 15, weight: .heavy)).foregroundStyle(.white.opacity(0.6))
++                        Text(item.value).font(.system(size: 28, weight: .heavy)).lineLimit(1).minimumScaleFactor(0.6)
++                            .foregroundStyle(item.label == "STREAK" ? SportsColors.streak(item.value) : .white)
++                    }
++                    .padding(14)
++                    .frame(maxWidth: .infinity, alignment: .leading)
++                    .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.white.opacity(0.08)))
++                }
++            }
++        }
++        if games == nil {
++            Text("Getting their games…").font(.system(size: 21)).foregroundStyle(.white.opacity(0.6))
++        } else if !row.isDriver {
++            if let live {
++                heading("NOW")
++                gameLine(live)
++            }
++            if !last.isEmpty, !hideScores {
++                heading("LAST \(last.count)")
++                ForEach(last) { gameLine($0) }
++            }
++            if let next {
++                heading("NEXT")
++                gameLine(next)
++            }
++            if live == nil, last.isEmpty, next == nil {
++                Text("No games of theirs known right now.").font(.system(size: 21)).foregroundStyle(.white.opacity(0.6))
++            }
++        }
++    }
++
++    private func heading(_ text: String) -> some View {
++        Text(text).font(.system(size: 16, weight: .heavy)).foregroundStyle(.white.opacity(0.6))
++    }
++
++    private func gameLine(_ game: IPTVSportsEvent) -> some View {
++        let isHome = SportsFollows.teamKey(game.homeTeam, in: game.league) == team.id
++        let ours = isHome ? game.homeScore : game.awayScore, theirs = isHome ? game.awayScore : game.homeScore
++        let other = isHome ? game.awayTeam : game.homeTeam
++        let result = hideScores || game.state != .final ? nil : Self.result(ours, theirs)
++        return HStack(spacing: 14) {
++            if game.state == .live {
++                Text("LIVE").font(.system(size: 15, weight: .heavy)).padding(.horizontal, 8).padding(.vertical, 4)
++                    .background(RoundedRectangle(cornerRadius: 6).fill(SportsColors.result("L")))
++            } else if let result {
++                Text(String(result)).font(.system(size: 16, weight: .heavy)).frame(width: 30, height: 30)
++                    .background(RoundedRectangle(cornerRadius: 7).fill(SportsColors.result(result)))
++            } else {
++                Color.clear.frame(width: 30, height: 30)
++            }
++            Text("\(isHome ? "v" : "@") \(other.isEmpty ? game.name : other)").font(.system(size: 22, weight: .bold)).lineLimit(1)
++            Text(when(game)).font(.system(size: 19)).foregroundStyle(.white.opacity(0.62)).lineLimit(1)
++            Spacer(minLength: 8)
++            if !hideScores, game.state != .upcoming, let ours, let theirs, !ours.isEmpty, !theirs.isEmpty {
++                Text("\(ours)–\(theirs)").font(.system(size: 22, weight: .heavy)).monospacedDigit()
++            }
++        }
++    }
++
++    private static func result(_ ours: String?, _ theirs: String?) -> Character? {
++        guard let ours = ours.flatMap({ Double($0) }), let theirs = theirs.flatMap({ Double($0) }) else { return nil }
++        return ours > theirs ? "W" : ours < theirs ? "L" : "D"
++    }
++
++    private func when(_ game: IPTVSportsEvent) -> String {
++        let day = game.startDate.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated))
++        switch game.state {
++        case .live: return game.statusText
++        case .final: return day
++        case .upcoming:
++            let word = Calendar.current.isDateInToday(game.startDate) ? "Today" : Calendar.current.isDateInTomorrow(game.startDate) ? "Tomorrow" : day
++            return game.hasTime ? "\(word) \(LiveTVOptions.time(game.startDate, clock24: LiveTVOptions.current.clock24))" : word
++        }
++    }
++
++    private var allGames: some View {
++        let list = games ?? [], shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
++        return ScrollViewReader { proxy in
++            ScrollView(.vertical, showsIndicators: false) {
++                LazyVStack(spacing: 6) {
++                    ForEach(list) { game in
++                        Button { onOpen(game) } label: {
++                            gameLine(game).padding(.horizontal, 14).padding(.vertical, 9)
++                                .background(shape.fill(Color.white.opacity(0.06)))
++                                .overlay(IPTVFocusOutline(shape: shape))
++                        }
++                        .buttonStyle(PosterCardButtonStyle())
++                        .focused($focusedGame, equals: game.id)
++                        .id(game.id)
++                    }
++                }
++                .padding(6)
++            }
++            .frame(height: 560)
++            .onAppear {
++                // It opens where the results end.
++                guard let first = (list.first { $0.state != .final } ?? list.last)?.id else { return }
++                proxy.scrollTo(first, anchor: .center)
++                Task { @MainActor in
++                    try? await Task.sleep(for: .milliseconds(150))
++                    focusedGame = first
++                }
++            }
++        }
++    }
++
++    private func button(_ title: String, _ icon: String, action: @escaping () -> Void) -> some View {
++        Button(action: action) {
++            Label(title, systemImage: icon)
++                .font(.system(size: 20, weight: .bold)).foregroundStyle(.white)
++                .padding(.horizontal, 20).padding(.vertical, 12)
++                .background(Capsule().fill(Color.white.opacity(0.15)))
++                .overlay(IPTVFocusOutline(shape: Capsule()))
++                .fixedSize()
++        }
++        .buttonStyle(PosterCardButtonStyle())
++    }
++
++    private func buttons(isFollowed: Bool) -> some View {
++        HStack(spacing: 12) {
++            if showsAll {
++                button("Back", "chevron.left") { showsAll = false }
++            } else {
++                if let live {
++                    button("Watch Now", "play.fill") { onWatch(live) }
++                } else if let next, next.hasTime {
++                    let isSet = watcher.follows.reminds(next)
++                    button(isSet ? "Reminder Set" : "Remind Me", isSet ? "bell.fill" : "bell") { watcher.change { $0.toggleReminder(next) } }
++                }
++                if !row.isDriver {
++                    button(isFollowed ? "Following" : "Follow", isFollowed ? "star.fill" : "star") { watcher.change { $0.toggle(team) } }
++                }
++                if games?.isEmpty == false { button("All Their Games", "list.bullet") { showsAll = true } }
++                if let game = live ?? next { button("Game Info", "info.circle") { onOpen(game) } }
++                button("Close", "xmark", action: onClose)
++            }
++        }
++        .focusSection()
++    }
++}
+diff --git a/tvosApp/NuvioTV/Sources/UI/Settings/LiveTVSettingsView.swift b/tvosApp/NuvioTV/Sources/UI/Settings/LiveTVSettingsView.swift
+index 103b31a..03ddac3 100644
+--- a/tvosApp/NuvioTV/Sources/UI/Settings/LiveTVSettingsView.swift
++++ b/tvosApp/NuvioTV/Sources/UI/Settings/LiveTVSettingsView.swift
+@@ -1026,6 +1026,7 @@ struct SportsSettingsView: View {
+     @AppStorage(LiveTVOptions.onlyMyGamesKey) private var onlyMyGames = false
+     @AppStorage(SportsOptions.scoreOnBarKey) private var scoreOnBar = true
+     @AppStorage(SportsOptions.pinnedKey) private var pinnedScores = true
++    @AppStorage(SportsOptions.videoWindowKey) private var videoWindow = true
+     @AppStorage(SportsOptions.bestFirstKey) private var bestFirst = true
+     @AppStorage(SportsOptions.remindTeamsKey) private var remindTeams = true
+     @AppStorage(SportsOptions.remindMinutesKey) private var remindMinutes = "15"
+@@ -1134,6 +1135,10 @@ struct SportsSettingsView: View {
+                 "Hide Scores",
+                 "For when you're watching on catch-up or later. Games show who's playing and when, but not the score", $hideScores
+             )
++            toggle(
++                "Video Window",
++                "Watch a game in a window on the Sports page while you look at the others. OK on the window opens it full screen", $videoWindow
++            )
+             toggle("Score on the Info Bar", "Shows the live score on Live TV's info bar while you watch a game", $scoreOnBar)
+             toggle(
+                 "Pinned Scoreboards",
+diff --git a/tvosApp/NuvioTVTests/SportsPageTests.swift b/tvosApp/NuvioTVTests/SportsPageTests.swift
+new file mode 100644
+index 0000000..0f29a8d
+--- /dev/null
++++ b/tvosApp/NuvioTVTests/SportsPageTests.swift
+@@ -0,0 +1,230 @@
++import UIKit
++import XCTest
++@testable import NuvioTV
++
++final class SportsPageTests: XCTestCase {
++    private let now = ISO8601DateFormatter().date(from: "2027-01-02T12:00:00Z")!
++    private var calendar: Calendar {
++        var calendar = Calendar(identifier: .gregorian)
++        calendar.timeZone = TimeZone(identifier: "UTC")!
++        return calendar
++    }
++
++    private func event(
++        _ id: String, _ home: String = "Home", _ away: String = "Away", in hours: Double, _ state: IPTVSportsEvent.State = .upcoming,
++        league: IPTVSportsLeague = .premierLeague, score: (String, String)? = nil
++    ) -> IPTVSportsEvent {
++        IPTVSportsEvent(
++            id: id, league: league, name: "\(away) at \(home)", shortName: "", homeTeam: home, awayTeam: away, homeAbbrev: "", awayAbbrev: "",
++            homeScore: score?.0, awayScore: score?.1, homeLogoURL: nil, awayLogoURL: nil, statusText: "", state: state,
++            startDate: now.addingTimeInterval(hours * 3_600), broadcasts: []
++        )
++    }
++
++    private func item(_ event: IPTVSportsEvent) -> IPTVSportsMatchedEvent { IPTVSportsMatchedEvent(event: event, channelMatches: []) }
++
++    private func channel(_ name: String, group: String = "Sport") -> IPTVBaseChannel {
++        IPTVBaseChannel(
++            id: name, sourceID: UUID(uuidString: "00000000-0000-0000-0000-000000000001")!, sourceName: "", rawChannelID: name, name: name,
++            logoURL: nil, group: group, category: group, guideID: nil, brandColorIndex: 0, logoText: "",
++            streamURL: URL(string: "https://example.invalid/\(name.count)")
++        )
++    }
++
++    // MARK: - Tables
++
++    private func entry(_ id: String, _ name: String, _ stats: String, extra: String = "") -> String {
++        """
++        {"team":{"id":"\(id)","displayName":"\(name)","shortDisplayName":"\(name)"},"stats":[\(stats)]\(extra)}
++        """
++    }
++
++    private func stat(_ name: String, _ value: Double, _ shown: String) -> String {
++        "{\"name\":\"\(name)\",\"value\":\(value),\"displayValue\":\"\(shown)\"}"
++    }
++
++    func testAPointsTableHasPlacesZonesAndForm() throws {
++        let first = entry("1", "Arsenal", [
++            stat("rank", 1, "1"), stat("gamesPlayed", 2, "2"), stat("wins", 2, "2"), stat("ties", 0, "0"), stat("losses", 0, "0"),
++            stat("pointDifferential", 4, "+4"), stat("points", 6, "6")
++        ].joined(separator: ","), extra: #","note":{"description":"Champions League","color":"##81D6AC"}"#)
++        let second = entry("2", "Leeds", [
++            stat("rank", 2, "2"), stat("gamesPlayed", 2, "2"), stat("wins", 0, "0"), stat("ties", 0, "0"), stat("losses", 2, "2"),
++            stat("pointDifferential", -4, "-4"), stat("points", 0, "0")
++        ].joined(separator: ","))
++        let data = Data("""
++        {"children":[{"name":"2026-27 English Premier League","standings":{"seasonDisplayName":"2026-27","entries":[\(second),\(first)]}}]}
++        """.utf8)
++        let table = try XCTUnwrap(SportsStandings.parse(data, league: .premierLeague, now: now))
++        XCTAssertEqual(table.kind, .table)
++        XCTAssertEqual(table.season, "2026-27")
++        XCTAssertEqual(table.columns.map(\.label), ["P", "W", "D", "L", "GD", "PTS"])
++        XCTAssertEqual(table.groups.first?.rows.map(\.name), ["Arsenal", "Leeds"])
++        XCTAssertEqual(table.groups.first?.rows.first?.zone, SportsStandings.Zone(label: "Champions League", color: 0x81D6AC))
++        XCTAssertEqual(table.placeText(team: "Leeds"), "2nd in \(IPTVSportsLeague.premierLeague.displayName)")
++        XCTAssertEqual(table.summary(try XCTUnwrap(table.find(team: "Arsenal")?.row)), "6 points · 2 won, 0 drawn, 0 lost · goal difference +4")
++        XCTAssertFalse(table.hasDivisions)
++
++        let withForm = table.with(games: [
++            event("b", "Leeds", "Arsenal", in: -24, .final, score: ("0", "1")), event("a", "Arsenal", "Leeds", in: -48, .final, score: ("2", "2"))
++        ])
++        XCTAssertEqual(withForm.find(team: "Arsenal")?.row.form, "DW")
++        XCTAssertEqual(withForm.find(team: "Leeds")?.row.form, "DL")
++    }
++
++    func testAmericanFootballHasDivisionsConferencesAndTheLeague() throws {
++        func team(_ id: String, _ name: String, wins: Double, seed: Double) -> String {
++            entry(id, name, [
++                stat("wins", wins, "\(Int(wins))"), stat("losses", 10 - wins, "\(Int(10 - wins))"), stat("winPercent", wins / 10, "\(wins / 10)"),
++                stat("playoffSeed", seed, "\(Int(seed))"), stat("streak", 2, "W2"),
++                #"{"name":"clincher","displayValue":"x","description":"Clinched a playoff place"}"#
++            ].joined(separator: ","))
++        }
++        func division(_ name: String, _ teams: [String]) -> String {
++            "{\"name\":\"\(name)\",\"standings\":{\"entries\":[\(teams.joined(separator: ","))]}}"
++        }
++        let data = Data("""
++        {"name":"National Football League","children":[
++        {"name":"American Football Conference","children":[
++        \(division("AFC East", [team("1", "Bills", wins: 8, seed: 2)])),\(division("AFC West", [team("2", "Chiefs", wins: 9, seed: 1)]))]},
++        {"name":"National Football Conference","children":[\(division("NFC East", [team("3", "Eagles", wins: 10, seed: 1)]))]}]}
++        """.utf8)
++        let table = try XCTUnwrap(SportsStandings.parse(data, league: .nfl, now: now))
++        XCTAssertEqual(table.kind, .record)
++        XCTAssertEqual(table.conferences, ["American Football Conference", "National Football Conference"])
++        XCTAssertEqual(table.shown(.division, conference: nil).map(\.name), ["AFC East", "AFC West"])
++        XCTAssertEqual(table.shown(.conference, conference: nil).first?.rows.map(\.name), ["Chiefs", "Bills"])
++        XCTAssertEqual(table.shown(.league, conference: nil).first?.rows.map(\.name), ["Eagles", "Chiefs", "Bills"])
++        XCTAssertEqual(table.shown(.league, conference: nil).first?.rows.map(\.place), [1, 2, 3])
++        XCTAssertEqual(table.playoffLines(.conference).first?.after, 7)
++        XCTAssertTrue(table.playoffLines(.division).isEmpty)
++        XCTAssertEqual(table.find(team: "Bills")?.row.clincher, "x")
++        XCTAssertEqual(table.summary(try XCTUnwrap(table.find(team: "Bills")?.row)), "8–2 · 2 wins in a row")
++    }
++
++    func testDriversHaveTheirDistanceToTheLeader() throws {
++        func driver(_ id: String, _ name: String, _ rank: Double, _ points: Double) -> String {
++            """
++            {"athlete":{"id":"\(id)","displayName":"\(name)"},"stats":[\(stat("rank", rank, "\(Int(rank))")),\(stat("championshipPts", points, "\(Int(points))"))]}
++            """
++        }
++        let data = Data("""
++        {"children":[{"name":"Driver Standings","standings":{"entries":[\(driver("1", "First", 1, 300)),\(driver("2", "Second", 2, 278))]}},
++        {"name":"Constructor Standings","standings":{"entries":[\(entry("9", "Team", stat("points", 500, "500")))]}}]}
++        """.utf8)
++        let table = try XCTUnwrap(SportsStandings.parse(data, league: .f1, now: now))
++        XCTAssertEqual(table.kind, .racing)
++        XCTAssertEqual(table.groups.count, 1)
++        XCTAssertEqual(table.groups.first?.rows.map { $0.values["behind"] }, ["–", "-22"])
++        XCTAssertTrue(table.groups.first?.rows.allSatisfy(\.isDriver) ?? false)
++    }
++
++    func testMovesCompareWithTheLastRound() throws {
++        func table(_ order: [String], played: Int) -> SportsStandings {
++            SportsStandings(league: .premierLeague, season: nil, kind: .table, columns: [], groups: [
++                .init(name: "", parent: nil, rows: order.enumerated().map { index, name in
++                    .init(id: name, name: name, shortName: name, logo: nil, place: index + 1, values: ["gamesPlayed": "\(played)"])
++                })
++            ], readAt: now)
++        }
++        let first = table(["A", "B"], played: 10).with(memory: nil)
++        XCTAssertEqual(first.table.groups[0].rows.map(\.change), [nil, nil])
++        let second = table(["B", "A"], played: 11).with(memory: first.memory)
++        XCTAssertEqual(second.table.groups[0].rows.map(\.change), [1, -1])
++        // The same round read again still tells.
++        XCTAssertEqual(table(["B", "A"], played: 11).with(memory: second.memory).table.groups[0].rows.map(\.change), [1, -1])
++        // A new season starts afresh.
++        XCTAssertEqual(table(["A", "B"], played: 1).with(memory: second.memory).table.groups[0].rows.map(\.change), [nil, nil])
++    }
++
++    func testWhichLeaguesHaveTables() {
++        XCTAssertTrue(SportsStandings.mayHaveTable(.premierLeague))
++        XCTAssertTrue(SportsStandings.mayHaveTable(.f1))
++        XCTAssertFalse(SportsStandings.mayHaveTable(.ufc))
++        XCTAssertFalse(SportsStandings.mayHaveTable(.wwe))
++        XCTAssertEqual(SportsStandings.address(.nfl)?.hasSuffix("/football/nfl/standings?level=3"), true)
++        XCTAssertEqual([1, 2, 3, 4, 11, 12, 13, 21, 112].map(SportsStandings.ordinal), ["1st", "2nd", "3rd", "4th", "11th", "12th", "13th", "21st", "112th"])
++    }
++
++    // MARK: - Days
++
++    func testADayHasItsOwnGames() {
++        let start = SportsDays.start(of: 0, now: now, calendar: calendar), end = SportsDays.start(of: 1, now: now, calendar: calendar)
++        let games = [
++            event("live", in: -1, .live), event("later", in: 5), event("tomorrow", in: 20), event("done", in: -6, .final), event("yesterday", in: -20, .final)
++        ].map(item)
++        let today = SportsDays.sections(
++            games, from: start, to: end, now: now, follows: SportsFollows(), preferences: .defaults, onlyMyChannels: false
++        )
++        XCTAssertEqual(today.live.map(\.id), ["live"])
++        XCTAssertEqual(today.upcoming.map(\.id), ["later"])
++        XCTAssertEqual(today.finished.map(\.id), ["done"])
++        XCTAssertTrue(today.week.isEmpty)
++        let yesterday = SportsDays.sections(
++            games, from: SportsDays.start(of: -1, now: now, calendar: calendar), to: start, now: now,
++            follows: SportsFollows(), preferences: .defaults, onlyMyChannels: false
++        )
++        XCTAssertEqual(yesterday.all.map(\.id), ["yesterday"])
++        // Nothing is on a channel: results stay, and so do followed teams.
++        let mine = SportsDays.sections(games, from: start, to: end, now: now, follows: SportsFollows(), preferences: .defaults, onlyMyChannels: true)
++        XCTAssertEqual(mine.all.map(\.id), ["done"])
++        XCTAssertEqual([-1, 0, 1].map { SportsDays.title(of: $0, now: now, calendar: calendar) }, ["Yesterday", "Today", "Tomorrow"])
++    }
++
++    func testATeamsRowOpensAtTheGameThatIsNext() {
++        let team = SportsTeam(league: .premierLeague, name: "Arsenal")
++        var games = (1...7).map { event("r\($0)", "Arsenal", in: Double($0) * -72, .final) }
++        games += [event("next", "Other", "Arsenal", in: 30), event("after", "Arsenal", in: 200), event("else", in: 3)]
++        let line = SportsDays.timeline(.team(team), games.map(item), now: now)
++        XCTAssertEqual(line.games.map(\.id), ["r5", "r4", "r3", "r2", "r1", "next", "after"])
++        XCTAssertEqual(line.first, 5)
++        var follows = SportsFollows()
++        follows.toggle(team)
++        XCTAssertEqual(SportsDays.liveAndUpcoming(games.map(item), follows: follows, now: now).map(\.id), ["next"])
++        XCTAssertEqual(SportsDays.followed(follows).map(\.icon), ["soccerball"])
++    }
++
++    func testEverySportHasAPicture() {
++        for sport in SportsLeagueCatalog.sports {
++            guard let league = sport.leagues.first else { continue }
++            let icon = SportsDays.icon(SportsLeagueCatalog.sport(of: league))
++            XCTAssertNotNil(UIImage(systemName: icon), "\(sport.title): \(icon)")
++        }
++    }
++
++    func testTheFeedsDaysOfADay() {
++        // Midnight to midnight in Vienna lies in two of New York's days.
++        let start = ISO8601DateFormatter().date(from: "2027-01-01T23:00:00Z")!
++        XCTAssertEqual(IPTVSportsHubService.feedDays(from: start, to: start.addingTimeInterval(86_400)), ["20270101", "20270102"])
++    }
++
++    // MARK: - League networks
++
++    func testLeaguesOwnChannelsAreFoundByName() {
++        let channels = ["US: NFL Network HD", "NFL RedZone", "NBA TV", "NBA TV Canada", "Golf Channel 4K", "Golf Channel", "NBA TV Classic", "Ligue 1+", "BBC One"]
++            .map { channel($0) }
++        let found = SportsLeagueNetwork.find(in: channels)
++        XCTAssertEqual(found["nfl"]?.map(\.name), ["US: NFL Network HD"])
++        XCTAssertEqual(found["redzone"]?.map(\.name), ["NFL RedZone"])
++        XCTAssertEqual(found["nbatv"]?.map(\.name), ["NBA TV"])
++        XCTAssertEqual(found["nbatvca"]?.map(\.name), ["NBA TV Canada"])
++        XCTAssertEqual(found["ligue1"]?.map(\.name), ["Ligue 1+"])
++        XCTAssertNil(found["mlb"])
++
++        let tiles = SportsLeagueNetwork.tiles(found, picked: ["mlb": channels[8]], options: SportsOptions())
++        let golf = tiles.first { $0.network.id == "golf" }
++        XCTAssertEqual(golf?.channel?.name, "Golf Channel 4K")
++        XCTAssertEqual(golf?.others.map(\.name), ["Golf Channel"])
++        XCTAssertEqual(tiles.first { $0.network.id == "mlb" }?.isPicked, true)
++        XCTAssertNil(tiles.first { $0.network.id == "tennis" }?.channel)
++    }
++
++    func testAPickedNetworkIsRemembered() throws {
++        let defaults = try XCTUnwrap(UserDefaults(suiteName: "sports-page-tests"))
++        defer { defaults.removePersistentDomain(forName: "sports-page-tests") }
++        SportsLeagueNetwork.pick("one", for: "golf", defaults)
++        XCTAssertEqual(SportsLeagueNetwork.picked(defaults), ["golf": "one"])
++        SportsLeagueNetwork.pick(nil, for: "golf", defaults)
++        XCTAssertNil(defaults.object(forKey: SportsLeagueNetwork.pickedKey))
++    }
++}
