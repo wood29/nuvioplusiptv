@@ -1,0 +1,340 @@
+diff --git a/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVChannelGrouping.swift b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVChannelGrouping.swift
+index dc377ba..2c7699c 100644
+--- a/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVChannelGrouping.swift
++++ b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVChannelGrouping.swift
+@@ -206,6 +206,9 @@ struct IPTVChannelEPGSnapshot: Equatable {
+ }
+ 
+ enum IPTVChannelGrouping {
++    /// "Group duplicate channels" in Live TV's own settings.
++    static let mergesKey = "iptv.groupDuplicateChannels"
++
+     static func group(_ channels: [IPTVBaseChannel], enabled: Bool) -> [IPTVBaseChannel] {
+         guard enabled, channels.count > 1 else { return channels }
+ 
+@@ -317,6 +320,17 @@ struct IPTVPreparedLineup: Sendable {
+     let favoriteKeys: [String: String]
+     let orderedFavoriteKeys: [String]
+     let hasGuideIDs: Bool
++    /// The channel each favorite key stands for now, also the keys of channels that were merged into another.
++    var channelIDsByKey: [String: String] = [:]
++
++    /// The channels of one of the viewer's own groups, in the viewer's order.
++    func channels(of group: LiveTVOwnGroup) -> [IPTVBaseChannel] {
++        var seen = Set<String>()
++        return group.channels.compactMap { key in
++            guard let id = channelIDsByKey[key], seen.insert(id).inserted else { return nil }
++            return baseChannelsByID[id]
++        }
++    }
+ 
+     static let empty = IPTVPreparedLineup(
+         baseChannels: [],
+@@ -529,6 +543,8 @@ struct IPTVPreparedLineup: Sendable {
+         favoriteKeys.reserveCapacity(finalChannels.count)
+         var orderedKeys: [String] = []
+         orderedKeys.reserveCapacity(finalChannels.count)
++        var channelIDsByKey: [String: String] = [:]
++        channelIDsByKey.reserveCapacity(rawFavoriteKeys.count)
+ 
+         var groupsBySource: [UUID: Set<String>] = [:]
+         for channel in finalChannels {
+@@ -536,6 +552,10 @@ struct IPTVPreparedLineup: Sendable {
+             let key = rawFavoriteKeys[channel.id] ?? IPTVFavoritesStore.key(sourceID: channel.sourceID, channelID: channel.rawChannelID)
+             favoriteKeys[channel.id] = key
+             orderedKeys.append(key)
++            channelIDsByKey[key] = channel.id
++            for backup in channel.backups {
++                if let other = rawFavoriteKeys[backup.id] { channelIDsByKey[other] = channel.id }
++            }
+             if !channel.group.isEmpty, channel.group != Self.allCategoriesID {
+                 groupsBySource[channel.sourceID, default: []].insert(channel.group)
+                 for memberSourceID in channel.memberSourceIDs {
+@@ -556,7 +576,8 @@ struct IPTVPreparedLineup: Sendable {
+             baseCategoryGroupsBySourceID: sortedGroupsBySource,
+             favoriteKeys: favoriteKeys,
+             orderedFavoriteKeys: orderedKeys,
+-            hasGuideIDs: hasGuideIDs
++            hasGuideIDs: hasGuideIDs,
++            channelIDsByKey: channelIDsByKey
+         )
+     }
+ }
+diff --git a/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVHomeLiveSnapshotStore.swift b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVHomeLiveSnapshotStore.swift
+index 9a13502..3ae3e0f 100644
+--- a/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVHomeLiveSnapshotStore.swift
++++ b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVHomeLiveSnapshotStore.swift
+@@ -311,7 +311,7 @@ final class IPTVHomeLiveSnapshotStore: @unchecked Sendable {
+             sources: inputs,
+             liveBadge: "Live",
+             miscCategory: "Other",
+-            groupDuplicates: true,
++            groupDuplicates: UserDefaults.standard.bool(forKey: IPTVChannelGrouping.mergesKey),
+             channelPreferences: channelPrefs,
+             nameRemovals: options.nameRemovals,
+             guideLogos: LiveTVGuideChannelStore.shared.logos(inputs.map(\.source.id)),
+diff --git a/tvosApp/NuvioTV/Sources/Core/IPTV/SportsGameWatcher.swift b/tvosApp/NuvioTV/Sources/Core/IPTV/SportsGameWatcher.swift
+index 113da78..20fde1b 100644
+--- a/tvosApp/NuvioTV/Sources/Core/IPTV/SportsGameWatcher.swift
++++ b/tvosApp/NuvioTV/Sources/Core/IPTV/SportsGameWatcher.swift
+@@ -315,7 +315,7 @@ final class SportsGameWatcher: ObservableObject {
+         let live = LiveTVOptions.load(defaults)
+         let lineup = IPTVPreparedLineup.build(
+             sources: inputs, liveBadge: "Live", miscCategory: "Other",
+-            groupDuplicates: defaults.object(forKey: "iptv.groupDuplicateChannels") as? Bool ?? true,
++            groupDuplicates: UserDefaults.standard.bool(forKey: IPTVChannelGrouping.mergesKey),
+             channelPreferences: IPTVChannelPreferencesStore.load(defaults: defaults, profileID: profileID),
+             nameRemovals: live.nameRemovals,
+             guideLogos: LiveTVGuideChannelStore.shared.logos(inputs.map(\.source.id)), prefersGuideLogos: live.logosFromGuide
+diff --git a/tvosApp/NuvioTV/Sources/Core/Sync/AndroidSetup.swift b/tvosApp/NuvioTV/Sources/Core/Sync/AndroidSetup.swift
+index a292348..9a71fed 100644
+--- a/tvosApp/NuvioTV/Sources/Core/Sync/AndroidSetup.swift
++++ b/tvosApp/NuvioTV/Sources/Core/Sync/AndroidSetup.swift
+@@ -205,12 +205,21 @@ struct AndroidSetup {
+             if playlist.isXtream, !address.contains("://") { address = "http://" + address }
+             guard Self.webAddress(address) != nil else { continue }
+             let wanted = UUID(uuidString: playlist.id)
+-            let place = sources.firstIndex { source in
+-                if source.id == wanted { return true }
+-                guard source.playlistURL == address || Self.isSameServer(source.playlistURL, address) else { return false }
+-                return playlist.isXtream ? source.kind == .xtream && source.username == playlist.username
+-                    : source.kind == .m3u && source.playlistURL == address
++            // The box can have a login twice: a source that belongs to another of its playlists isn't this one.
++            let taken = Set(ids.values)
++            let others = taken.union(playlists.filter { $0.id != playlist.id }.compactMap { UUID(uuidString: $0.id) })
++            let same = sources.first { source in
++                guard source.id != wanted, !others.contains(source.id) else { return false }
++                guard playlist.isXtream else { return source.kind == .m3u && source.playlistURL == address }
++                guard source.kind == .xtream, source.username == playlist.username else { return false }
++                // A provider can have several addresses for one login.
++                return Self.isSameServer(source.playlistURL, address) || source.password == playlist.password
+             }
++            if same != nil, let wanted, !taken.contains(wanted) {
++                // An earlier version added it a second time.
++                sources.removeAll { $0.id == wanted }
++            }
++            let place = sources.firstIndex { $0.id == same?.id ?? wanted }
+             let known = place.map { sources[$0] }
+             let id = known?.id ?? wanted ?? UUID()
+             let transport: IPTVTransportPreference
+@@ -236,7 +245,8 @@ struct AndroidSetup {
+ 
+     private static func isSameServer(_ left: String, _ right: String) -> Bool {
+         guard let left = URL(string: left), let right = URL(string: right), let host = left.host else { return false }
+-        return host.caseInsensitiveCompare(right.host ?? "") == .orderedSame && left.port == right.port
++        func port(_ url: URL) -> Int { url.port ?? (url.scheme?.lowercased() == "https" ? 443 : 80) }
++        return host.caseInsensitiveCompare(right.host ?? "") == .orderedSame && port(left) == port(right)
+     }
+ 
+     // MARK: - Settings
+diff --git a/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVLiveView.swift b/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVLiveView.swift
+index 5463706..b9fe9f0 100644
+--- a/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVLiveView.swift
++++ b/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVLiveView.swift
+@@ -288,7 +288,8 @@ struct IPTVLiveView: View {
+     @State private var channelNameDraft = ""
+     @State private var showingCredentialsModal = false
+     @State private var showingPhoneSetupSheet = false
+-    @AppStorage("iptv.groupDuplicateChannels") private var groupDuplicateChannels = true
++    /// Off unless the viewer wants it: the Android app lists every channel, and a merged one is missing from its group.
++    @AppStorage(IPTVChannelGrouping.mergesKey) private var groupDuplicateChannels = false
+ 
+     // MARK: - Sources & Core Data
+     @State private var sources: [IPTVSource] = []
+@@ -1137,7 +1138,7 @@ struct IPTVLiveView: View {
+             onAddToMultiview: addToMultiview,
+             onGroupChannel: { groupingChannel = $0 },
+             onMoveInGroup: { channel, id, step in
+-                guard let key = favoriteKeys[channel.id] else { return }
++                let key = ownGroupKey(channel, in: id)
+                 changeOwnGroups(step == 0
+                     ? LiveTVOwnGroups.toggling(key, in: id, of: ownGroups)
+                     : LiveTVOwnGroups.moving(key, by: step, in: id, of: ownGroups))
+@@ -1193,7 +1194,7 @@ struct IPTVLiveView: View {
+             LiveTVGroupPicker(
+                 channelName: channel.name, groups: ownGroups, channelKey: favoriteKeys[channel.id] ?? channel.id
+             ) { id in
+-                changeOwnGroups(LiveTVOwnGroups.toggling(favoriteKeys[channel.id] ?? channel.id, in: id, of: ownGroups))
++                changeOwnGroups(LiveTVOwnGroups.toggling(ownGroupKey(channel, in: id), in: id, of: ownGroups))
+             } onCreate: { name in
+                 changeOwnGroups(LiveTVOwnGroups.adding(name, channel: favoriteKeys[channel.id] ?? channel.id, to: ownGroups))
+             } onClose: {
+@@ -2452,6 +2453,7 @@ struct IPTVLiveView: View {
+             defaults: ProfileSettings.store(for: profileID),
+             profileID: profileID
+         )
++        recomputeCategories()
+         recomputeVisibleChannels()
+     }
+ 
+@@ -2642,7 +2644,7 @@ struct IPTVLiveView: View {
+                 for name in groups { homeCounts[.category(name)] = counts[name] }
+             }
+         }
+-        for group in ownGroups { homeCounts[.own(group.id)] = group.channels.count }
++        for group in ownGroups { homeCounts[.own(group.id)] = shownChannels(of: group).count }
+         homeCounts[.all] = homeFolderSource.reduce(0) { $0 + (locked.contains($1) ? 0 : counts[$1] ?? 0) }
+         if homeGroupCounts != homeCounts { homeGroupCounts = homeCounts }
+         keepHomeGroupShown()
+@@ -2667,6 +2669,20 @@ struct IPTVLiveView: View {
+         }
+     }
+ 
++    /// What one of the viewer's own groups lists: also channels of hidden groups, but none that are hidden or locked themselves.
++    private func shownChannels(of group: LiveTVOwnGroup) -> [IPTVBaseChannel] {
++        preparedLineup.channels(of: group).filter {
++            (showingHiddenChannels || !channelPreferences.hiddenChannelKeys.contains($0.id)) && !lockedGroups.contains($0.group)
++                && !IPTVNoticeChannel.isNotice(name: $0.name, group: $0.group)
++        }
++    }
++
++    /// The key the channel has in the group. In a merged channel that can be the one of another playlist.
++    private func ownGroupKey(_ channel: IPTVBaseChannel, in id: String) -> String {
++        ownGroups.first { $0.id == id }?.channels.first { preparedLineup.channelIDsByKey[$0] == channel.id }
++            ?? favoriteKeys[channel.id] ?? channel.id
++    }
++
+     private var listTab: IPTVNavTab {
+         guard activeSidebarItem == .liveTV else { return activeSidebarItem }
+         switch homeGroup {
+@@ -2691,6 +2707,8 @@ struct IPTVLiveView: View {
+         }
+ 
+         let all = preparedLineup.baseChannels
++        var ownGroup: LiveTVOwnGroup?
++        if isHome, case .own(let id) = homeGroup { ownGroup = ownGroups.first { $0.id == id } ?? LiveTVOwnGroup(name: "") }
+         var result: [IPTVBaseChannel]
+ 
+         switch activeSidebarItem {
+@@ -2705,10 +2723,10 @@ struct IPTVLiveView: View {
+             }
+             result = recentChannelKeys.compactMap { channelsByKey[$0] }
+         default:
+-            result = all
++            result = ownGroup.map { preparedLineup.channels(of: $0) } ?? all
+         }
+ 
+-        if let filterID = selectedSourceFilterID,
++        if ownGroup == nil, let filterID = selectedSourceFilterID,
+            enabledSources.contains(where: { $0.id == filterID }),
+            activeSidebarItem != .favorites && activeSidebarItem != .recent {
+             result = result.filter { $0.sourceID == filterID || $0.memberSourceIDs.contains(filterID) }
+@@ -2731,7 +2749,8 @@ struct IPTVLiveView: View {
+ 
+         // Hidden groups stay available through explicit Favorites and Recent
+         // navigation, while ordinary browsing, search, and the guide omit them.
+-        if activeSidebarItem != .favorites && activeSidebarItem != .recent {
++        // The viewer's own groups show them too, as on Android.
++        if ownGroup == nil && activeSidebarItem != .favorites && activeSidebarItem != .recent {
+             let hiddenGroupIDs = categoryPreferences.hiddenGroupIDs
+             if !hiddenGroupIDs.isEmpty {
+                 result = result.filter { !hiddenGroupIDs.contains($0.group) }
+@@ -2749,16 +2768,7 @@ struct IPTVLiveView: View {
+                     return []
+                 })
+                 result = result.filter { groups.contains($0.group) }
+-            case .own(let id):
+-                let places = Dictionary(
+-                    (ownGroups.first { $0.id == id }?.channels ?? []).enumerated().map { ($0.element, $0.offset) },
+-                    uniquingKeysWith: { first, _ in first }
+-                )
+-                result = result
+-                    .compactMap { channel in favoriteKeys[channel.id].flatMap { places[$0] }.map { ($0, channel) } }
+-                    .sorted { $0.0 < $1.0 }
+-                    .map(\.1)
+-            case .all, .favorites, .recent:
++            case .all, .favorites, .recent, .own:
+                 break
+             }
+         }
+diff --git a/tvosApp/NuvioTVTests/AndroidSetupTests.swift b/tvosApp/NuvioTVTests/AndroidSetupTests.swift
+index af4ddcd..26d7085 100644
+--- a/tvosApp/NuvioTVTests/AndroidSetupTests.swift
++++ b/tvosApp/NuvioTVTests/AndroidSetupTests.swift
+@@ -120,6 +120,32 @@ final class AndroidSetupTests: XCTestCase {
+         XCTAssertEqual(try AndroidSetup(data: data, profile: 4).favorites, ["a"])
+     }
+ 
++    func testALoginAtAnotherAddressIsNotAddedTwice() throws {
++        let setup = try AndroidSetup(data: file(["playlists": twoPlaylists]))
++        let here = IPTVSource(id: UUID(), name: "TV", playlistURL: "https://cdn.example.test", kind: .xtream, username: "me", password: "fixture")
++        let first = try setup.sources(adding: [here])
++        XCTAssertEqual(first.sources.map(\.kind), [.xtream, .m3u])
++        XCTAssertEqual(first.ids[self.first], here.id)
++
++        // A copy that an earlier version added goes.
++        let copy = IPTVSource(
++            id: UUID(uuidString: self.first)!, name: "TV", playlistURL: "http://tv.example.test:8080", kind: .xtream, username: "me", password: "fixture"
++        )
++        let again = try setup.sources(adding: [here, copy])
++        XCTAssertEqual(again.sources.map(\.id), [here.id, UUID(uuidString: second)!])
++        XCTAssertEqual(again.ids[self.first], here.id)
++    }
++
++    func testALoginTheBoxHasTwiceStaysTwice() throws {
++        let setup = try AndroidSetup(data: file(["playlists": text([first, second].map {
++            ["id": $0, "name": "TV", "url": "", "xtreamServer": "tv.example.test", "xtreamUsername": "me", "xtreamPassword": "fixture"]
++        })]))
++        let (sources, ids) = setup.sources(adding: [])
++        XCTAssertEqual(sources.count, 2)
++        XCTAssertEqual(Set(ids.values).count, 2)
++        XCTAssertEqual(setup.sources(adding: sources).sources.map(\.id), sources.map(\.id))
++    }
++
+     func testChannelsAreFoundByAndroidsKeys() {
+         let one = channel("News", guide: "news.at", source: first), again = IPTVChannel(
+             id: "again", sourceID: first, name: "News", streamURL: URL(string: "https://a.test/2")!, guideID: "news.at", logoURL: nil, group: nil
+diff --git a/tvosApp/NuvioTVTests/IPTVChannelGroupingTests.swift b/tvosApp/NuvioTVTests/IPTVChannelGroupingTests.swift
+index 7bdb231..b3082fe 100644
+--- a/tvosApp/NuvioTVTests/IPTVChannelGroupingTests.swift
++++ b/tvosApp/NuvioTVTests/IPTVChannelGroupingTests.swift
+@@ -54,4 +54,29 @@ final class IPTVChannelGroupingTests: XCTestCase {
+         let ungrouped = IPTVChannelGrouping.group([sd, fhd, uhd, distinct], enabled: false)
+         XCTAssertEqual(ungrouped.map(\.id), ["c1", "c2", "c3", "c4"])
+     }
++
++    /// A group the viewer made keeps its channels, also when one was merged into the same channel of another playlist.
++    func testOwnGroupsFindTheirChannels() {
++        func input(_ name: String, _ channels: [(id: String, name: String)]) -> IPTVPreparedSourceInput {
++            let id = UUID()
++            return IPTVPreparedSourceInput(
++                source: IPTVSource(id: id, name: name, playlistURL: "http://tv.example.test", kind: .m3u),
++                channels: channels.map {
++                    IPTVChannel(
++                        id: $0.id, sourceID: id.uuidString, name: $0.name, streamURL: URL(string: "https://a.test/\($0.id)")!,
++                        guideID: nil, logoURL: nil, group: "AT"
++                    )
++                },
++                stalkerChannels: [], addonChannels: []
++            )
++        }
++        let one = input("One", [("a1", "ORF 1 HD"), ("a2", "ORF 2 HD")]), two = input("Two", [("b1", "ORF 1"), ("b2", "ORF 2")])
++        let keys = ["b2", "b1"].map { IPTVFavoritesStore.key(sourceID: two.source.id, channelID: $0) }
++        let group = LiveTVOwnGroup(name: "News", channels: keys + ["gone"])
++
++        let separate = IPTVPreparedLineup.build(sources: [one, two], liveBadge: "", miscCategory: "")
++        XCTAssertEqual(separate.channels(of: group).map(\.id), ["b2", "b1"])
++        let merged = IPTVPreparedLineup.build(sources: [one, two], liveBadge: "", miscCategory: "", groupDuplicates: true)
++        XCTAssertEqual(merged.channels(of: group).map(\.id), ["a2", "a1"])
++    }
+ }
+diff --git a/tvosApp/NuvioTVTests/SettingsSearchIndexTests.swift b/tvosApp/NuvioTVTests/SettingsSearchIndexTests.swift
+index f0d2cce..ff427a4 100644
+--- a/tvosApp/NuvioTVTests/SettingsSearchIndexTests.swift
++++ b/tvosApp/NuvioTVTests/SettingsSearchIndexTests.swift
+@@ -123,11 +123,14 @@ final class SettingsSearchIndexTests: XCTestCase {
+ 
+     func testTheRealListFindsLiveTVByIPTVAliases() throws {
+         let index = try bundledIndex()
+-        for query in ["iptv", "m3u", "xtream", "stalker", "epg"] {
++        for query in ["iptv", "stalker", "epg"] {
+             let results = SettingsSearchEngine.results(for: query, in: index)
+             XCTAssertEqual(results.first?.entry.titleText, "Live TV", "expected Live TV first for '\(query)'")
+             XCTAssertEqual(results.first?.entry.settingsCategory, .menu)
+         }
++        // Who looks for a kind of playlist wants to add one.
++        XCTAssertEqual(SettingsSearchEngine.results(for: "m3u", in: index).first?.entry.titleText, "Add M3U Playlist")
++        XCTAssertEqual(SettingsSearchEngine.results(for: "xtream", in: index).first?.entry.titleText, "Add Xtream Codes Login")
+         let iptvResults = SettingsSearchEngine.results(for: "iptv", in: index).map(\.entry.titleText)
+         XCTAssertTrue(iptvResults.contains("Show Live TV on Home"))
+         XCTAssertTrue(iptvResults.contains("Live TV Row on the Home Screen"))
