@@ -1,0 +1,513 @@
+diff --git a/tvosApp/NuvioTV/Resources/SettingsGuides/live-tv.md b/tvosApp/NuvioTV/Resources/SettingsGuides/live-tv.md
+index ced81f4..41ccfdd 100644
+--- a/tvosApp/NuvioTV/Resources/SettingsGuides/live-tv.md
++++ b/tvosApp/NuvioTV/Resources/SettingsGuides/live-tv.md
+@@ -61,7 +61,7 @@ Rename it, move it, hide it, lock it with the PIN, or pick favorites from it. Hi
+ [Channel Name Cleanup](setting:=Channel%20Name%20Cleanup;group==Channels) takes words such as USA or FHD off all names. [Number Channels 1, 2, 3… in Each Group](setting:=Number%20Channels%201%2C%202%2C%203%E2%80%A6%20in%20Each%20Group;group==Channels) counts within each group.
+ 
+ ## Watching
+-Up and Down change the channel in full screen. [Channel Up / Down Moves Within](setting:=Channel%20Up%20/%20Down%20Moves%20Within;group==Opening%20%26%20Channel%20Surfing) sets through which channels, [Overlay Mode](setting:=Overlay%20Mode;group==Opening%20%26%20Channel%20Surfing) shows what's on before leaving.
++In full screen, Down shows what's on. While that shows, Up and Down change the channel; Up also does it straight away. [Channel Up / Down Moves Within](setting:=Channel%20Up%20/%20Down%20Moves%20Within;group==Opening%20%26%20Channel%20Surfing) sets through which channels, [Overlay Mode](setting:=Overlay%20Mode;group==Opening%20%26%20Channel%20Surfing) shows what's on before leaving.
+ 
+ - [Pause and Rewind Live TV](setting:=Pause%20and%20Rewind%20Live%20TV;group==Picture%2C%20Sound%20%26%20Clock) keeps the last minutes, up to an hour.
+ - [Switch to a Backup Channel](setting:=Switch%20to%20a%20Backup%20Channel;group==Picture%2C%20Sound%20%26%20Clock) changes to the same channel in another group or playlist when one won't play.
+diff --git a/tvosApp/NuvioTV/Sources/UI/IPTV/PlayerLiveZapBanner.swift b/tvosApp/NuvioTV/Sources/UI/IPTV/PlayerLiveZapBanner.swift
+index eb4e102..a6dcbcd 100644
+--- a/tvosApp/NuvioTV/Sources/UI/IPTV/PlayerLiveZapBanner.swift
++++ b/tvosApp/NuvioTV/Sources/UI/IPTV/PlayerLiveZapBanner.swift
+@@ -1,16 +1,19 @@
+ import SwiftUI
+ 
+-/// Translucent top-centered channel zapping / backup-switch HUD shown briefly
+-/// inside fullscreen `PlayerView` when switching channels or failing over.
++/// What is on, along the bottom of the picture as in the Android TV app. Shown for a few seconds after
++/// changing channels, switching to a backup, and with Down.
+ struct PlayerLiveZapBanner: View {
+     let channel: IPTVBaseChannel
+     let badgeText: String?
+     let programmes: [IPTVProgramme]
+     /// "FHD · 50 FPS"
+     var pictureLabel = ""
++    /// Out of the way of the controls, which have the bottom for themselves.
++    var isAtTop = false
+     @ObservedObject var clock: PlaybackClock
+ 
+     @State private var game: IPTVSportsEvent?
++    @State private var options = LiveTVOptions.standard
+ 
+     private var now: Date { Date().addingTimeInterval(-clock.liveBehind) }
+ 
+@@ -29,106 +32,160 @@ struct PlayerLiveZapBanner: View {
+         return CGFloat(min(max(now.timeIntervalSince(currentProgramme.start) / total, 0), 1))
+     }
+ 
+-    var body: some View {
+-        VStack {
+-            HStack(spacing: 18) {
+-                IPTVChannelBadgeView(channel: channel, size: CGSize(width: 64, height: 64))
+-
+-                VStack(alignment: .leading, spacing: 6) {
+-                    HStack(spacing: 10) {
+-                        Text(channel.name)
+-                            .font(.system(size: 26, weight: .bold))
+-                            .foregroundStyle(.white)
+-                            .lineLimit(1)
+-
+-                        if let badgeText, !badgeText.isEmpty {
+-                            Text(badgeText)
+-                                .font(.system(size: 14, weight: .bold))
+-                                .foregroundStyle(.white)
+-                                .padding(.horizontal, 10)
+-                                .padding(.vertical, 4)
+-                                .background(Capsule().fill(Color(red: 0.65, green: 0.35, blue: 0.95).opacity(0.65)))
+-                        } else if !channel.sourceName.isEmpty {
+-                            Text(channel.sourceName)
+-                                .font(.system(size: 14, weight: .semibold))
+-                                .foregroundStyle(.white.opacity(0.75))
+-                                .padding(.horizontal, 10)
+-                                .padding(.vertical, 4)
+-                                .background(Capsule().fill(Color.white.opacity(0.14)))
+-                        }
+-
+-                        if !pictureLabel.isEmpty {
+-                            Text(pictureLabel)
+-                                .font(.system(size: 14, weight: .bold))
+-                                .foregroundStyle(.white.opacity(0.85))
+-                                .padding(.horizontal, 10)
+-                                .padding(.vertical, 4)
+-                                .overlay(Capsule().strokeBorder(Color.white.opacity(0.35), lineWidth: 1))
+-                        }
+-
+-                        if clock.liveBehind > 0 {
+-                            Text("\(PlayerTime.formatted(time: clock.liveBehind)) behind live")
+-                                .font(.system(size: 14, weight: .bold).monospacedDigit())
+-                                .foregroundStyle(.white.opacity(0.85))
+-                        }
+-                    }
+-
+-                    if let current = currentProgramme {
+-                        Text(current.title)
+-                            .font(.system(size: 20, weight: .semibold))
+-                            .foregroundStyle(.white.opacity(0.9))
+-                            .lineLimit(1)
+-
+-                        if let progress {
+-                            ZStack(alignment: .leading) {
+-                                Capsule().fill(Color.white.opacity(0.16))
+-                                Capsule()
+-                                    .fill(Color(red: 0.72, green: 0.48, blue: 1.0))
+-                                    .scaleEffect(x: progress, y: 1, anchor: .leading)
+-                            }
+-                            .frame(width: 340, height: 4)
+-                            .clipShape(Capsule())
+-                        }
+-                    } else {
+-                        Text(L10n.string("iptv_live_badge", fallback: "Live"))
+-                            .font(.system(size: 18, weight: .medium))
+-                            .foregroundStyle(.white.opacity(0.72))
+-                    }
+-
+-                    if let game { SportsScoreLine(event: game) }
++    /// "S2 E5 · Drama · What it is about"
++    private var details: String {
++        guard let currentProgramme else { return "" }
++        return [currentProgramme.episode, currentProgramme.category, currentProgramme.summary]
++            .compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
++            .filter { !$0.isEmpty }
++            .joined(separator: " · ")
++    }
+ 
+-                    if let next = nextProgramme {
+-                        Text("\(L10n.string("iptv_up_next", fallback: "Up next")): \(next.title)")
+-                            .font(.system(size: 16, weight: .medium))
+-                            .foregroundStyle(.white.opacity(0.62))
+-                            .lineLimit(1)
+-                    }
++    var body: some View {
++        HStack(alignment: .center, spacing: 28) {
++            IPTVChannelBadgeView(channel: channel, size: CGSize(width: 112, height: 112))
++
++            VStack(alignment: .leading, spacing: 8) {
++                channelLine
++                Text(currentProgramme?.title ?? channel.name)
++                    .font(.system(size: 36, weight: .bold))
++                    .foregroundStyle(.white)
++                    .lineLimit(1)
++                if !details.isEmpty {
++                    Text(details)
++                        .font(.system(size: 21, weight: .medium))
++                        .foregroundStyle(.white.opacity(0.72))
++                        .lineLimit(1)
+                 }
+-
+-                Spacer(minLength: 0)
++                timeLine
+             }
+-            .padding(.horizontal, 24)
+-            .padding(.vertical, 18)
+-            .frame(maxWidth: 680)
+-            .background {
+-                AppPanelStyle.shape(AppPanelStyle.compactCornerRadius)
+-                    .fill(Color.black.opacity(0.45))
+-                    .glassRoundedRect(cornerRadius: AppPanelStyle.compactCornerRadius)
++            .frame(maxWidth: .infinity, alignment: .leading)
++
++            if options.clockMode != .never || nextProgramme != nil {
++                Rectangle()
++                    .fill(Color.white.opacity(0.14))
++                    .frame(width: 1, height: 112)
++                sideColumn
++                    .frame(width: 300, alignment: .leading)
+             }
+-            .overlay(
+-                AppPanelStyle.shape(AppPanelStyle.compactCornerRadius)
+-                    .strokeBorder(Color.white.opacity(0.16), lineWidth: 1)
+-            )
+-            .shadow(color: .black.opacity(0.45), radius: 24, y: 10)
+-            .padding(.top, 46)
+-
+-            Spacer()
+         }
++        .padding(.horizontal, 32)
++        .padding(.vertical, 24)
++        .background {
++            AppPanelStyle.shape(AppPanelStyle.compactCornerRadius)
++                .fill(Color.black.opacity(0.55))
++                .glassRoundedRect(cornerRadius: AppPanelStyle.compactCornerRadius)
++        }
++        .overlay(
++            AppPanelStyle.shape(AppPanelStyle.compactCornerRadius)
++                .strokeBorder(Color.white.opacity(0.16), lineWidth: 1)
++        )
++        .shadow(color: .black.opacity(0.45), radius: 24, y: 10)
++        .padding(.horizontal, 80)
++        .padding(.vertical, 50)
++        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: isAtTop ? .top : .bottom)
++        // From the edges of the screen, whatever the safe area is.
++        .ignoresSafeArea()
+         .allowsHitTesting(false)
++        .onAppear { options = .current }
+         .task(id: channel.id) {
+             game = nil
+             game = await SportsGameWatcher.shared.game(on: channel, programmes: programmes)
+         }
+-        .transition(.move(edge: .top).combined(with: .opacity))
++        .transition(.move(edge: isAtTop ? .top : .bottom).combined(with: .opacity))
++        .accessibilityElement(children: .combine)
++        .accessibilityIdentifier("avonio.live.infoBar")
++    }
++
++    private var channelLine: some View {
++        HStack(spacing: 12) {
++            Text(channel.name)
++                .font(.system(size: 23, weight: .semibold))
++                .foregroundStyle(.white.opacity(0.85))
++                .lineLimit(1)
++
++            if clock.liveBehind > 0 {
++                tag("\(PlayerTime.formatted(time: clock.liveBehind)) behind live", fill: .white.opacity(0.2))
++            } else {
++                tag(
++                    L10n.string("iptv_live_badge", fallback: "Live").uppercased(),
++                    fill: Color(red: 0.90, green: 0.22, blue: 0.31)
++                )
++            }
++            if let badgeText, !badgeText.isEmpty {
++                tag(badgeText, fill: Color(red: 0.65, green: 0.35, blue: 0.95).opacity(0.65))
++            }
++            if let game {
++                SportsScoreLine(event: game)
++            }
++            if !pictureLabel.isEmpty {
++                tag(pictureLabel, fill: .white.opacity(0.14))
++            }
++            if !channel.sourceName.isEmpty {
++                tag(channel.sourceName, fill: .white.opacity(0.14))
++            }
++        }
++    }
++
++    @ViewBuilder
++    private var timeLine: some View {
++        if let currentProgramme, let progress {
++            HStack(spacing: 16) {
++                time(currentProgramme.start)
++                GeometryReader { space in
++                    ZStack(alignment: .leading) {
++                        Capsule().fill(Color.white.opacity(0.2))
++                        Capsule()
++                            .fill(Color(red: 0.72, green: 0.48, blue: 1.0))
++                            .frame(width: space.size.width * progress)
++                    }
++                }
++                .frame(height: 6)
++                time(currentProgramme.end)
++            }
++            .padding(.top, 4)
++        }
++    }
++
++    private var sideColumn: some View {
++        VStack(alignment: .leading, spacing: 6) {
++            if options.clockMode != .never {
++                Text(LiveTVOptions.time(Date(), clock24: options.clock24))
++                    .font(.system(size: 34, weight: .bold))
++                    .monospacedDigit()
++                    .foregroundStyle(.white)
++            }
++            if let nextProgramme {
++                Text(
++                    L10n.string("iptv_up_next", fallback: "Up next") + " · "
++                        + LiveTVOptions.time(nextProgramme.start, clock24: options.clock24)
++                )
++                .font(.system(size: 18, weight: .semibold))
++                .foregroundStyle(.white.opacity(0.6))
++                .lineLimit(1)
++                Text(nextProgramme.title)
++                    .font(.system(size: 22, weight: .semibold))
++                    .foregroundStyle(.white.opacity(0.9))
++                    .lineLimit(2)
++            }
++        }
++    }
++
++    private func tag(_ text: String, fill: Color) -> some View {
++        Text(text)
++            .font(.system(size: 16, weight: .bold))
++            .monospacedDigit()
++            .foregroundStyle(.white)
++            .lineLimit(1)
++            .padding(.horizontal, 10)
++            .padding(.vertical, 4)
++            .background(Capsule().fill(fill))
++    }
++
++    private func time(_ date: Date) -> some View {
++        Text(LiveTVOptions.time(date, clock24: options.clock24))
++            .font(.system(size: 19, weight: .medium))
++            .monospacedDigit()
++            .foregroundStyle(.white.opacity(0.72))
+     }
+ }
+diff --git a/tvosApp/NuvioTV/Sources/UI/Player/PlayerControls.swift b/tvosApp/NuvioTV/Sources/UI/Player/PlayerControls.swift
+index 81177a4..6f31446 100644
+--- a/tvosApp/NuvioTV/Sources/UI/Player/PlayerControls.swift
++++ b/tvosApp/NuvioTV/Sources/UI/Player/PlayerControls.swift
+@@ -1595,7 +1595,7 @@ struct PlayerControls: View {
+             } else if origin != .timeline, viewModel.isLiveStream {
+                 if let first = liveRow.first {
+                     moveFocus(to: .liveRowChannel(first.id))
+-                } else if viewModel.isSceneEnabled {
++                } else if viewModel.opensBelowPicture {
+                     viewModel.openScene()
+                 }
+             } else if origin == .timeline {
+diff --git a/tvosApp/NuvioTV/Sources/UI/Player/PlayerView+Gestures.swift b/tvosApp/NuvioTV/Sources/UI/Player/PlayerView+Gestures.swift
+index a9a86ec..ff3bbb0 100644
+--- a/tvosApp/NuvioTV/Sources/UI/Player/PlayerView+Gestures.swift
++++ b/tvosApp/NuvioTV/Sources/UI/Player/PlayerView+Gestures.swift
+@@ -163,7 +163,7 @@ extension PlayerView {
+         case .revealControls:
+             viewModel.revealControls()
+         case .openPanel:
+-            if viewModel.isSceneEnabled {
++            if viewModel.opensBelowPicture {
+                 viewModel.openScene()
+             } else {
+                 viewModel.revealControls()
+diff --git a/tvosApp/NuvioTV/Sources/UI/Player/PlayerView+Layers.swift b/tvosApp/NuvioTV/Sources/UI/Player/PlayerView+Layers.swift
+index f1931f7..d0eddf5 100644
+--- a/tvosApp/NuvioTV/Sources/UI/Player/PlayerView+Layers.swift
++++ b/tvosApp/NuvioTV/Sources/UI/Player/PlayerView+Layers.swift
+@@ -128,6 +128,7 @@ extension PlayerView {
+                         ? viewModel.liveProgrammes
+                         : IPTVLivePlaybackBridge.shared.programmes(for: zapChannel),
+                     pictureLabel: viewModel.liveSurfChannel == nil ? viewModel.livePictureLabel : "",
++                    isAtTop: arePlaybackControlsVisible,
+                     clock: viewModel.clock
+                 )
+                 .zIndex(23)
+@@ -455,7 +456,7 @@ extension PlayerView {
+                 if canOpenSceneFromTimeline {
+                     viewModel.openScene()
+                 } else if canOpenSceneWhenControlsHidden {
+-                    if viewModel.isSceneEnabled {
++                    if viewModel.opensBelowPicture {
+                         viewModel.openScene()
+                     } else {
+                         viewModel.revealControls()
+@@ -678,7 +679,7 @@ extension PlayerView {
+                     // Discrete seeking is exclusively triggered by physical button / D-pad taps via RemoteSeekPressCatcher.
+                     break
+                 case .down:
+-                    if viewModel.isSceneEnabled {
++                    if viewModel.opensBelowPicture {
+                         viewModel.openScene()
+                     } else {
+                         viewModel.revealControls()
+@@ -872,7 +873,7 @@ extension PlayerView {
+                     }
+                 case .down:
+                     if !viewModel.showControls {
+-                        if viewModel.isSceneEnabled {
++                        if viewModel.opensBelowPicture {
+                             skipSegmentFocused = false
+                             viewModel.openScene()
+                         } else {
+@@ -1014,7 +1015,7 @@ extension PlayerView {
+                             nextEpisodeFocused = false
+                             cancelAutoPlayFocused = true
+                         } else if !viewModel.showControls {
+-                            if viewModel.isSceneEnabled {
++                            if viewModel.opensBelowPicture {
+                                 nextEpisodeFocused = false
+                                 viewModel.openScene()
+                             } else {
+@@ -1067,7 +1068,7 @@ extension PlayerView {
+                             nextEpisodeFocused = true
+                         case .down:
+                             if !viewModel.showControls {
+-                                if viewModel.isSceneEnabled {
++                                if viewModel.opensBelowPicture {
+                                     cancelAutoPlayFocused = false
+                                     viewModel.openScene()
+                                 } else {
+diff --git a/tvosApp/NuvioTV/Sources/UI/Player/PlayerView+Overlays.swift b/tvosApp/NuvioTV/Sources/UI/Player/PlayerView+Overlays.swift
+index 635f321..3cc9fc9 100644
+--- a/tvosApp/NuvioTV/Sources/UI/Player/PlayerView+Overlays.swift
++++ b/tvosApp/NuvioTV/Sources/UI/Player/PlayerView+Overlays.swift
+@@ -75,7 +75,7 @@ extension PlayerView {
+         case .up:
+             break
+         case .down:
+-            if viewModel.isSceneEnabled && !isLoadingOverlayVisible {
++            if viewModel.opensBelowPicture && !isLoadingOverlayVisible {
+                 viewModel.openScene()
+             }
+         default:
+diff --git a/tvosApp/NuvioTV/Sources/ViewModels/PlayerViewModel.swift b/tvosApp/NuvioTV/Sources/ViewModels/PlayerViewModel.swift
+index f7e1663..462f7b0 100644
+--- a/tvosApp/NuvioTV/Sources/ViewModels/PlayerViewModel.swift
++++ b/tvosApp/NuvioTV/Sources/ViewModels/PlayerViewModel.swift
+@@ -415,6 +415,7 @@ class PlayerViewModel: ObservableObject {
+     private var liveSkipTarget: (position: Double, at: Date)?
+     private var liveZapTask: Task<Void, Never>?
+     private var liveZapBannerHideTask: Task<Void, Never>?
++    private var liveInfoShownAt = Date.distantPast
+     @Published private(set) var contentWarnings: [PlayerContentWarning] = []
+     @Published private(set) var showContentWarnings = false
+     /// Every external subtitle the stream offered (all languages), browsable in
+@@ -7463,7 +7464,7 @@ class PlayerViewModel: ObservableObject {
+                     }
+                     suppressMoveBriefly()
+                     touchIntent = .consumed
+-                    if isSceneEnabled {
++                    if opensBelowPicture {
+                         openScene()
+                     } else {
+                         revealControls()
+@@ -7664,8 +7665,8 @@ class PlayerViewModel: ObservableObject {
+         )
+     }
+ 
+-    /// The remote's directions while a live channel fills the screen, as in the Android TV app: Up and Down
+-    /// change the channel, Left goes back in the channel or opens the channel list, Right goes forward
++    /// The remote's directions while a live channel fills the screen, close to the Android TV app: Up changes
++    /// the channel, Down shows the info bar and changes the channel while that is up, Left goes back in the channel or opens the channel list, Right goes forward
+     /// or shows the info bar, and holding Right goes to the channel watched before.
+     @discardableResult
+     func surfLiveChannelIfEligible(direction: MoveCommandDirection, isHeld: Bool = false) -> Bool {
+@@ -7673,6 +7674,10 @@ class PlayerViewModel: ObservableObject {
+         hidePeek()
+         switch direction {
+         case .up, .down:
++            // Down first tells what is on. While that shows, Up and Down both change the channel.
++            if direction == .down, liveZapBannerChannel == nil || Date().timeIntervalSince(liveInfoShownAt) < 0.35 {
++                return showLiveInfoBar()
++            }
+             guard canSurfLiveChannelsFromRemote else { return false }
+             let delta = direction == .up ? 1 : -1
+             if LiveTVOptions.current.channelSurf { browseLiveChannel(delta: delta) } else { zapLiveChannel(delta: delta) }
+@@ -7715,9 +7720,23 @@ class PlayerViewModel: ObservableObject {
+                 && !showScenePanel && !isSceneDetailVisible && !showPauseOverlay && currentErrorDiagnostic == nil)
+     }
+ 
+-    private func showLiveInfoBar() {
+-        guard let channel = IPTVLivePlaybackBridge.shared.currentChannel else { return }
+-        presentLiveZapBanner(channel: channel, subtitle: nil, programmes: liveProgrammes)
++    /// False when this is no channel of the playlists.
++    @discardableResult
++    private func showLiveInfoBar() -> Bool {
++        guard canShowLiveChannelsPanel, let channel = IPTVLivePlaybackBridge.shared.currentChannel else { return false }
++        // A channel being looked at, or one on its way, stays on the bar.
++        if liveZapBannerChannel == nil { liveInfoShownAt = Date() }
++        withAnimation(.easeInOut(duration: 0.25)) {
++            presentLiveZapBanner(
++                channel: liveZapBannerChannel ?? channel, subtitle: liveZapBannerSubtitle, programmes: liveProgrammes
++            )
++        }
++        return true
++    }
++
++    /// Down and a swipe down have something to show: InSight for films and series, the info bar for channels.
++    var opensBelowPicture: Bool {
++        isSceneEnabled || (canShowLiveChannelsPanel && IPTVLivePlaybackBridge.shared.currentChannel != nil)
+     }
+ 
+     /// Channel surfing: the info bar shows the next channel, and this one plays on until OK.
+@@ -10949,6 +10968,11 @@ class PlayerViewModel: ObservableObject {
+     }
+ 
+     func openScene() {
++        // InSight has only technical data for a channel. What is on shows instead.
++        if showLiveInfoBar() {
++            if showControls { withAnimation(.easeInOut(duration: 0.2)) { hideControls() } }
++            return
++        }
+         guard isSceneEnabled else { return }
+         cancelMoveSeekTracking()
+         if isScrubbing {
+diff --git a/tvosApp/NuvioTVTests/PlayerControlsSettingsTests.swift b/tvosApp/NuvioTVTests/PlayerControlsSettingsTests.swift
+index 4e7938f..062b8aa 100644
+--- a/tvosApp/NuvioTVTests/PlayerControlsSettingsTests.swift
++++ b/tvosApp/NuvioTVTests/PlayerControlsSettingsTests.swift
+@@ -5228,6 +5228,39 @@ final class LiveChannelSurfingTests: XCTestCase {
+         XCTAssertEqual(IPTVLivePlaybackBridge.shared.currentChannelID, "c3")
+     }
+ 
++    @MainActor
++    func testDownShowsWhatIsOnBeforeItChangesTheLiveChannel() async throws {
++        defer { IPTVLivePlaybackBridge.shared.clear() }
++        let channels = ["c1", "c2", "c3"].map { makeTestLiveChannel(id: $0, name: $0) }
++        configureLiveBridgeForSurfTests(channels: channels, currentChannelID: "c2") { _ in }
++        let model = makeLivePlayerModel(initialChannel: channels[1])
++        defer { model.shutdown() }
++
++        // One press can arrive as a click and as a move: still only the info, no InSight and no controls.
++        XCTAssertTrue(model.surfLiveChannelIfEligible(direction: .down))
++        model.openScene()
++        XCTAssertTrue(model.surfLiveChannelIfEligible(direction: .down))
++        XCTAssertEqual(model.liveZapBannerChannel?.id, "c2")
++        XCTAssertFalse(model.showScenePanel)
++        XCTAssertFalse(model.showControls)
++        try await Task.sleep(nanoseconds: 450_000_000)
++        XCTAssertEqual(IPTVLivePlaybackBridge.shared.currentChannelID, "c2")
++
++        // Down again while it shows: the channel below.
++        XCTAssertTrue(model.surfLiveChannelIfEligible(direction: .down))
++        XCTAssertEqual(model.liveZapBannerChannel?.id, "c1")
++        try await Task.sleep(nanoseconds: 80_000_000)
++        XCTAssertEqual(IPTVLivePlaybackBridge.shared.currentChannelID, "c1")
++
++        // From the controls it is the info as well.
++        model.hideLiveInfoBar()
++        model.showControls = true
++        model.openScene()
++        XCTAssertFalse(model.showScenePanel)
++        XCTAssertFalse(model.showControls)
++        XCTAssertNotNil(model.liveZapBannerChannel)
++    }
++
+     @MainActor
+     func testRightShowsTheInfoBarAndKeepsTheLiveChannel() async throws {
+         defer { IPTVLivePlaybackBridge.shared.clear() }
