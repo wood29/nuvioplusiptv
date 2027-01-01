@@ -1,0 +1,138 @@
+diff --git a/tvosApp/NuvioTV/Sources/UI/Settings/SettingsView.swift b/tvosApp/NuvioTV/Sources/UI/Settings/SettingsView.swift
+index 581eddb..2c1fb37 100644
+--- a/tvosApp/NuvioTV/Sources/UI/Settings/SettingsView.swift
++++ b/tvosApp/NuvioTV/Sources/UI/Settings/SettingsView.swift
+@@ -3140,9 +3140,11 @@ struct SettingsView: View {
+     }
+ 
+     private var categoryGrid: some View {
+-        VStack(alignment: .leading, spacing: 18) {
++        // The plain list has more pages than fit at full height.
++        let isCompact = !useDesktopSettingsLayout && visibleCategories.count > 9
++        return VStack(alignment: .leading, spacing: isCompact ? 14 : 18) {
+             Text(L10n.string("nav_settings", fallback: "Settings"))
+-                .font(.system(size: 42, weight: .bold))
++                .font(.system(size: isCompact ? 36 : 42, weight: .bold))
+                 .foregroundColor(.white)
+                 .padding(.leading, 10)
+ 
+@@ -3168,49 +3170,54 @@ struct SettingsView: View {
+                 if query.isEmpty { searchNavigator.cancel() }
+             }
+ 
+-            VStack(alignment: .leading, spacing: 12) {
+-                if useDesktopSettingsLayout {
+-                    ForEach(visibleGroups) { group in
+-                        let isSelectedGroup = group == groupSelection
+-                        SettingsCategoryPill(
+-                            title: group.title,
+-                            iconName: group.iconName,
+-                            isSelected: isSelectedGroup,
+-                            isFocused: focusedCategory == group.anchorCategory,
+-                            accentColor: accentColor
+-                        ) {
+-                            groupSelection = group
+-                            selectedCategory = group.anchorCategory
+-                            leafPath = []
+-                            leaveSearch()
++            // Scrolls only when it still doesn't fit.
++            ScrollView(.vertical, showsIndicators: false) {
++                VStack(alignment: .leading, spacing: isCompact ? 7 : 12) {
++                    if useDesktopSettingsLayout {
++                        ForEach(visibleGroups) { group in
++                            let isSelectedGroup = group == groupSelection
++                            SettingsCategoryPill(
++                                title: group.title,
++                                iconName: group.iconName,
++                                isSelected: isSelectedGroup,
++                                isFocused: focusedCategory == group.anchorCategory,
++                                accentColor: accentColor
++                            ) {
++                                groupSelection = group
++                                selectedCategory = group.anchorCategory
++                                leafPath = []
++                                leaveSearch()
++                            }
++                            .focused($focusedCategory, equals: group.anchorCategory)
++                            .disabled(!(isSelectedGroup || focusedCategory != nil))
+                         }
+-                        .focused($focusedCategory, equals: group.anchorCategory)
+-                        .disabled(!(isSelectedGroup || focusedCategory != nil))
+-                    }
+-                } else {
+-                    ForEach(visibleCategories) { category in
+-                        let isSelectedCategory = selectedCategory == category
+-                        let isFocusedCategory = focusedCategory == category
+-                        let isFocusable = isSelectedCategory || focusedCategory != nil
+-                        SettingsCategoryPill(
+-                            title: category.title,
+-                            iconName: category.iconName,
+-                            isSelected: isSelectedCategory,
+-                            isFocused: isFocusedCategory,
+-                            accentColor: accentColor
+-                        ) {
+-                            selectedCategory = category
+-                            leaveSearch()
++                    } else {
++                        ForEach(visibleCategories) { category in
++                            let isSelectedCategory = selectedCategory == category
++                            let isFocusedCategory = focusedCategory == category
++                            let isFocusable = isSelectedCategory || focusedCategory != nil
++                            SettingsCategoryPill(
++                                title: category.title,
++                                iconName: category.iconName,
++                                isSelected: isSelectedCategory,
++                                isFocused: isFocusedCategory,
++                                accentColor: accentColor,
++                                isCompact: isCompact
++                            ) {
++                                selectedCategory = category
++                                leaveSearch()
++                            }
++                            .focused($focusedCategory, equals: category)
++                            .disabled(!isFocusable)
+                         }
+-                        .focused($focusedCategory, equals: category)
+-                        .disabled(!isFocusable)
+                     }
+                 }
+             }
++            .scrollClipDisabled()
+         }
+         .padding(.leading, 58)
+         .padding(.trailing, 22)
+-        .padding(.top, 58)
++        .padding(.top, isCompact ? 20 : 58)
+         .frame(width: 510)
+         .frame(maxHeight: .infinity, alignment: .topLeading)
+     }
+@@ -4846,25 +4853,26 @@ private struct SettingsCategoryPill: View {
+     let isSelected: Bool
+     let isFocused: Bool
+     let accentColor: Color
++    var isCompact = false
+     let action: () -> Void
+ 
+     var body: some View {
+         Button(action: action) {
+             HStack(spacing: 18) {
+                 Image(systemName: iconName)
+-                    .font(.system(size: 28, weight: .semibold))
++                    .font(.system(size: isCompact ? 24 : 28, weight: .semibold))
+                     .foregroundColor(iconColor)
+                     .frame(width: 36, height: 36)
+ 
+                 Text(title)
+-                    .font(.system(size: 26, weight: .bold))
++                    .font(.system(size: isCompact ? 24 : 26, weight: .bold))
+                     .foregroundColor(textColor)
+                     .lineLimit(1)
+                     .minimumScaleFactor(0.68)
+                     .frame(maxWidth: .infinity, alignment: .leading)
+             }
+             .padding(.horizontal, 24)
+-            .frame(width: 430, height: 72, alignment: .leading)
++            .frame(width: 430, height: isCompact ? 52 : 72, alignment: .leading)
+             .modifier(SettingsCategoryPillBackground(isSelected: isSelected, isFocused: isFocused))
+             .overlay(
+                 Capsule()
