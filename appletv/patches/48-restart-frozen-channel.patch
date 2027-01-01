@@ -1,0 +1,378 @@
+diff --git a/Vendor/AetherEngine/Sources/AetherEngine/AetherEngine+Diagnostics.swift b/Vendor/AetherEngine/Sources/AetherEngine/AetherEngine+Diagnostics.swift
+index 0262e0e..00fa131 100644
+--- a/Vendor/AetherEngine/Sources/AetherEngine/AetherEngine+Diagnostics.swift
++++ b/Vendor/AetherEngine/Sources/AetherEngine/AetherEngine+Diagnostics.swift
+@@ -642,6 +642,13 @@ extension AetherEngine {
+         softwareHost?.framesEnqueued ?? 0
+     }
+ 
++    /// Seconds the native path has played on without a new picture, its own repairs included; 0 while
++    /// pictures arrive, on the software path, and without `nativeVideoFrameRecovery`. The engine repairs
++    /// a stalled picture twice and then leaves it, so a host that wants it back reloads on this.
++    @MainActor public var nativeStillPictureSeconds: Double {
++        nativeHost?.stillPicture.seconds ?? 0
++    }
++
+     /// FEL frames successfully composed by the current software video decoder, or nil when it is not a dual-layer route.
+     @MainActor public var dolbyVisionFELComposedFrameCount: Int? {
+         softwareHost?.dolbyVisionFELComposedFrameCount
+diff --git a/Vendor/AetherEngine/Sources/AetherEngine/Diagnostics/VideoFrameProgress.swift b/Vendor/AetherEngine/Sources/AetherEngine/Diagnostics/VideoFrameProgress.swift
+index 25d93c8..da6b7d8 100644
+--- a/Vendor/AetherEngine/Sources/AetherEngine/Diagnostics/VideoFrameProgress.swift
++++ b/Vendor/AetherEngine/Sources/AetherEngine/Diagnostics/VideoFrameProgress.swift
+@@ -107,6 +107,23 @@ struct VideoFrameProgress {
+     }
+ }
+ 
++/// Seconds of playback without a new picture. Counts only while the clock runs, goes on through an
++/// in-place repair, and starts with the first picture: a source without one never counts.
++struct StillPictureTime {
++    private(set) var seconds = 0.0
++    private var hasPicture = false
++    private var last: Double?
++
++    mutating func observe(isNew: Bool, now: Double) {
++        defer { last = now }
++        if isNew { hasPicture = true; seconds = 0; return }
++        guard hasPicture, let last, now > last else { return }
++        seconds += Swift.min(now - last, 0.5)
++    }
++
++    mutating func pause() { last = nil }
++}
++
+ /// Compressed packet cadence after replay admission. A gap is evidence, not a playback command.
+ struct VideoPacketProgress {
+     struct Gap {
+diff --git a/Vendor/AetherEngine/Sources/AetherEngine/Native/NativeAVPlayerHost.swift b/Vendor/AetherEngine/Sources/AetherEngine/Native/NativeAVPlayerHost.swift
+index 6613e4f..445e1e7 100644
+--- a/Vendor/AetherEngine/Sources/AetherEngine/Native/NativeAVPlayerHost.swift
++++ b/Vendor/AetherEngine/Sources/AetherEngine/Native/NativeAVPlayerHost.swift
+@@ -454,6 +454,8 @@ final class NativeAVPlayerHost {
+     private var videoFrameTask: Task<Void, Never>?
+     private var diagnosticVideoOutput: AVPlayerItemVideoOutput?
+     private var videoFrameProgress = VideoFrameProgress()
++    /// How long playback has gone on without a new picture, across the engine's own repairs.
++    private(set) var stillPicture = StillPictureTime()
+     private var videoFrameSampleAt: Double?
+     private var videoFrameSummaryAt: Double?
+     private var videoPresentation = VideoPresentationProgress()
+@@ -3429,6 +3431,7 @@ final class NativeAVPlayerHost {
+         let mayContinueRepair = eligible && playIntent
+         eligible = eligible && avPlayer.timeControlStatus == .playing && avPlayer.rate > 0
+         guard eligible else {
++            stillPicture.pause()
+             videoFrameProgress.reset(preservingRecovery: mayContinueRepair)
+             videoFrameSampleAt = nil
+             videoFrameSummaryAt = nil
+@@ -3437,7 +3440,10 @@ final class NativeAVPlayerHost {
+             return true
+         }
+         if diagnosticVideoOutput == nil {
+-            guard isVideoReadyForDisplay else { return true }
++            guard isVideoReadyForDisplay else {
++                stillPicture.observe(isNew: false, now: Double(DispatchTime.now().uptimeNanoseconds) / 1_000_000_000)
++                return true
++            }
+             let output = AVPlayerItemVideoOutput(pixelBufferAttributes: [
+                 kCVPixelBufferIOSurfacePropertiesKey as String: [String: String]()
+             ])
+@@ -3454,6 +3460,7 @@ final class NativeAVPlayerHost {
+            output.copyPixelBuffer(forItemTime: itemTime, itemTimeForDisplay: &displayTime) != nil,
+            displayTime.isNumeric { frame = displayTime.seconds }
+         let now = Double(DispatchTime.now().uptimeNanoseconds) / 1_000_000_000
++        stillPicture.observe(isNew: frame != nil, now: now)
+         if let previous = videoFrameSampleAt, now - previous > 0.25 {
+             EngineLog.emit("[NativeVideoFrames] event=observer_delay sid=\(session) age=\(String(format: "%.3f", now - previous)) kind=sampling_delay", category: .engine)
+             videoFrameProgress.reset()
+@@ -3524,6 +3531,8 @@ final class NativeAVPlayerHost {
+         loadedVideoObservation = nil
+         loadedVideoRanges = []
+         videoHealthSummaryAt = nil
++        stillPicture.pause()
++        if !inPlaceSwap { stillPicture = StillPictureTime() }
+         if !inPlaceSwap { videoPresentation = VideoPresentationProgress(); hasPresentedVideo = false }
+         layerReadyObservation?.invalidate()
+         layerReadyObservation = nil
+diff --git a/Vendor/AetherEngine/Tests/AetherEngineTests/StillPictureTimeTests.swift b/Vendor/AetherEngine/Tests/AetherEngineTests/StillPictureTimeTests.swift
+new file mode 100644
+index 0000000..f46f229
+--- /dev/null
++++ b/Vendor/AetherEngine/Tests/AetherEngineTests/StillPictureTimeTests.swift
+@@ -0,0 +1,33 @@
++import Testing
++@testable import AetherEngine
++
++struct StillPictureTimeTests {
++    private func look(_ time: inout StillPictureTime, from: Double, to: Double, isNew: Bool) {
++        for i in Int(from * 20)..<Int(to * 20) { time.observe(isNew: isNew, now: Double(i) / 20) }
++    }
++
++    @Test func countsWhileNoPictureComesAndEndsWithOne() {
++        var time = StillPictureTime()
++        look(&time, from: 0, to: 5, isNew: true)
++        #expect(time.seconds == 0)
++        look(&time, from: 5, to: 15, isNew: false)
++        #expect(abs(time.seconds - 10) < 0.1)
++        time.observe(isNew: true, now: 15)
++        #expect(time.seconds == 0)
++    }
++
++    @Test func aPauseOrRepairDoesNotCountAndDoesNotReset() {
++        var time = StillPictureTime()
++        look(&time, from: 0, to: 1, isNew: true)
++        look(&time, from: 1, to: 4, isNew: false)
++        time.pause()
++        look(&time, from: 60, to: 63, isNew: false)
++        #expect(abs(time.seconds - 6) < 0.2)
++    }
++
++    @Test func aSourceWithoutPictureNeverCounts() {
++        var time = StillPictureTime()
++        look(&time, from: 0, to: 30, isNew: false)
++        #expect(time.seconds == 0)
++    }
++}
+diff --git a/tvosApp/NuvioTV/Sources/Core/IPTV/LiveTVPlayback.swift b/tvosApp/NuvioTV/Sources/Core/IPTV/LiveTVPlayback.swift
+index 2c27f8c..ba32895 100644
+--- a/tvosApp/NuvioTV/Sources/Core/IPTV/LiveTVPlayback.swift
++++ b/tvosApp/NuvioTV/Sources/Core/IPTV/LiveTVPlayback.swift
+@@ -141,3 +141,66 @@ final class LiveTVQuality {
+         ProfileSettings.current.set(byChannel, forKey: Self.key)
+     }
+ }
++
++/// Tells when a live channel's picture has stood still for too long.
++struct LiveFreezeWatch {
++    enum Verdict: Equatable { case none, steady, restart }
++
++    /// Longer than the gaps of a provider that sends in pieces (up to about 11 s). Waits longer each time.
++    static let limits: [TimeInterval] = [15, 30, 60]
++    static let endedLimit: TimeInterval = 3
++    /// Only the picture stands while the sound goes on. No gap of the provider does that, and the
++    /// engine's own two repairs are over by then.
++    static let pictureLimit: TimeInterval = 9
++    static let steadyAfter: TimeInterval = 60
++    /// A longer break between two looks means the app was asleep.
++    static let longestPause: TimeInterval = 5
++
++    private(set) var restarts = 0
++    private var generation: UInt64?
++    private var position = 0.0
++    private var movedAt: TimeInterval = 0
++    private var playsSince: TimeInterval = 0
++    private var lastLook: TimeInterval = 0
++    private var clockMovedAt: TimeInterval = 0
++    private var frames = 0
++    private var saidSteady = false
++
++    /// `stillPicture`: seconds played on without a new picture. `newFrames`: pictures shown so far, 0 if not counted.
++    mutating func observe(
++        position newPosition: Double, generation newGeneration: UInt64, isWanted: Bool, hasEnded: Bool, uptime: TimeInterval,
++        stillPicture: TimeInterval = 0, frames newFrames: Int = 0
++    ) -> Verdict {
++        defer { lastLook = uptime; frames = newFrames }
++        guard isWanted, newPosition.isFinite, generation == newGeneration, uptime - lastLook < Self.longestPause else {
++            generation = newGeneration
++            position = newPosition.isFinite ? newPosition : 0
++            movedAt = uptime
++            clockMovedAt = uptime
++            playsSince = uptime
++            saidSteady = false
++            return .none
++        }
++        let clockMoved = abs(newPosition - position) > 0.05
++        if clockMoved { position = newPosition; clockMovedAt = uptime }
++        let pictureMoved = stillPicture < 1 && (newFrames == 0 || newFrames != frames)
++        if !hasEnded, clockMoved, pictureMoved {
++            // After a longer stop the steady time starts anew.
++            if uptime - movedAt > 2 { playsSince = uptime; saidSteady = false }
++            movedAt = uptime
++            guard !saidSteady, uptime - playsSince >= Self.steadyAfter else { return .none }
++            saidSteady = true
++            restarts = 0
++            return .steady
++        }
++        let soundGoesOn = uptime - clockMovedAt < 2
++        let limit = restarts > 0 ? Self.limits[min(restarts, Self.limits.count - 1)]
++            : hasEnded ? Self.endedLimit : soundGoesOn ? Self.pictureLimit : Self.limits[0]
++        guard uptime - movedAt >= limit else { return .none }
++        restarts += 1
++        movedAt = uptime
++        playsSince = uptime
++        saidSteady = false
++        return .restart
++    }
++}
+diff --git a/tvosApp/NuvioTV/Sources/Core/Player/AetherPlaybackController.swift b/tvosApp/NuvioTV/Sources/Core/Player/AetherPlaybackController.swift
+index 8f2afdc..6434f90 100644
+--- a/tvosApp/NuvioTV/Sources/Core/Player/AetherPlaybackController.swift
++++ b/tvosApp/NuvioTV/Sources/Core/Player/AetherPlaybackController.swift
+@@ -3175,6 +3175,9 @@ final class AetherPlaybackController: UIViewController, PlaybackEngineControllin
+     var onRebufferProgressChanged: ((PlaybackRebufferProgress?) -> Void)?
+     private(set) var isSubtitleLoading: Bool = false
+     private(set) var rebufferProgress: PlaybackRebufferProgress?
++    /// Seconds played on without a new picture, and the pictures shown so far on the software path.
++    var stillPictureSeconds: Double { isAwaitingEngineLoad ? 0 : engine.nativeStillPictureSeconds }
++    var softwareFrameCount: Int { isAwaitingEngineLoad ? 0 : engine.softwareHostFramesEnqueued }
+     private var lastRefusedNativeSubtitleOrdinal: Int?
+     var hasFirstFrameReadyForDisplay: Bool {
+         guard !isAwaitingEngineLoad else { return false }
+diff --git a/tvosApp/NuvioTV/Sources/ViewModels/PlayerViewModel.swift b/tvosApp/NuvioTV/Sources/ViewModels/PlayerViewModel.swift
+index 462f7b0..1fe14f2 100644
+--- a/tvosApp/NuvioTV/Sources/ViewModels/PlayerViewModel.swift
++++ b/tvosApp/NuvioTV/Sources/ViewModels/PlayerViewModel.swift
+@@ -708,6 +708,7 @@ class PlayerViewModel: ObservableObject {
+     private(set) var activeVideoSize: Int64?
+     private var activeVideoHash: String?
+     private var livePlaybackHasStarted = false
++    private var liveFreezeWatch = LiveFreezeWatch()
+     private var liveBufferingBeganAt: Date?
+     /// HLS playlist refreshes briefly report loading during healthy playback.
+     /// Only surface a spinner when that state persists long enough to be a stall.
+@@ -5249,6 +5250,8 @@ class PlayerViewModel: ObservableObject {
+ 
+         if isAwaitingStreamStart { return }
+ 
++        if restartFrozenLiveChannelIfNeeded(position: latestTime.current, generation: sampledLoadGeneration) { return }
++
+         addPendingExternalSubtitlesIfNeeded()
+         if !isLiveStream {
+             applyPendingResumeIfNeeded()
+@@ -10135,6 +10138,52 @@ class PlayerViewModel: ObservableObject {
+         }
+     }
+ 
++    /// A channel whose picture stands still is opened again, as changing the channel and back does.
++    /// The engine alone doesn't tell: once a picture was there, it keeps counting as playing.
++    private func restartFrozenLiveChannelIfNeeded(position: Double, generation: UInt64) -> Bool {
++        guard isLiveStream, livePlaybackHasStarted, !isStandalonePlaybackSession else { return false }
++        let isWanted = (status == .playing || status == .buffering || status == .ended)
++            && !isFailingOver && !isReloadingStream && !isSwitchingSource && !isScrubbing && pendingSeekDelta == 0
++        let verdict = liveFreezeWatch.observe(
++            position: position,
++            generation: generation,
++            isWanted: isWanted,
++            hasEnded: status == .ended,
++            uptime: ProcessInfo.processInfo.systemUptime,
++            stillPicture: aetherController?.stillPictureSeconds ?? 0,
++            frames: aetherController?.softwareFrameCount ?? 0
++        )
++        switch verdict {
++        case .none:
++            return false
++        case .steady:
++            // Plays well again: the next fault gets all its attempts.
++            reloadAttempts = 0
++            retriedLiveURLs = []
++            failedStreamURLs = []
++            return false
++        case .restart:
++            guard LiveTVOptions.current.autoReconnect else { return false }
++            print("[TVTrace] [LIVE_FREEZE] picture stood still, opening the channel again (attempt \(liveFreezeWatch.restarts))")
++            let bridge = IPTVLivePlaybackBridge.shared
++            guard bridge.isActive, let channel = bridge.currentChannel else {
++                reloadAttempts = 0
++                retriedLiveURLs = []
++                attemptFailover(reason: "The channel stopped.", toast: "Reconnecting…")
++                return true
++            }
++            showPlayerToast("Reconnecting…")
++            let backupIndex = bridge.currentBackupIndex
++            liveZapTask?.cancel()
++            liveZapTask = Task { @MainActor [weak self] in
++                guard let resolved = await bridge.tune(to: channel, backupIndex: backupIndex),
++                      let self, !Task.isCancelled, !self.didShutdown else { return }
++                self.applyResolvedLiveZap(resolved, showsInfo: false)
++            }
++            return true
++        }
++    }
++
+     @MainActor
+     func presentLiveZapBanner(channel: IPTVBaseChannel, subtitle: String?, programmes: [IPTVProgramme]) {
+         liveZapBannerHideTask?.cancel()
+@@ -10151,7 +10200,7 @@ class PlayerViewModel: ObservableObject {
+     }
+ 
+     @MainActor
+-    private func applyResolvedLiveZap(_ resolved: IPTVResolvedLiveStream) {
++    private func applyResolvedLiveZap(_ resolved: IPTVResolvedLiveStream, showsInfo: Bool = true) {
+         let updatedMeta = NuvioMeta(
+             id: "iptv:\(resolved.channel.id)",
+             name: resolved.channel.name,
+@@ -10190,6 +10239,7 @@ class PlayerViewModel: ObservableObject {
+             filename: resolved.channel.name
+         )
+         replaceStream(prepared: prepared, episode: nil, resumeFrom: nil)
++        guard showsInfo else { return }
+         presentLiveZapBanner(
+             channel: resolved.channel,
+             subtitle: resolved.backupLabel,
+diff --git a/tvosApp/NuvioTVTests/LiveTVPlaybackTests.swift b/tvosApp/NuvioTVTests/LiveTVPlaybackTests.swift
+index 7ffdb18..30ea934 100644
+--- a/tvosApp/NuvioTVTests/LiveTVPlaybackTests.swift
++++ b/tvosApp/NuvioTVTests/LiveTVPlaybackTests.swift
+@@ -102,4 +102,62 @@ final class LiveTVPlaybackTests: XCTestCase {
+         XCTAssertNil(IPTVCatchupURLBuilder.hlsVariant(of: url, catchup: IPTVCatchupInfo(mode: .shift, days: 3), hasCredentials: true))
+         XCTAssertNil(IPTVCatchupURLBuilder.hlsVariant(of: url, catchup: xtream, hasCredentials: false))
+     }
++
++    // MARK: A channel that stops
++
++    /// Looks four times a second and returns the seconds at which the channel was opened again.
++    private func restarts(
++        _ watch: inout LiveFreezeWatch, from start: Double = 0, seconds: Double, isWanted: Bool = true, hasEnded: Bool = false,
++        frames: (Double) -> Int = { _ in 0 }, still: (Double) -> Double = { _ in 0 }, position: (Double) -> Double
++    ) -> [Double] {
++        var found: [Double] = []
++        for step in 0..<Int(seconds * 4) {
++            let time = start + Double(step) / 4
++            let verdict = watch.observe(
++                position: position(time), generation: 1, isWanted: isWanted, hasEnded: hasEnded, uptime: 1_000 + time,
++                stillPicture: still(time), frames: frames(time)
++            )
++            if verdict == .restart { found.append(time) }
++        }
++        return found
++    }
++
++    func testAPlayingChannelIsLeftAloneAlsoWithGapsInTheDelivery() {
++        var watch = LiveFreezeWatch()
++        XCTAssertEqual(restarts(&watch, seconds: 300) { $0 }, [])
++        // Plays 8 s, then waits 11 s for the next piece.
++        XCTAssertEqual(restarts(&watch, from: 300, seconds: 300) { 300 + floor($0 / 19) * 8 + min($0.truncatingRemainder(dividingBy: 19), 8) }, [])
++    }
++
++    func testAFrozenChannelIsOpenedAgainWithLongerWaits() {
++        var watch = LiveFreezeWatch()
++        let found = restarts(&watch, seconds: 130) { min($0, 10) }
++        XCTAssertEqual(found.count, 3)
++        XCTAssertEqual(found[0], 25, accuracy: 0.5)
++        XCTAssertEqual(found[1] - found[0], 30, accuracy: 0.5)
++        XCTAssertEqual(found[2] - found[1], 60, accuracy: 0.5)
++    }
++
++    func testAFrozenPictureWithSoundIsOpenedAgain() {
++        var native = LiveFreezeWatch()
++        let found = restarts(&native, seconds: 25, still: { max(0, $0 - 10) }) { $0 }
++        XCTAssertEqual(found.count, 1)
++        XCTAssertEqual(found.first ?? 0, 20, accuracy: 1)
++
++        var software = LiveFreezeWatch()
++        XCTAssertEqual(restarts(&software, seconds: 25, frames: { 1 + Int(min($0, 10) * 25) }) { $0 }.count, 1)
++    }
++
++    func testAPausedChannelStaysAsItIs() {
++        var watch = LiveFreezeWatch()
++        XCTAssertEqual(restarts(&watch, seconds: 300, isWanted: false) { _ in 10 }, [])
++    }
++
++    func testAnEndedChannelIsOpenedAgainSoonAndAGoodMinuteForgetsIt() {
++        var watch = LiveFreezeWatch()
++        XCTAssertEqual(restarts(&watch, seconds: 4, hasEnded: true) { _ in 10 }.count, 1)
++        XCTAssertEqual(watch.restarts, 1)
++        XCTAssertEqual(restarts(&watch, from: 4, seconds: 65) { $0 + 100 }, [])
++        XCTAssertEqual(watch.restarts, 0)
++    }
+ }
