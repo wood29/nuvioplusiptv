@@ -1,0 +1,435 @@
+diff --git a/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVChannel.swift b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVChannel.swift
+index 330ea13..39a329c 100644
+--- a/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVChannel.swift
++++ b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVChannel.swift
+@@ -111,6 +111,7 @@ final class IPTVVODLibraryIndex: @unchecked Sendable {
+     private var stalkerClientsBySource: [UUID: IPTVStalkerClient] = [:]
+     private var moviesSyncedAt: [UUID: Date] = [:]
+     private var seriesSyncedAt: [UUID: Date] = [:]
++    private var failures: [String: Error] = [:]
+     private var catalogRevision: Int = 0
+     private var activeSyncProfileID: String?
+     private var activeSyncTask: Task<Void, Never>?
+@@ -141,6 +142,7 @@ final class IPTVVODLibraryIndex: @unchecked Sendable {
+             stalkerClientsBySource.removeAll()
+             moviesSyncedAt.removeAll()
+             seriesSyncedAt.removeAll()
++            failures.removeAll()
+             catalogRevision &+= 1
+         }
+         notifyChanged()
+@@ -165,6 +167,7 @@ final class IPTVVODLibraryIndex: @unchecked Sendable {
+             stalkerClientsBySource.removeAll()
+             moviesSyncedAt.removeAll()
+             seriesSyncedAt.removeAll()
++            failures.removeAll()
+             catalogRevision &+= 1
+             return true
+         }
+@@ -404,17 +407,10 @@ final class IPTVVODLibraryIndex: @unchecked Sendable {
+                 if Task.isCancelled { return }
+                 let needsMovies = force || self.isStale(sourceID: source.id, kind: .movie, profileID: profileID)
+                 let needsSeries = force || self.isStale(sourceID: source.id, kind: .series, profileID: profileID)
+-                async let moviesTask: Void = {
+-                    if needsMovies {
+-                        _ = try? await self.loadCatalog(for: source, profileID: profileID, kind: .movie, force: force)
+-                    }
+-                }()
+-                async let seriesTask: Void = {
+-                    if needsSeries {
+-                        _ = try? await self.loadCatalog(for: source, profileID: profileID, kind: .series, force: force)
+-                    }
+-                }()
+-                _ = await (moviesTask, seriesTask)
++                // One after the other: some providers refuse a second request while the first one runs.
++                if needsMovies { _ = try? await self.loadCatalog(for: source, profileID: profileID, kind: .movie, force: force) }
++                if Task.isCancelled { return }
++                if needsSeries { _ = try? await self.loadCatalog(for: source, profileID: profileID, kind: .series, force: force) }
+             }
+         }
+ 
+@@ -448,6 +444,45 @@ final class IPTVVODLibraryIndex: @unchecked Sendable {
+         if let stalkerClient {
+             registerStalkerClient(stalkerClient, for: source.id, profileID: profileID)
+         }
++        let started = Date()
++        let what = kind == .movie ? "movies" : "series"
++        do {
++            let items = try await fetchCatalog(for: source, profileID: profileID, kind: kind, stalkerClient: stalkerClient)
++            setFailure(nil, sourceID: source.id, kind: kind, profileID: profileID)
++            store(items: items, kind: kind, for: source, profileID: profileID)
++            LiveTVLoadReport.shared.add("On Demand: \(items.count) \(what), \(LiveTVLoadReport.seconds(since: started))")
++            return items
++        } catch {
++            if !Task.isCancelled, !(error is CancellationError) {
++                setFailure(error, sourceID: source.id, kind: kind, profileID: profileID)
++                LiveTVLoadReport.shared.add("On Demand: \(what) failed after \(LiveTVLoadReport.seconds(since: started)), \(LiveTVLoadReport.reason(error))")
++            }
++            throw error
++        }
++    }
++
++    private func setFailure(_ error: Error?, sourceID: UUID, kind: IPTVVODKind, profileID: String) {
++        lock.withLock {
++            ensureProfileLocked(profileID)
++            failures["\(sourceID.uuidString)|\(kind.rawValue)"] = error
++        }
++    }
++
++    /// Why the last try brought nothing. Nil: it worked, or none was made.
++    func failure(for sourceIDs: [UUID], kinds: [IPTVVODKind], profileID: String) -> Error? {
++        lock.withLock {
++            guard self.profileID == profileID else { return nil }
++            return sourceIDs.lazy.flatMap { id in kinds.map { "\(id.uuidString)|\($0.rawValue)" } }
++                .compactMap { self.failures[$0] }.first
++        }
++    }
++
++    private func fetchCatalog(
++        for source: IPTVSource,
++        profileID: String,
++        kind: IPTVVODKind,
++        stalkerClient: IPTVStalkerClient?
++    ) async throws -> [IPTVVODItem] {
+         let items: [IPTVVODItem]
+         switch source.kind {
+         case .xtream:
+@@ -491,8 +526,6 @@ final class IPTVVODLibraryIndex: @unchecked Sendable {
+         case .m3u, .addon:
+             items = []
+         }
+-
+-        store(items: items, kind: kind, for: source, profileID: profileID)
+         return items
+     }
+ 
+@@ -1087,6 +1120,7 @@ final class IPTVVODLibraryIndex: @unchecked Sendable {
+         stalkerClientsBySource.removeAll()
+         moviesSyncedAt.removeAll()
+         seriesSyncedAt.removeAll()
++        failures.removeAll()
+         catalogRevision &+= 1
+     }
+ 
+@@ -1108,6 +1142,7 @@ final class IPTVVODLibraryIndex: @unchecked Sendable {
+         stalkerClientsBySource.removeValue(forKey: sourceID)
+         moviesSyncedAt.removeValue(forKey: sourceID)
+         seriesSyncedAt.removeValue(forKey: sourceID)
++        failures = failures.filter { !$0.key.hasPrefix(prefix) }
+         catalogRevision &+= 1
+     }
+ 
+diff --git a/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVPlaylist.swift b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVPlaylist.swift
+index ffc6905..5b403ab 100644
+--- a/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVPlaylist.swift
++++ b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVPlaylist.swift
+@@ -5,6 +5,8 @@ import Foundation
+ 
+ enum IPTVImportLimits {
+     static let maximumChannels = 100_000
++    /// Films or series of one provider.
++    static let maximumTitles = 300_000
+ }
+ 
+ struct IPTVPlaylistParser {
+diff --git a/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVXtreamClient.swift b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVXtreamClient.swift
+index 90ae43b..a051dc5 100644
+--- a/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVXtreamClient.swift
++++ b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVXtreamClient.swift
+@@ -133,6 +133,13 @@ struct IPTVXtreamClient {
+         return info
+     }
+ 
++    /// Some accounts only get one of the two formats; asking for the other fails on every channel.
++    static func output(_ wanted: IPTVXtreamOutput, allowed: [String]?) -> IPTVXtreamOutput {
++        let allowed = Set((allowed ?? []).compactMap { IPTVXtreamOutput(rawValue: $0.lowercased()) })
++        guard !allowed.contains(wanted), let other = allowed.first else { return wanted }
++        return other
++    }
++
+     func loadChannels(credentials: IPTVXtreamCredentials, sourceID: String, diagnostic: IPTVXtreamLoadDiagnostic? = nil) async throws -> [IPTVChannel] {
+         guard !sourceID.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+             diagnostic?.record(step: "Configuration", result: "invalid source identifier")
+@@ -151,6 +158,8 @@ struct IPTVXtreamClient {
+             throw IPTVXtreamError.authenticationFailed
+         }
+         diagnostic?.record(step: "Login", result: "authentication accepted")
++        var credentials = credentials
++        credentials.output = Self.output(credentials.output, allowed: auth.userInfo.formats)
+         // Categories enrich the channel list; an unavailable category endpoint
+         // should not hide otherwise playable channels.
+         var categoryNames: [String: String] = [:]
+@@ -327,17 +336,70 @@ struct IPTVXtreamClient {
+         return cleaned
+     }
+ 
++    /// The whole list at once, which is fastest. When it is too large or stops part-way, one category
++    /// after the other, like the Android app: many small lists instead of a huge one.
++    private func titles<Entry: Decodable>(
++        _ type: Entry.Type,
++        credentials: IPTVXtreamCredentials,
++        action: String,
++        categoryIDs: [String]
++    ) async throws -> [Lossy<Entry>] {
++        func list(_ extra: [URLQueryItem]) async throws -> [Lossy<Entry>] {
++            let data = try await request(credentials: credentials, action: action, extra: extra)
++            let decoder = JSONDecoder()
++            decoder.userInfo[.iptvListLimit] = IPTVImportLimits.maximumTitles
++            return try decoder.decode(BoundedArray<Lossy<Entry>>.self, from: data).values
++        }
++        do {
++            return try await list([])
++        } catch {
++            try Task.checkCancellation()
++            guard Self.loadsByCategory(after: error), !categoryIDs.isEmpty else { throw error }
++            var all: [Lossy<Entry>] = []
++            var failuresInARow = 0
++            for id in categoryIDs {
++                try Task.checkCancellation()
++                do {
++                    all += try await list([URLQueryItem(name: "category_id", value: id)])
++                    failuresInARow = 0
++                } catch IPTVXtreamError.httpStatus(429) {
++                    // Asking on would only keep the provider refusing.
++                    break
++                } catch {
++                    failuresInARow += 1
++                    if failuresInARow == 3 { break }
++                }
++                if all.count >= IPTVImportLimits.maximumTitles { break }
++            }
++            try Task.checkCancellation()
++            guard !all.isEmpty else { throw error }
++            return all
++        }
++    }
++
++    static func loadsByCategory(after error: Error) -> Bool {
++        switch error {
++        case IPTVXtreamError.tooLarge: return true
++        case DecodingError.dataCorrupted: return true
++        case let error as URLError: return error.code == .networkConnectionLost || error.code == .timedOut
++        default: return false
++        }
++    }
++
+     func loadVODMovies(
+         credentials: IPTVXtreamCredentials,
+         sourceID: UUID,
+         sourceName: String
+     ) async throws -> [IPTVVODItem] {
+         var categoryNames: [String: String] = [:]
++        var categoryIDs: [String] = []
+         do {
+             let categories = try await request(credentials: credentials, action: "get_vod_categories")
+             let decoded = try JSONDecoder().decode(BoundedArray<Lossy<Category>>.self, from: categories).values
+             for category in decoded.compactMap(\.value) {
+-                if let id = category.id.value, let name = category.name?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty {
++                guard let id = category.id.value, !id.isEmpty else { continue }
++                if !categoryIDs.contains(id) { categoryIDs.append(id) }
++                if let name = category.name?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty {
+                     categoryNames[id] = name
+                 }
+             }
+@@ -345,8 +407,7 @@ struct IPTVXtreamClient {
+             try Task.checkCancellation()
+         }
+ 
+-        let data = try await request(credentials: credentials, action: "get_vod_streams")
+-        let entries = try JSONDecoder().decode(BoundedArray<Lossy<VODStream>>.self, from: data).values
++        let entries = try await titles(VODStream.self, credentials: credentials, action: "get_vod_streams", categoryIDs: categoryIDs)
+         try Task.checkCancellation()
+ 
+         var items: [IPTVVODItem] = []
+@@ -393,11 +454,14 @@ struct IPTVXtreamClient {
+         sourceName: String
+     ) async throws -> [IPTVVODItem] {
+         var categoryNames: [String: String] = [:]
++        var categoryIDs: [String] = []
+         do {
+             let categories = try await request(credentials: credentials, action: "get_series_categories")
+             let decoded = try JSONDecoder().decode(BoundedArray<Lossy<Category>>.self, from: categories).values
+             for category in decoded.compactMap(\.value) {
+-                if let id = category.id.value, let name = category.name?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty {
++                guard let id = category.id.value, !id.isEmpty else { continue }
++                if !categoryIDs.contains(id) { categoryIDs.append(id) }
++                if let name = category.name?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty {
+                     categoryNames[id] = name
+                 }
+             }
+@@ -405,8 +469,7 @@ struct IPTVXtreamClient {
+             try Task.checkCancellation()
+         }
+ 
+-        let data = try await request(credentials: credentials, action: "get_series")
+-        let entries = try JSONDecoder().decode(BoundedArray<Lossy<SeriesEntry>>.self, from: data).values
++        let entries = try await titles(SeriesEntry.self, credentials: credentials, action: "get_series", categoryIDs: categoryIDs)
+         try Task.checkCancellation()
+ 
+         var items: [IPTVVODItem] = []
+@@ -605,7 +668,19 @@ struct IPTVXtreamClient {
+     private struct Authentication: Decodable {
+         let userInfo: UserInfo
+         enum CodingKeys: String, CodingKey { case userInfo = "user_info" }
+-        struct UserInfo: Decodable { let auth: FlexibleValue }
++        struct UserInfo: Decodable {
++            let auth: FlexibleValue
++            /// Nil when the provider doesn't say, or says it in a way of its own.
++            let formats: [String]?
++
++            enum CodingKeys: String, CodingKey { case auth, formats = "allowed_output_formats" }
++
++            init(from decoder: Decoder) throws {
++                let container = try decoder.container(keyedBy: CodingKeys.self)
++                auth = try container.decode(FlexibleValue.self, forKey: .auth)
++                formats = try? container.decode([String].self, forKey: .formats)
++            }
++        }
+     }
+ 
+     /// The provider's names for its film or series categories, by their number.
+@@ -736,10 +811,11 @@ struct IPTVXtreamClient {
+         let values: [Element]
+ 
+         init(from decoder: Decoder) throws {
++            let limit = decoder.userInfo[.iptvListLimit] as? Int ?? IPTVImportLimits.maximumChannels
+             var container = try decoder.unkeyedContainer()
+             var values: [Element] = []
+             while !container.isAtEnd {
+-                guard values.count < IPTVImportLimits.maximumChannels else { throw IPTVXtreamError.tooLarge }
++                guard values.count < limit else { throw IPTVXtreamError.tooLarge }
+                 values.append(try container.decode(Element.self))
+                 if values.count.isMultiple(of: 512) { try Task.checkCancellation() }
+             }
+@@ -748,6 +824,10 @@ struct IPTVXtreamClient {
+     }
+ }
+ 
++private extension CodingUserInfoKey {
++    static let iptvListLimit = CodingUserInfoKey(rawValue: "iptv.listLimit")!
++}
++
+ // MARK: - Portal VOD Models & Title Matching
+ 
+ enum IPTVVODKind: String, Codable, CaseIterable, Equatable, Sendable {
+diff --git a/tvosApp/NuvioTV/Sources/UI/IPTV/OnDemandView.swift b/tvosApp/NuvioTV/Sources/UI/IPTV/OnDemandView.swift
+index 7903312..43792e6 100644
+--- a/tvosApp/NuvioTV/Sources/UI/IPTV/OnDemandView.swift
++++ b/tvosApp/NuvioTV/Sources/UI/IPTV/OnDemandView.swift
+@@ -311,6 +311,15 @@ struct OnDemandView: View {
+ 
+     // MARK: - Nothing to show
+ 
++    private var failureText: String? {
++        let kinds: [IPTVVODKind] = show == .movies ? [.movie] : show == .series ? [.series] : [.movie, .series]
++        let sources = IPTVVODLibraryIndex.portalSources(profileID: profileID).map(\.id)
++        guard let error = IPTVVODLibraryIndex.shared.failure(for: sources, kinds: kinds, profileID: profileID) else { return nil }
++        let text = IPTVFailureKind.detailMessage(for: error) ?? IPTVFailureKind.classify(error).fallbackMessage
++        guard case IPTVXtreamError.httpStatus(let code) = error else { return text }
++        return "\(text) (Answer \(code))"
++    }
++
+     @ViewBuilder
+     private var message: some View {
+         VStack(spacing: 20) {
+@@ -324,8 +333,10 @@ struct OnDemandView: View {
+                 ProgressView()
+                 Text("Getting your provider's movies and series…").font(.system(size: 24, weight: .medium))
+             } else {
+-                Text("Your provider sent no movies or series").font(.system(size: 30, weight: .bold))
+-                Text("It may be busy, or your subscription may only have channels.")
++                let failure = failureText
++                Text(failure == nil ? "Your provider sent no movies or series" : "Movies and series didn't load")
++                    .font(.system(size: 30, weight: .bold))
++                Text(failure ?? "Your subscription may only have channels.")
+                     .font(.system(size: 23))
+                     .foregroundColor(.white.opacity(0.7))
+                 chip("Try Again", icon: "arrow.clockwise") { Task { await load(force: true) } }
+diff --git a/tvosApp/NuvioTVTests/IPTVXtreamClientTests.swift b/tvosApp/NuvioTVTests/IPTVXtreamClientTests.swift
+index 9116948..023580b 100644
+--- a/tvosApp/NuvioTVTests/IPTVXtreamClientTests.swift
++++ b/tvosApp/NuvioTVTests/IPTVXtreamClientTests.swift
+@@ -458,4 +458,83 @@ final class IPTVXtreamClientTests: XCTestCase {
+         index.removeProfile("profile-1")
+         XCTAssertTrue(index.homeSections(for: "profile-1").isEmpty)
+     }
++
++    // MARK: - Formats and large lists
++
++    func testTheAccountsOnlyFormatIsUsed() {
++        XCTAssertEqual(IPTVXtreamClient.output(.mpegTS, allowed: ["m3u8"]), .hls)
++        XCTAssertEqual(IPTVXtreamClient.output(.hls, allowed: ["ts", "rtmp"]), .mpegTS)
++        XCTAssertEqual(IPTVXtreamClient.output(.mpegTS, allowed: ["m3u8", "ts"]), .mpegTS)
++        XCTAssertEqual(IPTVXtreamClient.output(.mpegTS, allowed: ["rtmp"]), .mpegTS)
++        XCTAssertEqual(IPTVXtreamClient.output(.mpegTS, allowed: nil), .mpegTS)
++    }
++
++    func testAMovieListCutOffPartWayIsReadByCategory() async throws {
++        let movies = try await movies { query in
++            switch (query["action"], query["category_id"]) {
++            case ("get_vod_categories", _): return (200, #"[{"category_id":"1","category_name":"New"},{"category_id":"2","category_name":"Old"}]"#)
++            case ("get_vod_streams", nil): return (200, #"[{"stream_id":1,"name":"One","#)
++            case ("get_vod_streams", "1"): return (200, #"[{"stream_id":1,"name":"One","category_id":"1"}]"#)
++            case ("get_vod_streams", "2"): return (200, #"[{"stream_id":2,"name":"Two","category_id":"2"}]"#)
++            default: return (404, "")
++            }
++        }
++        XCTAssertEqual(movies.map(\.providerID), ["1", "2"])
++        XCTAssertEqual(movies.map(\.category), ["New", "Old"])
++    }
++
++    func testARefusedMovieListIsNotAskedForByCategory() async throws {
++        do {
++            _ = try await movies { query in
++                XCTAssertNil(query["category_id"])
++                return query["action"] == "get_vod_categories" ? (200, #"[{"category_id":"1","category_name":"New"}]"#) : (403, "")
++            }
++            XCTFail("The refusal should be reported")
++        } catch {
++            XCTAssertEqual(error as? IPTVXtreamError, .httpStatus(403))
++        }
++    }
++
++    func testAFailedMovieListIsRemembered() async throws {
++        ListProtocol.answer = { _ in (503, "") }
++        let index = IPTVVODLibraryIndex(xtreamClient: Self.listClient())
++        let source = IPTVSource(id: UUID(), name: "TV", playlistURL: "http://example.test", kind: .xtream, username: "u", password: "p")
++        _ = try? await index.loadCatalog(for: source, profileID: "p1", kind: .movie)
++        XCTAssertEqual(index.failure(for: [source.id], kinds: [.movie], profileID: "p1") as? IPTVXtreamError, .httpStatus(503))
++        XCTAssertNil(index.failure(for: [source.id], kinds: [.series], profileID: "p1"))
++        ListProtocol.answer = { _ in (200, "[]") }
++        _ = try await index.loadCatalog(for: source, profileID: "p1", kind: .movie)
++        XCTAssertNil(index.failure(for: [source.id], kinds: [.movie], profileID: "p1"))
++    }
++
++    private func movies(_ answer: @escaping ([String: String]) -> (Int, String)) async throws -> [IPTVVODItem] {
++        ListProtocol.answer = answer
++        return try await Self.listClient().loadVODMovies(
++            credentials: IPTVXtreamCredentials(server: URL(string: "http://example.test")!, username: "u", password: "p"),
++            sourceID: UUID(), sourceName: "TV"
++        )
++    }
++
++    private static func listClient() -> IPTVXtreamClient {
++        let configuration = URLSessionConfiguration.ephemeral
++        configuration.protocolClasses = [ListProtocol.self]
++        return IPTVXtreamClient(session: URLSession(configuration: configuration))
++    }
++}
++
++private final class ListProtocol: URLProtocol {
++    nonisolated(unsafe) static var answer: ([String: String]) -> (Int, String) = { _ in (404, "") }
++
++    override class func canInit(with request: URLRequest) -> Bool { true }
++    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
++    override func stopLoading() {}
++
++    override func startLoading() {
++        let items = URLComponents(url: request.url!, resolvingAgainstBaseURL: false)?.queryItems ?? []
++        let (status, body) = Self.answer(Dictionary(items.map { ($0.name, $0.value ?? "") }, uniquingKeysWith: { first, _ in first }))
++        let response = HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: nil)!
++        client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
++        client?.urlProtocol(self, didLoad: Data(body.utf8))
++        client?.urlProtocolDidFinishLoading(self)
++    }
+ }
