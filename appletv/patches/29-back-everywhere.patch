@@ -1,0 +1,270 @@
+diff --git a/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVLiveView.swift b/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVLiveView.swift
+index 33d79bf..f089b75 100644
+--- a/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVLiveView.swift
++++ b/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVLiveView.swift
+@@ -229,6 +229,8 @@ struct IPTVLiveView: View {
+     /// The icon menu is open. The page then moves aside: with the picture under the menu,
+     /// Down would go to the picture instead of the next line of the menu.
+     @State private var homeMenuIsOpen = false
++    /// The remote is on Live TV's own menu, on whichever page.
++    @State private var liveMenuHasRemote = false
+ 
+     // Portal VOD (Movies & Series) State
+     @State private var vodMovies: [IPTVVODItem] = []
+@@ -570,6 +572,7 @@ struct IPTVLiveView: View {
+                         focusSidebarRequestID: sidebarFocusRequestID,
+                         isCompact: activeSidebarItem == .liveTV,
+                         onOpen: { homeMenuIsOpen = $0 },
++                        onRemote: { liveMenuHasRemote = $0 },
+                         onSelect: { handleSidebarSelection($0, moveFocusToContent: true) }
+                     )
+                     .frame(width: activeSidebarItem == .liveTV ? 72 : 280, alignment: .leading)
+@@ -868,6 +871,7 @@ struct IPTVLiveView: View {
+                 }
+                 .frame(maxHeight: .infinity, alignment: .top)
+                 .focusSection()
++                .environment(\.liveMenuHasRemote, liveMenuHasRemote)
+                 .offset(x: homeMenuIsOpen ? 224 : 0)
+                 .animation(.easeOut(duration: 0.18), value: homeMenuIsOpen)
+                 .onExitCommand(perform: (activeSidebarItem == .guide || activeSidebarItem == .movies || activeSidebarItem == .series || activeSidebarItem == .sportsNow || activeSidebarItem == .account || activeSidebarItem == .sourceLoad || (activeSidebarItem == .liveTV && !preparedLineup.baseChannels.isEmpty)) ? nil : returnToSidebarCurrentTab)
+@@ -6123,6 +6127,28 @@ private struct IPTVCategoryFocusRequest: Equatable {
+ 
+ // MARK: - Isolated Subviews
+ 
++private extension EnvironmentValues {
++    /// The remote is on Live TV's own menu, left of the page.
++    @Entry var liveMenuHasRemote = false
++}
++
++/// Puts a list at its top while the remote is on Live TV's own menu. tvOS takes the main menu's
++/// button away while a list is scrolled down, and Back then never gets to the main menu.
++private struct IPTVTopForMenu: ViewModifier {
++    static let top = "avonio.live.top"
++    let proxy: ScrollViewProxy
++    var onTop: () -> Void = {}
++    @Environment(\.liveMenuHasRemote) private var liveMenuHasRemote
++
++    func body(content: Content) -> some View {
++        content.onChange(of: liveMenuHasRemote) { _, hasRemote in
++            guard hasRemote else { return }
++            onTop()
++            proxy.scrollTo(Self.top, anchor: .top)
++        }
++    }
++}
++
+ private struct IPTVSidebarView: View {
+     let visibleTabs: [IPTVLiveView.IPTVNavTab]
+     let activeSidebarItem: IPTVLiveView.IPTVNavTab
+@@ -6133,6 +6159,7 @@ private struct IPTVSidebarView: View {
+     /// Icons only, until the remote comes to it: the page needs the width.
+     var isCompact = false
+     var onOpen: (Bool) -> Void = { _ in }
++    var onRemote: (Bool) -> Void = { _ in }
+     let onSelect: (IPTVLiveView.IPTVNavTab) -> Void
+ 
+     @FocusState private var focusedTab: IPTVLiveView.IPTVNavTab?
+@@ -6234,6 +6261,7 @@ private struct IPTVSidebarView: View {
+         .focusSection()
+         .defaultFocusIfAvailable($focusedTab, activeSidebarItem)
+         .onChange(of: isCompact && !showsIconsOnly, initial: true) { _, isOpen in onOpen(isOpen) }
++        .onChange(of: focusedTab != nil, initial: true) { _, hasRemote in onRemote(hasRemote) }
+         .onChange(of: focusSidebarRequestID) { _, _ in
+             Task { @MainActor in
+                 await Task.yield()
+@@ -6396,6 +6424,9 @@ private struct IPTVChannelListCard: View {
+     @FocusState private var isShowHiddenCategoriesFocused: Bool
+     @FocusState private var focusedCategoryRowID: String?
+     @FocusState private var focusedChannelRowID: String?
++    @State private var lastChannelRowID: String?
++    /// The list was put at its top for the main menu: the channel to go back to.
++    @State private var channelToReturnTo: String?
+     @State private var renderedChannelLimit = initialRenderBatch
+ 
+     private var listResetKey: String {
+@@ -6542,12 +6573,30 @@ private struct IPTVChannelListCard: View {
+                     .padding(.horizontal, 14)
+                     .padding(.top, 2)
+                     .padding(.bottom, 14)
++                    .id(IPTVTopForMenu.top)
+                 }
+                 .scrollClipDisabled(false)
+                 .clipped()
+                 .focusSection()
++                .modifier(IPTVTopForMenu(proxy: proxy) { channelToReturnTo = lastChannelRowID })
++                .onChange(of: focusedChannelRowID) { _, row in
++                    guard let row else { return }
++                    let back = channelToReturnTo
++                    channelToReturnTo = nil
++                    lastChannelRowID = row
++                    guard let back, back != row, visibleChannels.prefix(renderedChannelLimit).contains(where: { $0.id == back }) else { return }
++                    Task { @MainActor in
++                        await Task.yield()
++                        guard isActive, focusedChannelRowID == row else { return }
++                        proxy.scrollTo(back, anchor: .center)
++                        await Task.yield()
++                        focusedChannelRowID = back
++                    }
++                }
+                 .onChange(of: listResetKey) { _, _ in
+                     renderedChannelLimit = Self.initialRenderBatch
++                    lastChannelRowID = nil
++                    channelToReturnTo = nil
+                 }
+                 .onChange(of: categoryFocusRequest, initial: true) { _, request in
+                     guard let request, isChoosingCategory else { return }
+@@ -9700,10 +9749,12 @@ private struct IPTVVODBrowserView: View {
+                         }
+                         .padding(.horizontal, 12)
+                         .padding(.vertical, 16)
++                        .id(IPTVTopForMenu.top)
+                     }
+                     .scrollClipDisabled(false)
+                     .clipped()
+                     .focusSection()
++                    .modifier(IPTVTopForMenu(proxy: proxy))
+                     .onChange(of: focusRequestID) { _, requestID in
+                         guard activeSeriesItem == nil else { return }
+                         focusFirstGridItem(proxy: proxy, requestID: requestID)
+diff --git a/tvosApp/NuvioTV/Sources/UI/IPTV/OnDemandView.swift b/tvosApp/NuvioTV/Sources/UI/IPTV/OnDemandView.swift
+index a53f12f..7903312 100644
+--- a/tvosApp/NuvioTV/Sources/UI/IPTV/OnDemandView.swift
++++ b/tvosApp/NuvioTV/Sources/UI/IPTV/OnDemandView.swift
+@@ -24,6 +24,7 @@ struct OnDemandView: View {
+     @State private var hasLoaded = false
+     @State private var revision = 0
+     @State private var openedCard: String?
++    @State private var isGoingUp = false
+     @FocusState private var focusedCard: String?
+ 
+     /// Cards in a row before "See All".
+@@ -181,34 +182,64 @@ struct OnDemandView: View {
+     // MARK: - Rows and grid
+ 
+     private var rows: some View {
+-        ScrollView(.vertical, showsIndicators: false) {
+-            LazyVStack(alignment: .leading, spacing: 34) {
+-                ForEach(groups) { group in
+-                    VStack(alignment: .leading, spacing: 12) {
+-                        HStack(spacing: 12) {
+-                            Text(group.title)
+-                                .font(.system(size: 27, weight: .bold))
+-                                .foregroundColor(.white)
+-                            Text("\(group.items.count)")
+-                                .font(.system(size: 20, weight: .medium))
+-                                .foregroundColor(.white.opacity(0.5))
+-                        }
+-                        ScrollView(.horizontal, showsIndicators: false) {
+-                            LazyHStack(alignment: .top, spacing: 26) {
+-                                ForEach(group.items.prefix(Self.rowLimit)) { item in
+-                                    card(item, in: group)
++        ScrollViewReader { proxy in
++            ScrollView(.vertical, showsIndicators: false) {
++                LazyVStack(alignment: .leading, spacing: 34) {
++                    ForEach(groups) { group in
++                        VStack(alignment: .leading, spacing: 12) {
++                            HStack(spacing: 12) {
++                                Text(group.title)
++                                    .font(.system(size: 27, weight: .bold))
++                                    .foregroundColor(.white)
++                                Text("\(group.items.count)")
++                                    .font(.system(size: 20, weight: .medium))
++                                    .foregroundColor(.white.opacity(0.5))
++                            }
++                            ScrollView(.horizontal, showsIndicators: false) {
++                                LazyHStack(alignment: .top, spacing: 26) {
++                                    ForEach(group.items.prefix(Self.rowLimit)) { item in
++                                        card(item, in: group)
++                                    }
++                                    if group.items.count > Self.rowLimit { seeAll(group) }
+                                 }
+-                                if group.items.count > Self.rowLimit { seeAll(group) }
++                                .padding(.horizontal, 10)
++                                .padding(.vertical, 14)
+                             }
+-                            .padding(.horizontal, 10)
+-                            .padding(.vertical, 14)
++                            .scrollClipDisabled()
++                            .focusSection()
+                         }
+-                        .scrollClipDisabled()
+-                        .focusSection()
+                     }
+                 }
++                .padding(.bottom, 60)
++                .id(Self.top)
++            }
++            .onExitCommand(perform: isBelowFirstRow || isGoingUp ? { goUp(proxy) } : nil)
++        }
++    }
++
++    private static let top = "ondemand.top"
++
++    private var isBelowFirstRow: Bool {
++        guard let focusedCard, let first = groups.first else { return false }
++        return focusedCard != seeAllID(first)
++            && !first.items.prefix(Self.rowLimit).contains { cardID($0, in: first) == focusedCard }
++    }
++
++    /// Back in a lower row goes to the first card. Left to tvOS, the card under the remote can go
++    /// away on the way up with no other in its place, and the next Back leaves the app.
++    private func goUp(_ proxy: ScrollViewProxy) {
++        guard !isGoingUp, let group = groups.first, let item = group.items.first else { return }
++        let card = cardID(item, in: group)
++        isGoingUp = true
++        proxy.scrollTo(Self.top, anchor: .top)
++        Task { @MainActor in
++            defer { isGoingUp = false }
++            // The first row may not be there yet.
++            for _ in 0..<15 where focusedCard != card {
++                await Task.yield()
++                focusedCard = card
++                try? await Task.sleep(nanoseconds: 50_000_000)
+             }
+-            .padding(.bottom, 60)
+         }
+     }
+ 
+@@ -231,6 +262,7 @@ struct OnDemandView: View {
+         }
+     }
+ 
++    private func seeAllID(_ group: OnDemandGroup) -> String { "\(group.id)|see-all" }
+     private func cardID(_ item: IPTVVODItem, in group: OnDemandGroup) -> String { "\(group.id)|\(item.id)" }
+ 
+     private func card(_ item: IPTVVODItem, in group: OnDemandGroup) -> some View {
+@@ -273,6 +305,7 @@ struct OnDemandView: View {
+             .overlay(IPTVFocusOutline(shape: RoundedRectangle(cornerRadius: 14, style: .continuous)))
+         }
+         .buttonStyle(PosterCardButtonStyle())
++        .focused($focusedCard, equals: seeAllID(group))
+         .accessibilityIdentifier("ondemand.seeall.\(group.id)")
+     }
+ 
+diff --git a/tvosApp/NuvioTV/Sources/UI/Search/NetflixSearchView.swift b/tvosApp/NuvioTV/Sources/UI/Search/NetflixSearchView.swift
+index 8846147..fe9b697 100644
+--- a/tvosApp/NuvioTV/Sources/UI/Search/NetflixSearchView.swift
++++ b/tvosApp/NuvioTV/Sources/UI/Search/NetflixSearchView.swift
+@@ -695,8 +695,11 @@ struct NetflixSearchView: View {
+         guard isEnabled,
+               overlayRestoreItemID == nil,
+               !discoverOverlayTransitionActive else { return false }
++        // On a filter under the open keyboard there is nothing left to go back to: Back opens the
++        // main menu. Without results it otherwise only closes and opens the keyboard.
++        let isAtTop = detectedKeyboardMode == .linear && searchPresented
+         return focusedItemID != nil ||
+-            focusedTypeFilterID != nil ||
++            (focusedTypeFilterID != nil && !isAtTop) ||
+             focusedRecentSearchID != nil ||
+             clearRecentFocused ||
+             (viewModel.hasQuery && !searchPresented)
+@@ -1014,7 +1017,8 @@ struct NetflixSearchView: View {
+             }
+         } else {
+             HStack(alignment: .top, spacing: NetflixSearchMetrics.columnGap) {
+-                resultsList
++                // Empty while only the provider has something: Down from the filters would end in it.
++                if !visibleResults.isEmpty { resultsList }
+                 resultsGrid
+             }
+             .frame(maxWidth: .infinity, alignment: .leading)
