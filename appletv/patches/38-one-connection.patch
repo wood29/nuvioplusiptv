@@ -1,0 +1,222 @@
+diff --git a/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVChannelFilter.swift b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVChannelFilter.swift
+index 5cca92e..cd2f3f5 100644
+--- a/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVChannelFilter.swift
++++ b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVChannelFilter.swift
+@@ -295,6 +295,12 @@ enum IPTVInlinePreviewBackend: Equatable {
+ }
+ 
+ enum IPTVInlinePreviewPolicy {
++    /// Seconds until the picture is tried again. Nil: it has been tried often enough.
++    static func retryDelay(afterAttempt attempt: Int) -> Double? {
++        let waits: [Double] = [2, 4, 8]
++        return waits.indices.contains(attempt - 1) ? waits[attempt - 1] : nil
++    }
++
+     /// Uses AetherEngine consistently for all live IPTV inline previews (HLS, MPEG-TS, Xtream,
+     /// Stalker, and M3U) so previews share the same single-connection discipline and redirected
+     /// HLS playlist renewal as fullscreen playback instead of trapping H.264 HLS on bare AVPlayer.
+diff --git a/tvosApp/NuvioTV/Sources/Core/IPTV/LiveTVLoadReport.swift b/tvosApp/NuvioTV/Sources/Core/IPTV/LiveTVLoadReport.swift
+index a71f2ee..04d09b3 100644
+--- a/tvosApp/NuvioTV/Sources/Core/IPTV/LiveTVLoadReport.swift
++++ b/tvosApp/NuvioTV/Sources/Core/IPTV/LiveTVLoadReport.swift
+@@ -1,22 +1,48 @@
++import AetherEngine
+ import Foundation
+ 
+ /// What Live TV did while loading, for Settings → Live TV → Help. Names, numbers and times only:
+ /// never an address, a user name or a password.
+ final class LiveTVLoadReport: @unchecked Sendable {
+-    static let shared = LiveTVLoadReport()
++    static let shared = LiveTVLoadReport(
++        file: FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first?.appendingPathComponent("avonio-live-tv-report.txt")
++    )
+     private static let limit = 300
+ 
+     private let lock = NSLock()
+     private var lines: [(date: Date, text: String)] = []
++    private let file: URL?
++    private let writing = DispatchQueue(label: "avonio.live-tv-report", qos: .utility)
++    /// What the app wrote before it was last started, so that a restart doesn't lose the reason.
++    private let before: String
++
++    init(file: URL? = nil) {
++        self.file = file
++        before = file.flatMap { try? String(contentsOf: $0, encoding: .utf8) } ?? ""
++    }
+ 
+     func add(_ text: String, at date: Date = Date()) {
+         lock.lock()
+         defer { lock.unlock() }
+         lines.append((date, text))
+         if lines.count > Self.limit { lines.removeFirst(lines.count - Self.limit) }
++        guard let file else { return }
++        writing.async { [weak self] in
++            guard let self else { return }
++            try? self.current.write(to: file, atomically: true, encoding: .utf8)
++        }
+     }
+ 
++    /// For tests: everything added so far is in the file.
++    func waitUntilWritten() { writing.sync {} }
++
+     var text: String {
++        let current = current
++        guard !before.isEmpty else { return current }
++        return (current.isEmpty ? "Nothing yet." : current) + "\n\nBefore the app was last started:\n" + before
++    }
++
++    private var current: String {
+         lock.lock()
+         let lines = lines
+         lock.unlock()
+@@ -36,4 +62,11 @@ final class LiveTVLoadReport: @unchecked Sendable {
+         let text = String(describing: error)
+         return text.contains("://") || text.count > 120 ? String(describing: type(of: error)) : text
+     }
++
++    /// Why a channel didn't play: the kind of failure and the provider's answer, never the address.
++    static func reason(_ info: PlaybackErrorInfo?) -> String {
++        guard let info else { return "no reason given" }
++        return info.kind.rawValue + (info.underlyingCode.map { " \($0)" } ?? "")
++            + (info.ffmpegErrorCode.map { " (ffmpeg \($0))" } ?? "")
++    }
+ }
+diff --git a/tvosApp/NuvioTV/Sources/Core/Player/PlaybackSessionCoordinator.swift b/tvosApp/NuvioTV/Sources/Core/Player/PlaybackSessionCoordinator.swift
+index aa4a602..641932a 100644
+--- a/tvosApp/NuvioTV/Sources/Core/Player/PlaybackSessionCoordinator.swift
++++ b/tvosApp/NuvioTV/Sources/Core/Player/PlaybackSessionCoordinator.swift
+@@ -500,6 +500,8 @@ final class PlaybackSessionCoordinator: ObservableObject {
+         loadGeneration == generation && dispatchedLoadGeneration == generation
+     }
+ 
++    private static let liveReleaseGap: UInt64 = 2_500_000_000
++
+     /// Explicit Aether → MPV handoff (audio delay / amplification / terminal error).
+     func handoffToMPV(reason: String, resumeSeconds: Double?) {
+         guard !userStopped else { return }
+@@ -520,6 +522,9 @@ final class PlaybackSessionCoordinator: ObservableObject {
+         didFallbackForCurrentURL = true
+         allowAutomaticFallback = false
+         let hasLiveTimeline = request.isLiveStream
++        if hasLiveTimeline {
++            LiveTVLoadReport.shared.add("Channel: first player failed, \(LiveTVLoadReport.reason(aetherController.engine.errorInfo)); trying the other one")
++        }
+         let captured = hasLiveTimeline
+             ? 0
+             : (resumeSeconds ?? aetherController.coherentSourceTimeSeconds())
+@@ -554,7 +559,17 @@ final class PlaybackSessionCoordinator: ObservableObject {
+         selectBackend(.mpv, toast: "Compatibility player enabled", pauseOutgoing: false)
+         onHandoffToast?("Compatibility player enabled")
+         onBackendHandoff?(mpvRequest)
+-        startLoad(mpvRequest, on: .mpv, generation: generation)
++        if hasLiveTimeline, loadDispatcher == nil {
++            // The first player's connection was only just closed. A provider that allows one connection
++            // refuses the next one until it has noticed that.
++            Task { @MainActor [weak self] in
++                try? await Task.sleep(nanoseconds: Self.liveReleaseGap)
++                guard let self, !self.userStopped, self.loadGeneration == generation else { return }
++                self.startLoad(mpvRequest, on: .mpv, generation: generation)
++            }
++        } else {
++            startLoad(mpvRequest, on: .mpv, generation: generation)
++        }
+     }
+ 
+     func engineUnavailabilityReason(for targetBackend: PlayerBackendKind) -> String? {
+diff --git a/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVLiveView.swift b/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVLiveView.swift
+index d9c3e23..fdebae1 100644
+--- a/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVLiveView.swift
++++ b/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVLiveView.swift
+@@ -137,6 +137,7 @@ struct IPTVLiveView: View {
+     @State private var inlinePreviewTarget: IPTVInlinePreviewTarget?
+     @State private var inlinePreviewFailureObserver: NSKeyValueObservation?
+     @State private var stalkerPreviewTask: Task<Void, Never>?
++    @State private var previewRetryTask: Task<Void, Never>?
+     @State private var addonPreviewTask: Task<Void, Never>?
+     @State private var inlineAetherPreviewController: IPTVInlineAetherPreviewController?
+     @State private var inlineAetherPreviewIsReady = false
+@@ -3730,8 +3731,11 @@ struct IPTVLiveView: View {
+         url: URL,
+         headers: [String: String],
+         backend: IPTVInlinePreviewBackend,
+-        startedAt: Date = Date()
++        startedAt: Date = Date(),
++        attempt: Int = 1
+     ) {
++        previewRetryTask?.cancel()
++        previewRetryTask = nil
+         inlinePreviewFailureObserver?.invalidate()
+         inlinePreviewFailureObserver = nil
+         inlinePreviewPlayer?.pause()
+@@ -3805,7 +3809,33 @@ struct IPTVLiveView: View {
+                           selectedChannelID == channelID,
+                           inlineAetherPreviewController === controller,
+                           !inlineAetherPreviewIsReady else { return }
+-                    inlinePreviewErrorMessage = L10n.string("iptv_preview_error", fallback: "Preview unavailable")
++                    LiveTVLoadReport.shared.add("Preview failed (try \(attempt)): \(LiveTVLoadReport.reason(controller.engine.errorInfo))")
++                    guard let wait = IPTVInlinePreviewPolicy.retryDelay(afterAttempt: attempt) else {
++                        inlinePreviewErrorMessage = L10n.string("iptv_preview_error", fallback: "Preview unavailable")
++                        return
++                    }
++                    // Providers with one connection still count the last channel for a few seconds.
++                    controller.stop()
++                    previewRetryTask?.cancel()
++                    previewRetryTask = Task { @MainActor in
++                        try? await Task.sleep(for: .seconds(wait))
++                        guard !Task.isCancelled,
++                              inlinePreviewChannelID == channelID,
++                              selectedChannelID == channelID,
++                              isActive,
++                              scenePhase == .active,
++                              !isFullscreenPreviewTransitionActive,
++                              !showingCredentialsModal else { return }
++                        startInlinePreview(
++                            channelID: channelID,
++                            sourceID: sourceID,
++                            url: url,
++                            headers: headers,
++                            backend: .aether,
++                            startedAt: startedAt,
++                            attempt: attempt + 1
++                        )
++                    }
+                 }
+             )
+         }
+@@ -3885,6 +3915,8 @@ struct IPTVLiveView: View {
+     }
+ 
+     private func stopInlinePreview(releaseAetherEngine: Bool = false) {
++        previewRetryTask?.cancel()
++        previewRetryTask = nil
+         stalkerPreviewTask?.cancel()
+         stalkerPreviewTask = nil
+         addonPreviewTask?.cancel()
+diff --git a/tvosApp/NuvioTVTests/LiveTVChannelToolsTests.swift b/tvosApp/NuvioTVTests/LiveTVChannelToolsTests.swift
+index 6776e2a..c816661 100644
+--- a/tvosApp/NuvioTVTests/LiveTVChannelToolsTests.swift
++++ b/tvosApp/NuvioTVTests/LiveTVChannelToolsTests.swift
+@@ -173,6 +173,23 @@ final class LiveTVChannelToolsTests: XCTestCase {
+         XCTAssertTrue(report.text.hasSuffix("One"))
+     }
+ 
++    func testTheLoadReportSurvivesARestart() throws {
++        let file = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).txt")
++        defer { try? FileManager.default.removeItem(at: file) }
++        let first = LiveTVLoadReport(file: file)
++        first.add("Guide failed")
++        first.waitUntilWritten()
++        let second = LiveTVLoadReport(file: file)
++        XCTAssertTrue(second.text.contains("Guide failed"))
++        second.add("Guide ready")
++        XCTAssertTrue(second.text.contains("Guide ready"))
++        XCTAssertTrue(second.text.contains("Guide failed"))
++    }
++
++    func testThePreviewIsTriedAgainAFewTimes() {
++        XCTAssertEqual((1...4).map { IPTVInlinePreviewPolicy.retryDelay(afterAttempt: $0) }, [2, 4, 8, nil])
++    }
++
+     func testOneChannelLeavesRecentlyWatched() throws {
+         let suite = "LiveTVChannelToolsTests"
+         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
