@@ -1,0 +1,77 @@
+diff --git a/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVChannelGrouping.swift b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVChannelGrouping.swift
+index 2c7699c..b56e8d4 100644
+--- a/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVChannelGrouping.swift
++++ b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVChannelGrouping.swift
+@@ -323,6 +323,11 @@ struct IPTVPreparedLineup: Sendable {
+     /// The channel each favorite key stands for now, also the keys of channels that were merged into another.
+     var channelIDsByKey: [String: String] = [:]
+ 
++    /// The key of the channel that is shown for this one.
++    func shownKey(_ key: String) -> String {
++        channelIDsByKey[key].flatMap { favoriteKeys[$0] } ?? key
++    }
++
+     /// The channels of one of the viewer's own groups, in the viewer's order.
+     func channels(of group: LiveTVOwnGroup) -> [IPTVBaseChannel] {
+         var seen = Set<String>()
+diff --git a/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVHomeLiveSnapshotStore.swift b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVHomeLiveSnapshotStore.swift
+index 3ae3e0f..98b65a6 100644
+--- a/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVHomeLiveSnapshotStore.swift
++++ b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVHomeLiveSnapshotStore.swift
+@@ -343,6 +343,11 @@ final class IPTVHomeLiveSnapshotStore: @unchecked Sendable {
+         favoriteOrder: [String] = [],
+         ownGroups: [LiveTVOwnGroup] = []
+     ) -> [IPTVHomeLiveChannelItem] {
++        // A channel merged into another stays a favorite, recent or in its group by the key of the one that is shown.
++        let favorites = Set(favorites.map(lineup.shownKey)), favoriteOrder = favoriteOrder.map(lineup.shownKey)
++        let recentKeys = recentKeys.map(lineup.shownKey)
++        let ownGroups = ownGroups.map { LiveTVOwnGroup(id: $0.id, name: $0.name, channels: $0.channels.map(lineup.shownKey)) }
++
+         var result: [IPTVHomeLiveChannelItem] = []
+         var seen = Set<String>()
+         let recentRanks = Dictionary(recentKeys.enumerated().map { ($0.element, $0.offset) }, uniquingKeysWith: { first, _ in first })
+diff --git a/tvosApp/NuvioTVTests/LiveTVMergedChannelsTests.swift b/tvosApp/NuvioTVTests/LiveTVMergedChannelsTests.swift
+new file mode 100644
+index 0000000..97b3410
+--- /dev/null
++++ b/tvosApp/NuvioTVTests/LiveTVMergedChannelsTests.swift
+@@ -0,0 +1,39 @@
++import XCTest
++@testable import NuvioTV
++
++/// Two playlists with the same channel: merged it is one row, and it has to stay a favorite
++/// and stay in the viewer's own groups, whichever playlist the key came from.
++final class LiveTVMergedChannelsTests: XCTestCase {
++    private let first = UUID(), second = UUID()
++
++    private func lineup() -> IPTVPreparedLineup {
++        func input(_ id: UUID) -> IPTVPreparedSourceInput {
++            IPTVPreparedSourceInput(
++                source: IPTVSource(id: id, name: "TV", playlistURL: "https://\(id.uuidString).test"),
++                channels: [IPTVChannel(
++                    id: "\(id.uuidString):1", sourceID: id.uuidString, name: "ORF 2",
++                    streamURL: URL(string: "https://example.test/1")!, guideID: "orf2.at", logoURL: nil, group: "Austria"
++                )],
++                stalkerChannels: [], addonChannels: []
++            )
++        }
++        return .build(sources: [input(first), input(second)], liveBadge: "Live", miscCategory: "Other", groupDuplicates: true)
++    }
++
++    func testAMergedChannelStaysInTheOwnGroupAndAFavoriteByEitherKey() {
++        let lineup = self.lineup()
++        XCTAssertEqual(lineup.baseChannels.count, 1, "They are one row")
++        for source in [first, second] {
++            let key = IPTVFavoritesStore.key(sourceID: source, channelID: "\(source.uuidString):1")
++            func items(favorites: Set<String> = [], groups: [LiveTVOwnGroup] = []) -> [IPTVHomeLiveChannelItem] {
++                IPTVHomeLiveSnapshotStore.buildSnapshotItems(
++                    lineup: lineup, favorites: favorites, recentKeys: [], guideByChannel: [:], favoriteOrder: Array(favorites), ownGroups: groups
++                )
++            }
++            let name = source == first ? "first" : "second"
++            XCTAssertEqual(items(favorites: [key]).filter(\.isFavorite).count, 1, "favorite from the \(name) playlist")
++            let group = LiveTVOwnGroup(id: "custom:1", name: "News", channels: [key])
++            XCTAssertEqual(items(groups: [group]).first?.ownGroups?["custom:1"], 0, "own group from the \(name) playlist")
++        }
++    }
++}
