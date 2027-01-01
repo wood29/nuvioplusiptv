@@ -1,0 +1,368 @@
+diff --git a/Vendor/AetherEngine/Sources/AetherEngine/Demuxer/Demuxer.swift b/Vendor/AetherEngine/Sources/AetherEngine/Demuxer/Demuxer.swift
+index 7050f82..a45bf97 100644
+--- a/Vendor/AetherEngine/Sources/AetherEngine/Demuxer/Demuxer.swift
++++ b/Vendor/AetherEngine/Sources/AetherEngine/Demuxer/Demuxer.swift
+@@ -615,6 +615,13 @@ public final class Demuxer: @unchecked Sendable {
+     /// reposition and by `close()`. Guarded by `accessLock`.
+     private var peekedPackets: [UnsafeMutablePointer<AVPacket>] = []
+ 
++    /// Puts sound and picture of a live MPEG-TS back together when they are stamped far apart; nil for
++    /// every other source. See `LiveTrackAligner`. Guarded by `accessLock`, as are the two below.
++    private var liveAligner: LiveTrackAligner<UnsafeMutablePointer<AVPacket>>?
++    private var alignedPackets: [UnsafeMutablePointer<AVPacket>] = []
++    /// How the source ended, kept until the packets held before it have gone out.
++    private var alignedEnd: Result<Void, Error>?
++
+     /// #407: video streams whose PTS `+genpts` invented out of decode order, because the container
+     /// carries none of its own. Cleared on the way out of `readPacketLocked` so the decoder's reorder
+     /// owns the presentation axis. Decided once at open, see `armGeneratedPTSSuppression`.
+@@ -1394,6 +1401,7 @@ public final class Demuxer: @unchecked Sendable {
+             throw DemuxerError.openFailed(code: -1)
+         }
+         reportOpenStage(.sourceOpened)   // #361
++        alignsLiveTracks = isLive
+ 
+         // AE#460 follow-up: a live source rebuilt on a RETAINED reader resumes where that reader
+         // is, not at the host's base. A fresh AVIOContext starts its byte axis at 0 regardless, so
+@@ -3923,6 +3931,7 @@ public final class Demuxer: @unchecked Sendable {
+ 
+     /// Caller holds `accessLock`.
+     private func dropPeekedPacketsLocked() {
++        dropAlignedPacketsLocked()
+         for held in peekedPackets {
+             var packet: UnsafeMutablePointer<AVPacket>? = held
+             trackedPacketFree(&packet)
+@@ -4044,7 +4053,7 @@ public final class Demuxer: @unchecked Sendable {
+     private func readPacketLocked() throws -> UnsafeMutablePointer<AVPacket>? {
+         while true {
+             if let ready = releaseDolbyVisionBaseLocked() { return ready }
+-            guard var read = try readDemuxedPacketLocked() else {
++            guard var read = try readAlignedPacketLocked() else {
+                 // The last base-layer pictures go out even if their enhancement units never came.
+                 return releaseDolbyVisionBaseLocked(atEnd: true)
+             }
+@@ -4147,6 +4156,84 @@ public final class Demuxer: @unchecked Sendable {
+         return closeRequested ? FFmpegErr.exit : nil
+     }
+ 
++    private var alignsLiveTracks = false
++
++    /// `readDemuxedPacketLocked` with sound and picture of a live MPEG-TS on one time axis.
++    /// Caller holds `accessLock`.
++    private func readAlignedPacketLocked() throws -> UnsafeMutablePointer<AVPacket>? {
++        guard let ctx = formatContext else { return nil }
++        if alignsLiveTracks {
++            alignsLiveTracks = false
++            if let name = ctx.pointee.iformat?.pointee.name, String(cString: name) == "mpegts" { liveAligner = LiveTrackAligner() }
++        }
++        guard liveAligner != nil else { return try readDemuxedPacketLocked() }
++        while alignedPackets.isEmpty {
++            if let end = alignedEnd {
++                alignedEnd = nil
++                try end.get()
++                return nil
++            }
++            let corrections = liveAligner?.corrections
++            var ready: [LiveTrackAligner<UnsafeMutablePointer<AVPacket>>.Output] = []
++            do {
++                if let packet = try readDemuxedPacketLocked() {
++                    let (track, time) = trackAndTimeLocked(packet, ctx)
++                    ready = liveAligner?.push(packet, track: track, time: time) ?? []
++                } else {
++                    ready = liveAligner?.finish() ?? []
++                    alignedEnd = .success(())
++                }
++            } catch {
++                ready = liveAligner?.finish() ?? []
++                alignedEnd = .failure(error)
++            }
++            if let liveAligner, liveAligner.corrections != corrections {
++                EngineLog.emit("[Demuxer] live sound and picture are stamped far apart, moved together: "
++                    + String(format: "sound %+.3fs, picture %+.3fs", liveAligner.audioShift, liveAligner.videoShift),
++                    category: .demux)
++            }
++            for item in ready where item.shift != 0 { shiftLocked(item.element, by: item.shift, ctx) }
++            alignedPackets = ready.map(\.element)
++        }
++        return alignedPackets.removeFirst()
++    }
++
++    private func trackAndTimeLocked(_ packet: UnsafeMutablePointer<AVPacket>, _ ctx: UnsafeMutablePointer<AVFormatContext>)
++        -> (LiveTrackAligner<UnsafeMutablePointer<AVPacket>>.Track, Double?) {
++        let index = Int(packet.pointee.stream_index)
++        guard index >= 0, index < Int(ctx.pointee.nb_streams), let stream = ctx.pointee.streams[index] else { return (.other, nil) }
++        let ticks = packet.pointee.dts != Int64.min ? packet.pointee.dts : packet.pointee.pts
++        let base = stream.pointee.time_base
++        let time = ticks != Int64.min && base.num > 0 && base.den > 0
++            ? Double(ticks) * Double(base.num) / Double(base.den) : nil
++        switch stream.pointee.codecpar.pointee.codec_type {
++        case AVMEDIA_TYPE_VIDEO: return (.video, time)
++        case AVMEDIA_TYPE_AUDIO: return (.audio, time)
++        default: return (.other, time)
++        }
++    }
++
++    private func shiftLocked(_ packet: UnsafeMutablePointer<AVPacket>, by seconds: Double, _ ctx: UnsafeMutablePointer<AVFormatContext>) {
++        let index = Int(packet.pointee.stream_index)
++        guard index >= 0, index < Int(ctx.pointee.nb_streams), let stream = ctx.pointee.streams[index] else { return }
++        let base = stream.pointee.time_base
++        guard base.num > 0, base.den > 0 else { return }
++        let ticks = Int64((seconds * Double(base.den) / Double(base.num)).rounded())
++        if packet.pointee.pts != Int64.min { packet.pointee.pts += ticks }
++        if packet.pointee.dts != Int64.min { packet.pointee.dts += ticks }
++    }
++
++    /// The read position moved or the source is going away: what was held belongs to the old one.
++    /// Caller holds `accessLock`.
++    private func dropAlignedPacketsLocked() {
++        for held in alignedPackets + (liveAligner?.discard() ?? []) {
++            var packet: UnsafeMutablePointer<AVPacket>? = held
++            trackedPacketFree(&packet)
++        }
++        alignedPackets = []
++        alignedEnd = nil
++    }
++
+     /// One `av_read_frame`, as libavformat delivers it. Caller holds `accessLock`.
+     private func readDemuxedPacketLocked() throws -> UnsafeMutablePointer<AVPacket>? {
+         guard let ctx = formatContext else { return nil }
+diff --git a/Vendor/AetherEngine/Sources/AetherEngine/Demuxer/LiveTrackAligner.swift b/Vendor/AetherEngine/Sources/AetherEngine/Demuxer/LiveTrackAligner.swift
+new file mode 100644
+index 0000000..5ce821a
+--- /dev/null
++++ b/Vendor/AetherEngine/Sources/AetherEngine/Demuxer/LiveTrackAligner.swift
+@@ -0,0 +1,119 @@
++import Foundation
++
++/// Some live broadcasts stamp the sound minutes away from the picture, although both arrive together
++/// (measured: sound 177 s ahead on every carriage of one channel). The clock follows the sound, so
++/// every picture then counts as late, the buffer is read empty and playback pauses again and again.
++///
++/// This puts such a pair back together. How far apart they are is read from the order of arrival: a
++/// muxer writes sound and picture of the same moment next to each other. An audio packet carries
++/// several frames and is written once its last one is known, so the largest distance seen is the one
++/// nearest to the truth.
++///
++/// A pair within `limit` is passed on unchanged. Times are decode times in seconds.
++struct LiveTrackAligner<Element> {
++    enum Track { case video, audio, other }
++    struct Output { let element: Element; let shift: Double }
++
++    static var limit: Double { 10 }
++    /// How much of both tracks is compared before a distance is believed.
++    static var window: Double { 1 }
++    /// How long a track may keep the other one waiting.
++    static var patience: Double { 0.5 }
++    static var maxHeld: Int { 600 }
++
++    private struct Held { let element: Element; let track: Track; let time: Double? }
++    private struct State { var shift = 0.0; var last: Double? }
++
++    private var video = State(), audio = State()
++    private var held: [Held] = []
++    private var isHolding = false, hasStarted = false
++    private(set) var corrections = 0
++    var audioShift: Double { audio.shift }
++    var videoShift: Double { video.shift }
++
++    mutating func push(_ element: Element, track: Track, time: Double?) -> [Output] {
++        let item = Held(element: element, track: track, time: time)
++        if isHolding {
++            held.append(item)
++            return decide()
++        }
++        guard track != .other, let time else { return [emit(item)] }
++        let other = track == .video ? audio : video
++        let apart = other.last.map { abs(time + state(track).shift - $0) > Self.limit } ?? false
++        guard !hasStarted || apart else { return [emit(item)] }
++        isHolding = true
++        held = [item]
++        return decide()
++    }
++
++    /// The source ended or failed: what is held goes out as it is.
++    mutating func finish() -> [Output] { release() }
++
++    /// Takes what is held without handing it on, for the owner to free.
++    mutating func discard() -> [Element] {
++        defer { held = []; isHolding = false }
++        return held.map(\.element)
++    }
++
++    private func state(_ track: Track) -> State { track == .audio ? audio : video }
++
++    private mutating func emit(_ item: Held) -> Output {
++        guard item.track != .other, let time = item.time else {
++            return Output(element: item.element, shift: state(item.track).shift)
++        }
++        hasStarted = true
++        if item.track == .audio { audio.last = time + audio.shift } else { video.last = time + video.shift }
++        return Output(element: item.element, shift: state(item.track).shift)
++    }
++
++    private mutating func release() -> [Output] {
++        let items = held
++        held = []
++        isHolding = false
++        return items.map { emit($0) }
++    }
++
++    private mutating func decide() -> [Output] {
++        let pictures = held.filter { $0.track == .video }.compactMap(\.time)
++        let sounds = held.filter { $0.track == .audio }.compactMap(\.time)
++        func span(_ times: [Double]) -> Double { (times.max() ?? 0) - (times.min() ?? 0) }
++        guard let picture = pictures.last, let sound = sounds.last else {
++            // One of the two is missing. Don't wait for it, and don't measure against where it once was.
++            guard max(span(pictures), span(sounds)) >= Self.patience || held.count >= Self.maxHeld else { return [] }
++            if pictures.isEmpty { video.last = nil } else { audio.last = nil }
++            return release()
++        }
++        // Together, also when both have just moved to a new time.
++        if abs((sound + audio.shift) - (picture + video.shift)) <= Self.limit { return release() }
++        let isEnough = span(pictures) >= Self.window && span(sounds) >= Self.window
++        guard isEnough || held.count >= Self.maxHeld else { return [] }
++
++        var newest: Double?
++        var farthest: Double?
++        for item in held {
++            guard let time = item.time else { continue }
++            if item.track == .video { newest = time }
++            if item.track == .audio, let newest { farthest = max(farthest ?? -.infinity, time - newest) }
++        }
++        guard let farthest else { return release() }
++        // libavformat gives a picture out once the next one has begun, and a sound packet falls
++        // somewhere within a picture's time: together one and a half pictures too far on average.
++        let steps = zip(pictures.dropFirst(), pictures).map { $0 - $1 }.filter { $0 > 0 }.sorted()
++        let distance = farthest - 1.5 * min(steps.isEmpty ? 0 : steps[steps.count / 2], 0.05)
++        if movesVideo(firstPicture: pictures[0], firstSound: sounds[0]) {
++            video.shift = abs(distance + audio.shift) <= Self.limit ? 0 : distance + audio.shift
++        } else {
++            audio.shift = abs(distance - video.shift) <= Self.limit ? 0 : video.shift - distance
++        }
++        corrections += 1
++        return release()
++    }
++
++    /// The track already playing stays where it is; the one that is new, or has jumped, follows.
++    /// At the start that is the sound.
++    private func movesVideo(firstPicture: Double, firstSound: Double) -> Bool {
++        guard let sound = audio.last else { return false }
++        guard let picture = video.last else { return true }
++        return abs(firstPicture + video.shift - picture) > Self.limit && abs(firstSound + audio.shift - sound) <= Self.limit
++    }
++}
+diff --git a/Vendor/AetherEngine/Tests/AetherEngineTests/LiveTrackAlignerTests.swift b/Vendor/AetherEngine/Tests/AetherEngineTests/LiveTrackAlignerTests.swift
+new file mode 100644
+index 0000000..c74e9bc
+--- /dev/null
++++ b/Vendor/AetherEngine/Tests/AetherEngineTests/LiveTrackAlignerTests.swift
+@@ -0,0 +1,109 @@
++import Testing
++@testable import AetherEngine
++
++/// Live broadcasts whose sound is stamped minutes away from the picture. Made-up stream: 25 pictures a
++/// second, and sound frames of 24 ms, six to a packet, each packet written when its last frame is due.
++struct LiveTrackAlignerTests {
++    private typealias Aligner = LiveTrackAligner<Int>
++    private struct Packet { let track: Aligner.Track; let stamp: Double; let real: Double }
++    private struct Result { let packets: [(packet: Packet, time: Double)]; let aligner: Aligner; let maxHeld: Int }
++
++    private func stream(_ length: Double, sound: (Double) -> Double?, picture: (Double) -> Double?) -> [Packet] {
++        var events: [(at: Double, packet: Packet)] = []
++        for i in 0..<Int(length * 25) {
++            let real = Double(i) * 0.04
++            if let stamp = picture(real) { events.append((real, Packet(track: .video, stamp: stamp, real: real))) }
++        }
++        for i in 0..<Int(length / 0.024) {
++            let real = Double(i) * 0.024, at = Double(i / 6 * 6 + 5) * 0.024 + 0.0001 * Double(i % 6)
++            if let stamp = sound(real) { events.append((at, Packet(track: .audio, stamp: stamp, real: real))) }
++        }
++        return events.sorted { $0.at < $1.at }.map(\.packet)
++    }
++
++    /// Also checks that nothing is lost and the order stays.
++    private func run(_ packets: [Packet]) -> Result {
++        var aligner = Aligner(), order: [Int] = [], out: [(packet: Packet, time: Double)] = [], maxHeld = 0
++        func take(_ items: [Aligner.Output]) {
++            for item in items { order.append(item.element); out.append((packets[item.element], packets[item.element].stamp + item.shift)) }
++        }
++        for (i, packet) in packets.enumerated() {
++            take(aligner.push(i, track: packet.track, time: packet.stamp))
++            maxHeld = max(maxHeld, i + 1 - out.count)
++        }
++        take(aligner.finish())
++        #expect(order == Array(packets.indices))
++        return Result(packets: out, aligner: aligner, maxHeld: maxHeld)
++    }
++
++    private func isUnchanged(_ result: Result) -> Bool {
++        result.aligner.corrections == 0 && result.packets.allSatisfy { $0.time == $0.packet.stamp }
++    }
++
++    /// The largest distance between sound and picture of the same moment.
++    private func lipError(_ result: Result, from start: Double = 0) -> Double {
++        func moved(_ track: Aligner.Track) -> [Double] {
++            result.packets.filter { $0.packet.track == track && $0.packet.real >= start }.map { $0.time - $0.packet.real }
++        }
++        let sound = moved(.audio), picture = moved(.video)
++        guard let a = sound.max(), let b = sound.min(), let c = picture.max(), let d = picture.min() else { return .infinity }
++        return max(abs(a - d), abs(b - c))
++    }
++
++    @Test(arguments: [0, 9, -9]) func aPairWithinTheLimitIsLeftAlone(apart: Double) {
++        let result = run(stream(20, sound: { $0 + 100 + apart }, picture: { $0 + 100 }))
++        #expect(isUnchanged(result))
++        #expect(result.maxHeld < 20)
++    }
++
++    @Test(arguments: [177.2, -177.2, 12]) func soundStampedFarAwayIsMovedToThePicture(apart: Double) {
++        let result = run(stream(20, sound: { $0 + 27727 + apart }, picture: { $0 + 27727 }))
++        #expect(result.aligner.corrections == 1)
++        #expect(result.aligner.videoShift == 0)
++        #expect(lipError(result) < 0.05)
++    }
++
++    @Test func soundThatJumpsLaterFollowsThePicture() {
++        let result = run(stream(40, sound: { $0 + ($0 >= 20 ? 277 : 100) }, picture: { $0 + 100 }))
++        #expect(result.aligner.corrections == 1 && result.aligner.videoShift == 0)
++        #expect(lipError(result) < 0.05)
++    }
++
++    @Test func pictureThatJumpsLaterFollowsTheSound() {
++        let result = run(stream(40, sound: { $0 + 100 }, picture: { $0 + ($0 >= 20 ? 277 : 100) }))
++        #expect(result.aligner.corrections == 1 && result.aligner.audioShift == 0)
++        #expect(lipError(result) < 0.05)
++    }
++
++    @Test func bothJumpingTogetherAreLeftAlone() {
++        let jump = { (t: Double) -> Double? in t + (t >= 20 ? 1000 : 100) }
++        #expect(isUnchanged(run(stream(40, sound: jump, picture: jump))))
++    }
++
++    @Test func aDistanceThatHealsLeavesNoShift() {
++        let result = run(stream(40, sound: { $0 + ($0 < 20 ? 277 : 100) }, picture: { $0 + 100 }))
++        #expect(result.aligner.audioShift == 0)
++        #expect(lipError(result, from: 20) < 0.01)
++    }
++
++    @Test func soundThatStartsLateFollowsThePicture() {
++        let result = run(stream(40, sound: { $0 >= 8 ? $0 + 277 : nil }, picture: { $0 + 100 }))
++        #expect(result.aligner.videoShift == 0 && lipError(result) < 0.05)
++    }
++
++    @Test func pictureThatStartsLateFollowsTheSound() {
++        let result = run(stream(40, sound: { $0 + 277 }, picture: { $0 >= 8 ? $0 + 100 : nil }))
++        #expect(result.aligner.audioShift == 0 && lipError(result) < 0.05)
++    }
++
++    @Test func soundAwayForAWhileComesBackInPlace() {
++        #expect(lipError(run(stream(60, sound: { $0 >= 10 && $0 < 40 ? nil : $0 + 277 }, picture: { $0 + 100 }))) < 0.05)
++    }
++
++    @Test func aStreamWithOneTrackIsNotHeldUp() {
++        let silent = run(stream(20, sound: { _ in nil }, picture: { $0 + 100 }))
++        #expect(isUnchanged(silent) && silent.maxHeld < 20)
++        let radio = run(stream(20, sound: { $0 + 100 }, picture: { _ in nil }))
++        #expect(isUnchanged(radio) && radio.maxHeld < 30)
++    }
++}

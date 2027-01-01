@@ -1,0 +1,65 @@
+diff --git a/tvosApp/NuvioTV/Sources/Core/Player/AetherPlaybackController.swift b/tvosApp/NuvioTV/Sources/Core/Player/AetherPlaybackController.swift
+index 43032c8..8f2afdc 100644
+--- a/tvosApp/NuvioTV/Sources/Core/Player/AetherPlaybackController.swift
++++ b/tvosApp/NuvioTV/Sources/Core/Player/AetherPlaybackController.swift
+@@ -6434,8 +6434,9 @@ final class AetherPlaybackController: UIViewController, PlaybackEngineControllin
+         )
+         let softwarePathHardwareDecode = ProfileSettings.current.bool(forKey: SettingsKey.softwarePathHardwareDecode)
+         let upscaleScalerChoice = ProfileSettings.current.string(forKey: SettingsKey.upscaleScaler)
+-        let lowResUpscalingSetting = ProfileSettings.current.object(forKey: SettingsKey.lowResUpscaling) as? Bool
+-            ?? Self.defaultUpscalingEnabled
++        let lowResUpscalingSetting = Self.upscales(
++            isLive: request.isLiveStream,
++            setting: ProfileSettings.current.object(forKey: SettingsKey.lowResUpscaling) as? Bool)
+         let upscaleConfig = Self.resolvedUpscaleConfiguration(
+             choice: upscaleScalerChoice,
+             lowResEnabled: lowResUpscalingSetting,
+@@ -7855,6 +7856,12 @@ final class AetherPlaybackController: UIViewController, PlaybackEngineControllin
+         )
+     }
+ 
++    /// Live TV leaves the scaling to the television: upscaling reopened the channel on the way to full
++    /// screen and made every channel start later.
++    nonisolated static func upscales(isLive: Bool, setting: Bool?) -> Bool {
++        return !isLive && (setting ?? defaultUpscalingEnabled)
++    }
++
+     nonisolated static func resolvedUpscaleConfiguration(
+         choice: String?,
+         lowResEnabled: Bool,
+@@ -7928,12 +7935,11 @@ final class AetherPlaybackController: UIViewController, PlaybackEngineControllin
+         engine: AetherEngine,
+         request: PlaybackLoadRequest,
+         choice: String? = ProfileSettings.current.string(forKey: SettingsKey.upscaleScaler),
+-        lowResEnabled: Bool = (ProfileSettings.current.object(forKey: SettingsKey.lowResUpscaling) as? Bool)
+-            ?? defaultUpscalingEnabled
++        lowResEnabled: Bool? = ProfileSettings.current.object(forKey: SettingsKey.lowResUpscaling) as? Bool
+     ) -> Bool {
+         let config = resolvedUpscaleConfiguration(
+             choice: choice,
+-            lowResEnabled: lowResEnabled,
++            lowResEnabled: upscales(isLive: request.isLiveStream, setting: lowResEnabled),
+             isAnime: request.isAnime
+         )
+         return shouldBypassLivePreviewHandoffForUpscale(
+diff --git a/tvosApp/NuvioTVTests/LiveUpscalingTests.swift b/tvosApp/NuvioTVTests/LiveUpscalingTests.swift
+new file mode 100644
+index 0000000..9873f8a
+--- /dev/null
++++ b/tvosApp/NuvioTVTests/LiveUpscalingTests.swift
+@@ -0,0 +1,15 @@
++import XCTest
++@testable import NuvioTV
++
++/// Live TV leaves the scaling to the television, whatever the setting says; films follow the setting.
++final class LiveUpscalingTests: XCTestCase {
++    func testLiveIsNeverUpscaled() {
++        for setting in [nil, true, false] { XCTAssertFalse(AetherPlaybackController.upscales(isLive: true, setting: setting)) }
++    }
++
++    func testFilmsFollowTheSetting() {
++        XCTAssertTrue(AetherPlaybackController.upscales(isLive: false, setting: true))
++        XCTAssertFalse(AetherPlaybackController.upscales(isLive: false, setting: false))
++        XCTAssertEqual(AetherPlaybackController.upscales(isLive: false, setting: nil), AetherPlaybackController.defaultUpscalingEnabled)
++    }
++}

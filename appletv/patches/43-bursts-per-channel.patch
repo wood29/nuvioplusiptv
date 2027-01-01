@@ -1,0 +1,86 @@
+diff --git a/Vendor/AetherEngine/Sources/AetherEngine/Native/LiveSourceCadenceMemory.swift b/Vendor/AetherEngine/Sources/AetherEngine/Native/LiveSourceCadenceMemory.swift
+index 19a62f6..cbb76af 100644
+--- a/Vendor/AetherEngine/Sources/AetherEngine/Native/LiveSourceCadenceMemory.swift
++++ b/Vendor/AetherEngine/Sources/AetherEngine/Native/LiveSourceCadenceMemory.swift
+@@ -5,14 +5,12 @@ import Foundation
+ ///
+ /// A raw MPEG-TS join cannot see a source's burst rhythm before the first gap after the connect
+ /// burst. Without a memory it guesses from whether the source still flows when the burst has landed,
+-/// and a continuous source caught between two chunks starts deeper than it needs to. IPTV panels
+-/// serve every channel from one origin in the same rhythm, so after the first channel the next join
+-/// there starts at the depth that origin showed.
++/// and a continuous source caught between two chunks starts deeper than it needs to.
+ ///
+-/// Keyed by scheme, host, port and the URL's folder (its path without the last component). An Xtream
+-/// panel's folder is the account (`/live/<user>/<pass>/`), so its channels share one verdict. A media
+-/// server's Live TV puts a stream id in the folder, so each of its streams is judged on its own
+-/// instead of one tuner deciding for another. The key is a hash: those folders carry credentials.
++/// Keyed by channel: scheme, host, port and path without its extension, where an Xtream panel has the
++/// account and the stream id. One verdict for a whole panel made every channel wait for the one that
++/// delivers in bursts: measured, ORF every 4 to 5 s next to ZDF and BBC without gaps, on one account.
++/// The key is a hash, because those paths carry credentials.
+ /// Bounded, least recently used out. Kept in the caches directory, so
+ /// the first zap after a relaunch starts right too; a cache the system cleared only costs one join
+ /// that has to guess again. A test process keeps it in memory only.
+@@ -27,7 +25,7 @@ final class LiveSourceCadenceMemory: @unchecked Sendable {
+     static let shared = LiveSourceCadenceMemory(fileURL: defaultFileURL(), learnsFromSessions: !isTestProcess)
+ 
+     private static var isTestProcess: Bool { NSClassFromString("XCTestCase") != nil }
+-    static let capacity = 32
++    static let capacity = 200
+     /// A remembered unit this close to a new measurement is not written again.
+     static let rewriteToleranceSeconds: Double = 0.5
+ 
+@@ -60,8 +58,10 @@ final class LiveSourceCadenceMemory: @unchecked Sendable {
+     private static func defaultFileURL() -> URL? {
+         guard !isTestProcess,
+               let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first else { return nil }
+-        return caches.appendingPathComponent("AetherEngine", isDirectory: true)
+-            .appendingPathComponent("live-source-cadence.json")
++        let folder = caches.appendingPathComponent("AetherEngine", isDirectory: true)
++        // Kept one verdict for all channels of an account.
++        try? FileManager.default.removeItem(at: folder.appendingPathComponent("live-source-cadence.json"))
++        return folder.appendingPathComponent("live-channel-cadence.json")
+     }
+ 
+     /// The key a live URL is remembered under; nil for anything that is not HTTP(S).
+@@ -69,8 +69,12 @@ final class LiveSourceCadenceMemory: @unchecked Sendable {
+         guard let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https",
+               let host = url.host?.lowercased(), !host.isEmpty else { return nil }
+         let port = url.port ?? (scheme == "https" ? 443 : 80)
+-        let folder = url.deletingLastPathComponent().path
+-        let digest = SHA256.hash(data: Data("\(scheme)://\(host):\(port)\(folder)".utf8))
++        var channel = url.deletingPathExtension().path
++        // Some panels name the channel behind the question mark. Anything else there may change each time.
++        let names: Set = ["stream", "stream_id", "id", "channel", "ch"]
++        for item in URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
++        where names.contains(item.name.lowercased()) { channel += "?\(item.name)=\(item.value ?? "")" }
++        let digest = SHA256.hash(data: Data("\(scheme)://\(host):\(port)\(channel)".utf8))
+         return digest.prefix(16).map { String(format: "%02x", $0) }.joined()
+     }
+ 
+diff --git a/Vendor/AetherEngine/Tests/AetherEngineTests/LiveBurstCadenceTests.swift b/Vendor/AetherEngine/Tests/AetherEngineTests/LiveBurstCadenceTests.swift
+index f15da50..de755d6 100644
+--- a/Vendor/AetherEngine/Tests/AetherEngineTests/LiveBurstCadenceTests.swift
++++ b/Vendor/AetherEngine/Tests/AetherEngineTests/LiveBurstCadenceTests.swift
+@@ -213,12 +213,16 @@ struct LiveBurstCadenceTests {
+ 
+     // MARK: - The memory
+ 
+-    @Test("a key is the origin and folder, hashed, and only HTTP(S) has one")
++    @Test("a key is the channel on its account, hashed, and only HTTP(S) has one")
+     func originKeys() throws {
+         func key(_ string: String) throws -> String? { LiveSourceCadenceMemory.originKey(for: try #require(URL(string: string))) }
+-        // One Xtream account: every channel shares a verdict, whatever the case of the host.
+-        #expect(try key("http://Panel.example:8080/live/a/b/1.ts") == key("http://panel.example:8080/live/a/b/2.ts"))
+-        #expect(try key("https://panel.example/x/1") == key("https://panel.example:443/x/2"))
++        // The same channel, whatever the case of the host, the spelled-out port or the container asked for.
++        #expect(try key("http://Panel.example:8080/live/a/b/1.ts") == key("http://panel.example:8080/live/a/b/1.m3u8"))
++        #expect(try key("https://panel.example/x/1") == key("https://panel.example:443/x/1"))
++        #expect(try key("http://panel.example/play?stream=1&token=x") == key("http://panel.example/play?token=y&stream=1"))
++        // One channel in bursts must not slow the others of its account.
++        #expect(try key("http://panel.example:8080/live/a/b/1.ts") != key("http://panel.example:8080/live/a/b/2.ts"))
++        #expect(try key("http://panel.example/play?stream=1") != key("http://panel.example/play?stream=2"))
+         // Another account, another port, another Live TV stream: each on its own.
+         #expect(try key("http://panel.example:8080/live/a/b/1.ts") != key("http://panel.example:8080/live/c/d/1.ts"))
+         #expect(try key("http://panel.example:8080/live/a/b/1.ts") != key("http://panel.example:8081/live/a/b/1.ts"))

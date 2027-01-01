@@ -1,0 +1,185 @@
+diff --git a/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVGuideLoader.swift b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVGuideLoader.swift
+index 7b89fe4..1beeb02 100644
+--- a/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVGuideLoader.swift
++++ b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVGuideLoader.swift
+@@ -37,7 +37,7 @@ struct IPTVGuideBatch: Sendable {
+ 
+ struct IPTVGuideLoader {
+     private static let maximumConcurrentFeeds = 2
+-    private static let maximumMergedProgrammes = 250_000
++    static let maximumMergedProgrammes = IPTVXMLTV.maximumProgrammes
+     private static let updateInterval: TimeInterval = 1.5
+     static let maximumTransferBytes = IPTVXMLTV.maximumXMLBytes
+     private let session: URLSession
+@@ -192,11 +192,15 @@ struct IPTVGuideLoader {
+                                 published[key] = (index, programme)
+                                 changed = true
+                             }
+-                        } else if published.count < Self.maximumMergedProgrammes {
++                        } else {
+                             published[key] = (index, programme)
+                             changed = true
+                         }
+                     }
++                    if published.count > Self.maximumMergedProgrammes {
++                        let kept = Self.soonest(of: published.values.map(\.programme), limit: Self.maximumMergedProgrammes)
++                        published = published.filter { $0.value.programme.end > kept.lowerBound && $0.value.programme.start < kept.upperBound }
++                    }
+                     let now = Date()
+                     hasUnpublishedChanges = hasUnpublishedChanges || changed
+                     if urls.count > 1 && hasUnpublishedChanges && lastPublishedAt.map({ now.timeIntervalSince($0) >= Self.updateInterval }) != false {
+@@ -236,6 +240,15 @@ struct IPTVGuideLoader {
+         return IPTVGuideBatch(programmes: programmes, failedFeedCount: failedFeedCount)
+     }
+ 
++    /// The time that fits when several files together have too many shows: first without what is over for
++    /// some hours, then only as far ahead as there is room, as when reading one file.
++    static func soonest(of shows: [IPTVProgramme], limit: Int, now: Date = Date()) -> Range<Date> {
++        let recent = now.addingTimeInterval(-3 * 3_600)
++        let starts = shows.filter { $0.end > recent }.map(\.start).sorted()
++        guard starts.count > limit, let first = starts.first else { return recent..<Date.distantFuture }
++        return min(recent, first)..<max(starts[limit], first.addingTimeInterval(1), recent.addingTimeInterval(1))
++    }
++
+     /// Why the last file failed, for when none of them could be read.
+     private final class LastFailure: @unchecked Sendable {
+         private let lock = NSLock()
+diff --git a/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVXMLTV.swift b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVXMLTV.swift
+index 27c5f15..0444653 100644
+--- a/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVXMLTV.swift
++++ b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVXMLTV.swift
+@@ -66,7 +66,8 @@ enum IPTVXMLTVError: Error, Equatable { case invalidDocument, tooLarge }
+ enum IPTVXMLTV {
+     /// A guide is read from a file, piece by piece, so this only keeps the storage from filling up.
+     static let maximumXMLBytes = 512 * 1024 * 1024
+-    static let maximumProgrammes = 150_000
++    /// Enough for 4,000 channels from a day back to three days ahead, measured at 312,000 shows.
++    static let maximumProgrammes = 400_000
+     /// Descriptions are kept up to here in all, so that a very big guide still fits in memory.
+     static let maximumDetailCharacters = 12_000_000
+     static let maximumSummaryLength = 500
+diff --git a/tvosApp/NuvioTVTests/LiveTVGuideReadingTests.swift b/tvosApp/NuvioTVTests/LiveTVGuideReadingTests.swift
+new file mode 100644
+index 0000000..843f207
+--- /dev/null
++++ b/tvosApp/NuvioTVTests/LiveTVGuideReadingTests.swift
+@@ -0,0 +1,119 @@
++import XCTest
++@testable import NuvioTV
++
++/// A provider's guide is often damaged somewhere or very big. What can be read of it has to show.
++final class LiveTVGuideReadingTests: XCTestCase {
++    private let start = Date(timeIntervalSince1970: 1_800_000_000)
++    private var window: Range<Date> { start..<start.addingTimeInterval(3 * 86_400) }
++
++    private func stamp(_ date: Date) -> String {
++        let format = DateFormatter()
++        format.locale = Locale(identifier: "en_US_POSIX")
++        format.timeZone = TimeZone(secondsFromGMT: 0)
++        format.dateFormat = "yyyyMMddHHmmss"
++        return format.string(from: date) + " +0000"
++    }
++
++    private func show(_ channel: String, _ hour: Int, _ title: String) -> String {
++        let from = start.addingTimeInterval(Double(hour) * 3_600)
++        return #"<programme channel="\#(channel)" start="\#(stamp(from))" stop="\#(stamp(from.addingTimeInterval(3_600)))"><title>\#(title)</title></programme>"#
++    }
++
++    func testKeepsWhatWasReadBeforeADamagedPlace() throws {
++        for damage in ["<title>Fish & Chips</title>", "<title>A\u{1}B</title>", "<title>Never closed</programme>", "&nbsp;"] {
++            let xml = "<tv>" + show("a", 0, "First") + show("a", 1, "Second")
++                + #"<programme channel="a" start="\#(stamp(start))" stop="\#(stamp(start.addingTimeInterval(60)))">"# + damage
++                + "</programme>" + show("a", 3, "Later") + "</tv>"
++            let shows = try IPTVXMLTV.parse(Data(xml.utf8), channelIDs: ["a"], window: window)
++            XCTAssertEqual(Array(shows.map(\.title).filter { ["First", "Second"].contains($0) }), ["First", "Second"], "after \(damage)")
++        }
++    }
++
++    func testKeepsWhatWasReadOfAGuideThatIsCutOff() throws {
++        let xml = "<tv>" + show("a", 0, "First") + show("a", 1, "Second").dropLast(30)
++        XCTAssertEqual(try IPTVXMLTV.parse(Data(xml.utf8), channelIDs: ["a"], window: window).map(\.title), ["First"])
++    }
++
++    func testSaysWhereTheGuideIsDamaged() throws {
++        final class Box: @unchecked Sendable { var text: String? }
++        let box = Box()
++        let extras = IPTVGuideExtras(onDamage: { box.text = $0 })
++        _ = try IPTVXMLTV.parse(Data(("<tv>\n" + show("a", 0, "First") + "\n<b & c>").utf8), channelIDs: ["a"], window: window, extras: extras)
++        XCTAssertTrue(try XCTUnwrap(box.text).contains("line 3"), box.text ?? "")
++        box.text = nil
++        _ = try IPTVXMLTV.parse(Data(("<tv>" + show("a", 0, "First") + "</tv>").utf8), channelIDs: ["a"], window: window, extras: extras)
++        XCTAssertNil(box.text)
++    }
++
++    func testAnswersThatAreNoGuideStillFail() {
++        for text in ["", "<html><body>Too many connections</body></html>", "Forbidden", "<tv>", "<tv><programme & "] {
++            XCTAssertThrowsError(try IPTVXMLTV.parse(Data(text.utf8), channelIDs: ["a"], window: window), "for \(text)")
++        }
++    }
++
++    func testAGuideWithTooManyShowsKeepsTheSoonestOfEveryChannel() throws {
++        // 60 hours for 40 channels is 2,400 shows; the limit here is 1,000. The file goes channel by channel.
++        let channels = (0..<40).map { "c\($0)" }
++        let xml = "<tv>" + channels.map { channel in (0..<60).map { show(channel, $0, "Show \($0)") }.joined() }.joined() + "</tv>"
++        let shows = try IPTVXMLTV.parse(Data(xml.utf8), channelIDs: Set(channels), window: window, extras: IPTVGuideExtras(maximumShows: 1_000))
++        XCTAssertLessThanOrEqual(shows.count, 1_000)
++        XCTAssertGreaterThan(shows.count, 500)
++        for channel in channels {
++            let hours = shows.filter { $0.channelID == channel }.map { Int($0.start.timeIntervalSince(start) / 3_600) }.sorted()
++            XCTAssertGreaterThanOrEqual(hours.count, 6, channel)
++            XCTAssertEqual(hours, Array(0..<hours.count), "\(channel) has no gaps from now on")
++        }
++    }
++
++    func testManyShowsAtTheSameTimeDontFailEither() throws {
++        let channels = (0..<50).map { "c\($0)" }
++        let xml = "<tv>" + channels.map { show($0, 0, "Now") }.joined() + "</tv>"
++        XCTAssertEqual(try IPTVXMLTV.parse(Data(xml.utf8), channelIDs: Set(channels), window: window, extras: IPTVGuideExtras(maximumShows: 20)).count, 20)
++    }
++
++    func testWaitsAsLongAsAndroidForASlowProvider() {
++        XCTAssertEqual(IPTVGuideLoader.request(for: URL(string: "https://example.test/xmltv.php")!, userAgent: nil).timeoutInterval, 90)
++    }
++
++    func testSeveralFilesTogetherKeepTheSoonestToo() {
++        let now = Date()
++        func shows(_ hours: Range<Int>) -> [IPTVProgramme] {
++            (0..<10).flatMap { channel in hours.map { hour in
++                let from = now.addingTimeInterval(Double(hour) * 3_600)
++                return IPTVProgramme(channelID: "c\(channel)", title: "\(hour)", start: from, end: from.addingTimeInterval(3_600))
++            } }
++        }
++        func kept(_ all: [IPTVProgramme], _ limit: Int) -> [IPTVProgramme] {
++            let range = IPTVGuideLoader.soonest(of: all, limit: limit, now: now)
++            return all.filter { $0.end > range.lowerBound && $0.start < range.upperBound }
++        }
++        // Only the past has to go.
++        XCTAssertEqual(Set(kept(shows(-24..<24), 300).compactMap { Int($0.title) }), Set(-3..<24))
++        // The far end goes as well, for every channel alike and whatever the order.
++        for all in [shows(-24..<48), shows(-24..<48).reversed()] {
++            let rest = kept(all, 200)
++            XCTAssertLessThanOrEqual(rest.count, 200)
++            XCTAssertEqual(Set(rest.compactMap { Int($0.title) }), Set(-3..<17))
++            XCTAssertEqual(Set(rest.map(\.channelID)).count, 10)
++        }
++        XCTAssertGreaterThanOrEqual(IPTVGuideLoader.maximumMergedProgrammes, IPTVXMLTV.maximumProgrammes)
++    }
++
++    func testWithTooManyShowsThePastGoesFirst() throws {
++        let now = Date(), channels = (0..<20).map { "c\($0)" }
++        func at(_ channel: String, _ hour: Int) -> String {
++            let from = now.addingTimeInterval(Double(hour) * 3_600)
++            return #"<programme channel="\#(channel)" start="\#(stamp(from))" stop="\#(stamp(from.addingTimeInterval(3_600)))"><title>\#(hour)</title></programme>"#
++        }
++        // 24 hours back and 24 ahead for 20 channels is 960 shows; the limit here is 700.
++        let xml = "<tv>" + channels.map { channel in (-24..<24).map { at(channel, $0) }.joined() }.joined() + "</tv>"
++        let shows = try IPTVXMLTV.parse(
++            Data(xml.utf8), channelIDs: Set(channels), window: now.addingTimeInterval(-25 * 3_600)..<now.addingTimeInterval(25 * 3_600),
++            extras: IPTVGuideExtras(maximumShows: 700)
++        )
++        for channel in channels {
++            let hours = Set(shows.filter { $0.channelID == channel }.map(\.title))
++            XCTAssertTrue(hours.isSuperset(of: (0..<24).map(String.init)), "\(channel) keeps everything from now on")
++        }
++    }
++}
