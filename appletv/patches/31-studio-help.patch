@@ -1,0 +1,29 @@
+diff --git a/tvosApp/NuvioTV/Sources/UI/Settings/AndroidSetupSheet.swift b/tvosApp/NuvioTV/Sources/UI/Settings/AndroidSetupSheet.swift
+index 3ceb836..0eb4351 100644
+--- a/tvosApp/NuvioTV/Sources/UI/Settings/AndroidSetupSheet.swift
++++ b/tvosApp/NuvioTV/Sources/UI/Settings/AndroidSetupSheet.swift
+@@ -54,13 +54,13 @@ struct AndroidSetupSheet: View {
+     @ViewBuilder private var content: some View {
+         switch phase {
+         case .start:
+-            note("On the Android box, open Settings → Live TV → avonioTV Studio and leave that page open. Both need to be in the same home network.")
++            note("On the Android box, open Settings → Live TV → Channels → Manage Channels on Your PC and leave that window open. Both need to be in the same home network.")
+             actions
+         case .searching:
+             waiting("Looking for the Android box…")
+         case .found(let boxes):
+             if boxes.isEmpty {
+-                note("No box answered. Check that avonioTV Studio is still open on it. If tvOS just asked about the home network, allow it and search again. You can also type the address the box shows.")
++                note("No box answered. Check that the avonioTV Studio window is still open on it. If tvOS just asked about the home network, allow it and search again. You can also type the address the box shows.")
+                 actions
+             } else {
+                 note("Which one? Your playlists, favorites, groups and Live TV settings come over. What this Apple TV has already is kept, settings are replaced.")
+@@ -141,7 +141,7 @@ struct AndroidSetupSheet: View {
+     private func useAddress() {
+         guard !address.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+         guard let typed = AndroidBoxFinder.address(address) else {
+-            phase = .failed("That isn't an address. The box shows it on its avonioTV Studio page.")
++            phase = .failed("That isn't an address. The box shows it in its avonioTV Studio window.")
+             return
+         }
+         phase = .searching
