@@ -1,0 +1,193 @@
+diff --git a/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVChannel.swift b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVChannel.swift
+index 0dc8430..330ea13 100644
+--- a/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVChannel.swift
++++ b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVChannel.swift
+@@ -846,16 +846,17 @@ final class IPTVVODLibraryIndex: @unchecked Sendable {
+         var streams: [NuvioStream] = []
+         for item in matches {
+             if Task.isCancelled { break }
++            let headers = IPTVUserAgent.headers(for: sourceFor(id: item.sourceID))
+             switch item.kind {
+             case .movie:
+-                if let stream = Self.makeMovieStream(for: item) {
++                if let stream = Self.makeMovieStream(for: item, headers: headers) {
+                     streams.append(stream)
+                 }
+             case .series:
+                 guard let season = se.season, let episode = se.episode else { continue }
+                 guard let details = try? await loadSeriesDetails(for: item),
+                       let matchedEpisode = details.episodesBySeason[season]?.first(where: { $0.episode == episode }),
+-                      let stream = Self.makeEpisodeStream(for: item, episode: matchedEpisode) else { continue }
++                      let stream = Self.makeEpisodeStream(for: item, episode: matchedEpisode, headers: headers) else { continue }
+                 streams.append(stream)
+             }
+         }
+@@ -890,7 +891,7 @@ final class IPTVVODLibraryIndex: @unchecked Sendable {
+             .filter { $0.isEnabled && ($0.kind == .xtream || $0.kind == .stalker) && !excluded.contains($0.id.uuidString) }
+     }
+ 
+-    static func makeMovieStream(for item: IPTVVODItem) -> NuvioStream? {
++    static func makeMovieStream(for item: IPTVVODItem, headers: [String: String] = [:]) -> NuvioStream? {
+         let streamURLString: String?
+         if let directURL = item.streamURL {
+             streamURLString = directURL.absoluteString
+@@ -926,11 +927,12 @@ final class IPTVVODLibraryIndex: @unchecked Sendable {
+             description: detailParts.joined(separator: " · "),
+             addonName: Self.onDemandTitle,
+             filename: item.containerExtension.map { "\(item.name).\($0)" } ?? item.name,
+-            bingeGroup: Self.onDemandBingeGroup(item, quality: quality)
++            bingeGroup: Self.onDemandBingeGroup(item, quality: quality),
++            httpHeaders: headers.isEmpty ? nil : headers
+         )
+     }
+ 
+-    static func makeEpisodeStream(for series: IPTVVODItem, episode: IPTVVODEpisode) -> NuvioStream? {
++    static func makeEpisodeStream(for series: IPTVVODItem, episode: IPTVVODEpisode, headers: [String: String] = [:]) -> NuvioStream? {
+         let streamURLString: String?
+         if let directURL = episode.streamURL {
+             streamURLString = directURL.absoluteString
+@@ -953,7 +955,8 @@ final class IPTVVODLibraryIndex: @unchecked Sendable {
+             description: "\(label)\n\(series.sourceName) · \(series.name)",
+             addonName: Self.onDemandTitle,
+             filename: "\(series.name) \(label)",
+-            bingeGroup: Self.onDemandBingeGroup(series, quality: quality)
++            bingeGroup: Self.onDemandBingeGroup(series, quality: quality),
++            httpHeaders: headers.isEmpty ? nil : headers
+         )
+     }
+ 
+diff --git a/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVGuideLoader.swift b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVGuideLoader.swift
+index 5621217..3d1ad9f 100644
+--- a/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVGuideLoader.swift
++++ b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVGuideLoader.swift
+@@ -56,8 +56,7 @@ struct IPTVGuideLoader {
+         guard let scheme = url.scheme?.lowercased(), ["http", "https"].contains(scheme),
+               let host = url.host, !host.isEmpty else { throw IPTVGuideLoadError.invalidURL }
+         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 30)
+-        let resolvedUserAgent = userAgent?.trimmingCharacters(in: .whitespacesAndNewlines)
+-        request.setValue((resolvedUserAgent?.isEmpty == false ? resolvedUserAgent : nil) ?? "NuvioTV", forHTTPHeaderField: "User-Agent")
++        request.setValue(IPTVUserAgent.resolved(userAgent), forHTTPHeaderField: "User-Agent")
+         let response = try await IPTVGuideDataReceiver().load(request, in: session)
+         try Task.checkCancellation()
+         let payload = response
+diff --git a/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVHomeLiveSnapshotStore.swift b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVHomeLiveSnapshotStore.swift
+index 98b65a6..fb34c58 100644
+--- a/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVHomeLiveSnapshotStore.swift
++++ b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVHomeLiveSnapshotStore.swift
+@@ -327,11 +327,7 @@ final class IPTVHomeLiveSnapshotStore: @unchecked Sendable {
+         guard let url = item.streamURL.flatMap(URL.init(string:)),
+               let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https" else { return nil }
+         let source = (try? IPTVSourceStore().load(profileID: profileID))?.first { $0.id == item.sourceID }
+-        var headers: [String: String] = [:]
+-        if let agent = source?.customUserAgent?.trimmingCharacters(in: .whitespacesAndNewlines), !agent.isEmpty {
+-            headers["User-Agent"] = agent
+-        }
+-        return (source?.transportPreference.resolvedStreamURL(from: url) ?? url, headers, source)
++        return (source?.transportPreference.resolvedStreamURL(from: url) ?? url, IPTVUserAgent.headers(for: source), source)
+     }
+ 
+     static func buildSnapshotItems(
+diff --git a/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVPlaylistLoader.swift b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVPlaylistLoader.swift
+index e2673ad..d2f05f4 100644
+--- a/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVPlaylistLoader.swift
++++ b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVPlaylistLoader.swift
+@@ -34,8 +34,7 @@ struct IPTVPlaylistLoader {
+         guard !sourceID.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw IPTVPlaylistLoadError.invalidSourceID }
+         try Task.checkCancellation()
+         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 30)
+-        let resolvedUserAgent = userAgent?.trimmingCharacters(in: .whitespacesAndNewlines)
+-        request.setValue((resolvedUserAgent?.isEmpty == false ? resolvedUserAgent : nil) ?? "NuvioTV", forHTTPHeaderField: "User-Agent")
++        request.setValue(IPTVUserAgent.resolved(userAgent), forHTTPHeaderField: "User-Agent")
+         let response: IPTVBoundedDownloadResponse
+         do {
+             response = try await IPTVBoundedDataDownloader.download(
+diff --git a/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVUserAgent.swift b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVUserAgent.swift
+new file mode 100644
+index 0000000..b1b9e6f
+--- /dev/null
++++ b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVUserAgent.swift
+@@ -0,0 +1,22 @@
++import Foundation
++
++/// What the app calls itself to a TV provider. Many refuse a player they don't know, so without a name from the
++/// viewer it is the one the Android app gives, for the lists, the guide and the streams alike.
++enum IPTVUserAgent {
++    static let standard = "Mozilla/5.0 (Linux; Android 12; Android TV) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36"
++
++    static func resolved(_ custom: String?) -> String {
++        let custom = custom?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
++        return custom.isEmpty ? standard : custom
++    }
++
++    /// For a stream of the playlist. A portal and an add-on give the headers themselves, and keep theirs.
++    static func headers(for source: IPTVSource?, merging given: [String: String] = [:]) -> [String: String] {
++        guard let source, !given.keys.contains(where: { $0.caseInsensitiveCompare("User-Agent") == .orderedSame }) else { return given }
++        let custom = source.customUserAgent?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
++        guard !custom.isEmpty || source.kind == .xtream || source.kind == .m3u else { return given }
++        var headers = given
++        headers["User-Agent"] = resolved(custom)
++        return headers
++    }
++}
+diff --git a/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVXtreamClient.swift b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVXtreamClient.swift
+index 72f6e2f..90ae43b 100644
+--- a/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVXtreamClient.swift
++++ b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVXtreamClient.swift
+@@ -217,8 +217,7 @@ struct IPTVXtreamClient {
+             throw IPTVXtreamError.invalidConfiguration
+         }
+         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 30)
+-        let resolvedUA = credentials.userAgent?.trimmingCharacters(in: .whitespacesAndNewlines)
+-        request.setValue((resolvedUA?.isEmpty == false ? resolvedUA : nil) ?? "NuvioTV", forHTTPHeaderField: "User-Agent")
++        request.setValue(IPTVUserAgent.resolved(credentials.userAgent), forHTTPHeaderField: "User-Agent")
+         final class BlockedRedirectBox: @unchecked Sendable {
+             private let lock = NSLock()
+             private var latest: (status: Int, detail: String)?
+diff --git a/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVLiveView.swift b/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVLiveView.swift
+index b9fe9f0..d9c3e23 100644
+--- a/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVLiveView.swift
++++ b/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVLiveView.swift
+@@ -3297,13 +3297,7 @@ struct IPTVLiveView: View {
+     }
+ 
+     private func playbackHeaders(for sourceID: UUID?, merging baseHeaders: [String: String] = [:]) -> [String: String] {
+-        var headers = baseHeaders
+-        if let customUA = sourceRecord(for: sourceID)?.customUserAgent?.trimmingCharacters(in: .whitespacesAndNewlines),
+-           !customUA.isEmpty,
+-           headers.keys.first(where: { $0.caseInsensitiveCompare("User-Agent") == .orderedSame }) == nil {
+-            headers["User-Agent"] = customUA
+-        }
+-        return headers
++        IPTVUserAgent.headers(for: sourceRecord(for: sourceID), merging: baseHeaders)
+     }
+ 
+     private func resolvePlayableChannel(
+diff --git a/tvosApp/NuvioTVTests/IPTVUserAgentTests.swift b/tvosApp/NuvioTVTests/IPTVUserAgentTests.swift
+new file mode 100644
+index 0000000..951cfc6
+--- /dev/null
++++ b/tvosApp/NuvioTVTests/IPTVUserAgentTests.swift
+@@ -0,0 +1,23 @@
++import XCTest
++@testable import NuvioTV
++
++final class IPTVUserAgentTests: XCTestCase {
++    private func source(_ kind: IPTVSource.Kind, agent: String? = nil) -> IPTVSource {
++        IPTVSource(id: UUID(), name: "TV", playlistURL: "http://tv.example.test", kind: kind, customUserAgent: agent)
++    }
++
++    func testAStreamGetsTheNameTheAndroidAppGives() {
++        for kind in [IPTVSource.Kind.xtream, .m3u] {
++            XCTAssertEqual(IPTVUserAgent.headers(for: source(kind)), ["User-Agent": IPTVUserAgent.standard])
++            XCTAssertEqual(IPTVUserAgent.headers(for: source(kind, agent: " Mine/1 ")), ["User-Agent": "Mine/1"])
++        }
++        XCTAssertEqual(IPTVUserAgent.resolved("  "), IPTVUserAgent.standard)
++    }
++
++    func testHeadersThatCameWithTheStreamStay() {
++        XCTAssertEqual(IPTVUserAgent.headers(for: source(.m3u), merging: ["user-agent": "Box"]), ["user-agent": "Box"])
++        XCTAssertEqual(IPTVUserAgent.headers(for: source(.addon), merging: ["Referer": "a"]), ["Referer": "a"])
++        XCTAssertEqual(IPTVUserAgent.headers(for: source(.stalker)), [:])
++        XCTAssertEqual(IPTVUserAgent.headers(for: nil), [:])
++    }
++}
