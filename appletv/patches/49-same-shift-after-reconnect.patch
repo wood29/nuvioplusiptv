@@ -1,0 +1,127 @@
+diff --git a/Vendor/AetherEngine/Sources/AetherEngine/Demuxer/Demuxer.swift b/Vendor/AetherEngine/Sources/AetherEngine/Demuxer/Demuxer.swift
+index a45bf97..caccfaf 100644
+--- a/Vendor/AetherEngine/Sources/AetherEngine/Demuxer/Demuxer.swift
++++ b/Vendor/AetherEngine/Sources/AetherEngine/Demuxer/Demuxer.swift
+@@ -619,6 +619,14 @@ public final class Demuxer: @unchecked Sendable {
+     /// every other source. See `LiveTrackAligner`. Guarded by `accessLock`, as are the two below.
+     private var liveAligner: LiveTrackAligner<UnsafeMutablePointer<AVPacket>>?
+     private var alignedPackets: [UnsafeMutablePointer<AVPacket>] = []
++    /// The shifts in use, readable while a read is stuck: for the connection that replaces this one.
++    private let liveShifts = OSAllocatedUnfairLock<LiveTrackShifts>(initialState: LiveTrackShifts())
++    var liveTrackShifts: LiveTrackShifts { liveShifts.withLock { $0 } }
++    /// Before the first read, for a new connection to the same channel.
++    func continueLiveTracks(of other: Demuxer) {
++        let shifts = other.liveTrackShifts
++        liveShifts.withLock { $0 = shifts }
++    }
+     /// How the source ended, kept until the packets held before it have gone out.
+     private var alignedEnd: Result<Void, Error>?
+ 
+@@ -4164,7 +4172,7 @@ public final class Demuxer: @unchecked Sendable {
+         guard let ctx = formatContext else { return nil }
+         if alignsLiveTracks {
+             alignsLiveTracks = false
+-            if let name = ctx.pointee.iformat?.pointee.name, String(cString: name) == "mpegts" { liveAligner = LiveTrackAligner() }
++            if let name = ctx.pointee.iformat?.pointee.name, String(cString: name) == "mpegts" { liveAligner = LiveTrackAligner(continuing: liveTrackShifts) }
+         }
+         guard liveAligner != nil else { return try readDemuxedPacketLocked() }
+         while alignedPackets.isEmpty {
+@@ -4188,6 +4196,8 @@ public final class Demuxer: @unchecked Sendable {
+                 alignedEnd = .failure(error)
+             }
+             if let liveAligner, liveAligner.corrections != corrections {
++                let shifts = LiveTrackShifts(audio: liveAligner.audioShift, video: liveAligner.videoShift)
++                liveShifts.withLock { $0 = shifts }
+                 EngineLog.emit("[Demuxer] live sound and picture are stamped far apart, moved together: "
+                     + String(format: "sound %+.3fs, picture %+.3fs", liveAligner.audioShift, liveAligner.videoShift),
+                     category: .demux)
+diff --git a/Vendor/AetherEngine/Sources/AetherEngine/Demuxer/LiveTrackAligner.swift b/Vendor/AetherEngine/Sources/AetherEngine/Demuxer/LiveTrackAligner.swift
+index 5ce821a..6d54df2 100644
+--- a/Vendor/AetherEngine/Sources/AetherEngine/Demuxer/LiveTrackAligner.swift
++++ b/Vendor/AetherEngine/Sources/AetherEngine/Demuxer/LiveTrackAligner.swift
+@@ -1,5 +1,11 @@
+ import Foundation
+ 
++/// How far sound and picture of a live source are moved, in seconds.
++struct LiveTrackShifts: Equatable, Sendable {
++    var audio = 0.0
++    var video = 0.0
++}
++
+ /// Some live broadcasts stamp the sound minutes away from the picture, although both arrive together
+ /// (measured: sound 177 s ahead on every carriage of one channel). The clock follows the sound, so
+ /// every picture then counts as late, the buffer is read empty and playback pauses again and again.
+@@ -31,6 +37,16 @@ struct LiveTrackAligner<Element> {
+     var audioShift: Double { audio.shift }
+     var videoShift: Double { video.shift }
+ 
++    init() {}
++
++    /// Continues a broadcast on a new connection. The same pair keeps exactly the same shift: measured
++    /// anew it differs by a few milliseconds, and sound the provider sends a second time then no longer
++    /// counts as sent before. A pair it doesn't fit is measured as at the start.
++    init(continuing shifts: LiveTrackShifts) {
++        audio.shift = shifts.audio
++        video.shift = shifts.video
++    }
++
+     mutating func push(_ element: Element, track: Track, time: Double?) -> [Output] {
+         let item = Held(element: element, track: track, time: time)
+         if isHolding {
+diff --git a/Vendor/AetherEngine/Sources/AetherEngine/Video/HLSVideoEngine+LiveReopen.swift b/Vendor/AetherEngine/Sources/AetherEngine/Video/HLSVideoEngine+LiveReopen.swift
+index 50a5f81..33e5e60 100644
+--- a/Vendor/AetherEngine/Sources/AetherEngine/Video/HLSVideoEngine+LiveReopen.swift
++++ b/Vendor/AetherEngine/Sources/AetherEngine/Video/HLSVideoEngine+LiveReopen.swift
+@@ -1486,6 +1486,7 @@ extension HLSVideoEngine {
+         defer { restartLock.unlock() }
+         guard producer === failedProducer else { return false }
+         reopenDemuxer = dem
++        if let demuxer { dem.continueLiveTracks(of: demuxer) }
+         return true
+     }
+ 
+diff --git a/Vendor/AetherEngine/Tests/AetherEngineTests/LiveTrackAlignerTests.swift b/Vendor/AetherEngine/Tests/AetherEngineTests/LiveTrackAlignerTests.swift
+index c74e9bc..be75c72 100644
+--- a/Vendor/AetherEngine/Tests/AetherEngineTests/LiveTrackAlignerTests.swift
++++ b/Vendor/AetherEngine/Tests/AetherEngineTests/LiveTrackAlignerTests.swift
+@@ -22,8 +22,8 @@ struct LiveTrackAlignerTests {
+     }
+ 
+     /// Also checks that nothing is lost and the order stays.
+-    private func run(_ packets: [Packet]) -> Result {
+-        var aligner = Aligner(), order: [Int] = [], out: [(packet: Packet, time: Double)] = [], maxHeld = 0
++    private func run(_ packets: [Packet], with first: Aligner = Aligner()) -> Result {
++        var aligner = first, order: [Int] = [], out: [(packet: Packet, time: Double)] = [], maxHeld = 0
+         func take(_ items: [Aligner.Output]) {
+             for item in items { order.append(item.element); out.append((packets[item.element], packets[item.element].stamp + item.shift)) }
+         }
+@@ -100,6 +100,29 @@ struct LiveTrackAlignerTests {
+         #expect(lipError(run(stream(60, sound: { $0 >= 10 && $0 < 40 ? nil : $0 + 277 }, picture: { $0 + 100 }))) < 0.05)
+     }
+ 
++    /// The provider sends the last half minute again on a new connection, which starts at another
++    /// place between the packets: every repeated packet must get the time it had before.
++    @Test(arguments: [0.0, 0.013, 0.05, 0.09]) func aNewConnectionKeepsTheShift(cut: Double) {
++        let packets = stream(60, sound: { $0 + 27727 + 177.2 }, picture: { $0 + 27727 })
++        let first = run(packets)
++        let again = packets.filter { $0.real >= 30 + cut }
++        let second = run(again, with: Aligner(continuing: LiveTrackShifts(
++            audio: first.aligner.audioShift, video: first.aligner.videoShift)))
++        #expect(second.aligner.corrections == 0)
++        #expect(second.aligner.audioShift == first.aligner.audioShift)
++        #expect(second.packets.allSatisfy { $0.time == $0.packet.stamp + ($0.packet.track == .audio ? first.aligner.audioShift : 0) })
++    }
++
++    @Test func aNewConnectionWithAnotherDistanceIsMeasuredAgain() {
++        let moved = run(stream(20, sound: { $0 + 100 + 60 }, picture: { $0 + 100 }),
++                        with: Aligner(continuing: LiveTrackShifts(audio: -177.2, video: 0)))
++        #expect(moved.aligner.corrections == 1)
++        #expect(lipError(moved) < 0.05)
++        let healed = run(stream(20, sound: { $0 + 100 }, picture: { $0 + 100 }),
++                         with: Aligner(continuing: LiveTrackShifts(audio: -177.2, video: 0)))
++        #expect(healed.aligner.audioShift == 0 && lipError(healed) < 0.01)
++    }
++
+     @Test func aStreamWithOneTrackIsNotHeldUp() {
+         let silent = run(stream(20, sound: { _ in nil }, picture: { $0 + 100 }))
+         #expect(isUnchanged(silent) && silent.maxHeld < 20)
