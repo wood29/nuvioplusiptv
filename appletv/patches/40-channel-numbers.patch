@@ -1,0 +1,61 @@
+diff --git a/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVLiveView.swift b/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVLiveView.swift
+index fdebae1..ea3902e 100644
+--- a/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVLiveView.swift
++++ b/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVLiveView.swift
+@@ -6810,12 +6810,13 @@ private struct IPTVChannelRowView: View, Equatable {
+         Button(action: onSelect) {
+             HStack(spacing: 12) {
+                 // Channel Index
+-                Text("\(channelNumber)")
++                Text(verbatim: String(channelNumber))
+                     .font(.system(size: 15, weight: .medium))
+                     .monospacedDigit()
+                     .foregroundColor(Color.white.opacity(0.5))
+                     .lineLimit(1)
+-                    .frame(width: 40, alignment: .trailing)
++                    .minimumScaleFactor(0.7)
++                    .frame(width: 48, alignment: .trailing)
+ 
+                 // Channel Logo Badge
+                 IPTVChannelBadgeView(channel: channel, size: CGSize(width: 56, height: 56))
+diff --git a/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVOneScreenView.swift b/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVOneScreenView.swift
+index 12a1cbf..7cd456f 100644
+--- a/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVOneScreenView.swift
++++ b/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVOneScreenView.swift
+@@ -1282,13 +1282,14 @@ private struct IPTVOneScreenRow: View, Equatable {
+     private var channelCell: some View {
+         HStack(spacing: 12) {
+             if options.showNumbers {
+-                Text("\(number)")
++                // Verbatim: a plain Text writes channel 10003 as "10.003".
++                Text(verbatim: String(number))
+                     .font(.system(size: 18, weight: .semibold))
+                     .monospacedDigit()
+                     .foregroundColor(.white.opacity(0.55))
+                     .lineLimit(1)
+                     .minimumScaleFactor(0.7)
+-                    .frame(width: 44, alignment: .trailing)
++                    .frame(width: 50, alignment: .trailing)
+             }
+             if options.showLogos {
+                 IPTVChannelBadgeView(channel: channel, size: CGSize(width: 62, height: 44))
+diff --git a/tvosApp/NuvioTV/Sources/UI/IPTV/PlayerLiveChannelsPanel.swift b/tvosApp/NuvioTV/Sources/UI/IPTV/PlayerLiveChannelsPanel.swift
+index 8f64702..ef2ea67 100644
+--- a/tvosApp/NuvioTV/Sources/UI/IPTV/PlayerLiveChannelsPanel.swift
++++ b/tvosApp/NuvioTV/Sources/UI/IPTV/PlayerLiveChannelsPanel.swift
+@@ -176,11 +176,13 @@ struct PlayerLiveChannelsPanel: View {
+             viewModel.closeSidePanel()
+         } label: {
+             HStack(spacing: 14) {
+-                Text("\(index + 1)")
++                Text(verbatim: String(index + 1))
+                     .font(.system(size: 16, weight: .medium))
+                     .monospacedDigit()
+                     .foregroundStyle(isFocused ? Color.black.opacity(0.55) : Color.white.opacity(0.5))
+-                    .frame(width: 34, alignment: .trailing)
++                    .lineLimit(1)
++                    .minimumScaleFactor(0.7)
++                    .frame(width: 46, alignment: .trailing)
+ 
+                 IPTVChannelBadgeView(channel: channel, size: CGSize(width: 48, height: 48))
+ 
