@@ -1,0 +1,104 @@
+diff --git a/tvosApp/NuvioTV/Sources/UI/Search/NativeSearchView.swift b/tvosApp/NuvioTV/Sources/UI/Search/NativeSearchView.swift
+index bcb4e8e..e313aad 100644
+--- a/tvosApp/NuvioTV/Sources/UI/Search/NativeSearchView.swift
++++ b/tvosApp/NuvioTV/Sources/UI/Search/NativeSearchView.swift
+@@ -690,6 +690,23 @@ struct NativeSearchView: View {
+         clearRecentFocused = false
+     }
+ 
++    /// Back from the results opens the keyboard with the remote on All. Left to tvOS, a card that is
++    /// scrolled away leaves the remote on nothing, and the next Back leaves the app.
++    private func goToFilters() {
++        resultFocusGeneration &+= 1
++        clearRecentFocused = false
++        resultsScrollTopGeneration &+= 1
++        showKeyboard()
++        guard viewModel.hasQuery else { return }
++        Task { @MainActor in
++            for _ in 0..<10 where focusedFilterID == nil && searchPresented && isEnabled {
++                focusedFilterID = "type:\(SearchContentType.all.rawValue)"
++                try? await Task.sleep(nanoseconds: 50_000_000)
++                if focusedFilterID != nil { return }
++            }
++        }
++    }
++
+     private func returnToResultsTop() {
+         searchPresented = false
+         resultsScrollTopGeneration &+= 1
+@@ -711,9 +728,10 @@ struct NativeSearchView: View {
+         }
+         if effectiveLayoutMode == .linear,
+            !searchPresented,
+-           visibleResults.isEmpty || focusedResultID == visibleResults.first?.id {
+-            transferFirstRowFocusToKeyboard()
+-            clearRecentFocused = false
++           visibleResults.isEmpty || focusedResultID == visibleResults.first?.id
++            // Under the provider's rows the first card is no way up: it is off the screen from the top.
++            || !provider.sections(above: true).isEmpty {
++            goToFilters()
+             return
+         }
+         returnToResultsTop()
+diff --git a/tvosApp/NuvioTV/Sources/UI/Search/NetflixSearchView.swift b/tvosApp/NuvioTV/Sources/UI/Search/NetflixSearchView.swift
+index fe9b697..4a05c72 100644
+--- a/tvosApp/NuvioTV/Sources/UI/Search/NetflixSearchView.swift
++++ b/tvosApp/NuvioTV/Sources/UI/Search/NetflixSearchView.swift
+@@ -714,10 +714,12 @@ struct NetflixSearchView: View {
+         let isOnFirstResult = firstID.map {
+             focusedItemID == "grid:\($0)" || focusedItemID == "list:\($0)"
+         } ?? true
++        // Under the provider's rows the first card is no way up: it is off the screen from the top.
++        let isUnderRows = focusedItemID?.hasPrefix("list:") != true && !provider.sections(above: true).isEmpty
+         if detectedKeyboardMode == .linear,
+            !searchPresented,
+-           isOnFirstResult {
+-            transferFocusToLinearKeyboard()
++           isOnFirstResult || isUnderRows {
++            goToFilters()
+             return
+         }
+         returnToResultsTop()
+@@ -727,32 +729,21 @@ struct NetflixSearchView: View {
+         shouldRestoreFocus = false
+     }
+ 
+-    private func transferFocusToLinearKeyboard() {
+-        guard let sourceFocusID = focusedItemID else {
+-            showKeyboard()
+-            return
+-        }
+-
++    /// Back from the results opens the keyboard with the remote on All, where Up leads too. Left to
++    /// tvOS, a card that is scrolled away leaves the remote on nothing, and the next Back leaves the app.
++    private func goToFilters() {
+         resultFocusGeneration &+= 1
+-        let generation = resultFocusGeneration
+-        focusedTypeFilterID = nil
+         focusedRecentSearchID = nil
+         clearRecentFocused = false
+         shouldRestoreFocus = false
++        resultsScrollTopGeneration &+= 1
+         showKeyboard()
+-
+-        focusedItemID = sourceFocusID
+-        DispatchQueue.main.async {
+-            guard resultFocusGeneration == generation,
+-                  searchPresented,
+-                  isEnabled else { return }
+-            focusedItemID = sourceFocusID
+-            DispatchQueue.main.async {
+-                guard resultFocusGeneration == generation,
+-                      searchPresented,
+-                      isEnabled,
+-                      focusedItemID == sourceFocusID else { return }
+-                focusedItemID = nil
++        guard viewModel.hasQuery else { return }
++        Task { @MainActor in
++            for _ in 0..<10 where focusedTypeFilterID == nil && searchPresented && isEnabled {
++                focusedTypeFilterID = "type:\(SearchContentType.all.rawValue)"
++                try? await Task.sleep(nanoseconds: 50_000_000)
++                if focusedTypeFilterID != nil { return }
+             }
+         }
+     }
