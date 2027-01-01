@@ -1,0 +1,79 @@
+diff --git a/tvosApp/NuvioTV/Sources/UI/Settings/SettingsView.swift b/tvosApp/NuvioTV/Sources/UI/Settings/SettingsView.swift
+index 2c1fb37..f385f6a 100644
+--- a/tvosApp/NuvioTV/Sources/UI/Settings/SettingsView.swift
++++ b/tvosApp/NuvioTV/Sources/UI/Settings/SettingsView.swift
+@@ -3236,27 +3236,37 @@ struct SettingsView: View {
+     /// category view draws all of its rows and section cards.
+     @ViewBuilder
+     private var flatPane: some View {
+-        if selectedCategory == .subtitles {
+-            VStack(alignment: .leading, spacing: 28) {
+-                selectedCategoryHeader
+-                SubtitleStyleSettingsView(accentColor: accentColor)
+-            }
+-            .onAppear { searchNavigator.categoryShown(selectedCategory) }
+-            .padding(.leading, 44)
+-            .padding(.trailing, 72)
+-            .padding(.top, 56)
+-        } else {
+-            ScrollView {
+-                VStack(alignment: .leading, spacing: 28) {
+-                    selectedCategoryHeader
+-                    categoryContent(selectedCategory)
++        ScrollViewReader { page in
++            Group {
++                if selectedCategory == .subtitles {
++                    VStack(alignment: .leading, spacing: 28) {
++                        selectedCategoryHeader
++                        SubtitleStyleSettingsView(accentColor: accentColor)
++                    }
++                    .onAppear { searchNavigator.categoryShown(selectedCategory) }
++                    .padding(.leading, 44)
++                    .padding(.trailing, 72)
++                    .padding(.top, 56)
++                } else {
++                    ScrollView {
++                        VStack(alignment: .leading, spacing: 28) {
++                            selectedCategoryHeader
++                            categoryContent(selectedCategory)
++                        }
++                        .onAppear { searchNavigator.categoryShown(selectedCategory) }
++                        .padding(.leading, 44)
++                        .padding(.trailing, 72)
++                        .padding(.vertical, 56)
++                        .id(avonioSettingsPageTop)
++                    }
++                    .id(selectedCategory)
+                 }
+-                .onAppear { searchNavigator.categoryShown(selectedCategory) }
+-                .padding(.leading, 44)
+-                .padding(.trailing, 72)
+-                .padding(.vertical, 56)
+             }
+-            .id(selectedCategory)
++            // tvOS takes the main menu's button away while a page is scrolled down, and Back
++            // from the list of pages then never gets to the main menu.
++            .onChange(of: focusedCategory != nil) { _, listHasRemote in
++                if listHasRemote { page.scrollTo(avonioSettingsPageTop, anchor: .top) }
++            }
+         }
+     }
+ 
+@@ -19685,6 +19695,9 @@ private struct InSightSectionsSettingsSection: View {
+ 
+ // MARK: - Subtitle Style tab
+ 
++/// The top of a page of Settings, to scroll back to.
++private let avonioSettingsPageTop = "avonio.settings.pageTop"
++
+ /// Thin wrapper used by the Settings sidebar tab.
+ private struct SubtitleStyleSettingsView: View {
+     let accentColor: Color
+@@ -20018,6 +20031,7 @@ struct SubtitleStyleEditor: View {
+                     // the scroll view's bottom clip edge — without it, focusing the
+                     // final stepper leaves its +/- controls sliced off the bottom.
+                     .padding(.bottom, 140)
++                    .id(avonioSettingsPageTop)
+             }
+             .frame(maxWidth: .infinity, maxHeight: .infinity)
+             .focusSection()

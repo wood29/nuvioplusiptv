@@ -1,0 +1,43 @@
+diff --git a/tvosApp/NuvioTV/Sources/Core/Player/MPVPlaybackController.swift b/tvosApp/NuvioTV/Sources/Core/Player/MPVPlaybackController.swift
+index 277ac5c..a92d157 100644
+--- a/tvosApp/NuvioTV/Sources/Core/Player/MPVPlaybackController.swift
++++ b/tvosApp/NuvioTV/Sources/Core/Player/MPVPlaybackController.swift
+@@ -1333,6 +1333,8 @@ final class MPVPlayerViewController: UIViewController, PlaybackEngineControlling
+     }
+     var durationMs: Int64 = 0
+     var positionMs: Int64 = 0
++    /// The player's clock, also on live channels without a duration, where `positionMs` stays 0.
++    var clockSeconds: Double? { readDoubleProperty("time-pos") }
+     var bufferedMs: Int64 = 0
+     var currentSpeed: Float = 1.0
+     var currentErrorMessage: String {
+diff --git a/tvosApp/NuvioTV/Sources/ViewModels/PlayerViewModel.swift b/tvosApp/NuvioTV/Sources/ViewModels/PlayerViewModel.swift
+index b6a355c..81f185a 100644
+--- a/tvosApp/NuvioTV/Sources/ViewModels/PlayerViewModel.swift
++++ b/tvosApp/NuvioTV/Sources/ViewModels/PlayerViewModel.swift
+@@ -10154,17 +10154,20 @@ class PlayerViewModel: ObservableObject {
+     /// The engine alone doesn't tell: once a picture was there, it keeps counting as playing.
+     private func restartFrozenLiveChannelIfNeeded(generation: UInt64) -> Bool {
+         guard isLiveStream, livePlaybackHasStarted, !isStandalonePlaybackSession else { return false }
+-        let isGivenUp = aetherController?.hasGivenUpLiveSource ?? false
+-        let isWanted = (status == .playing || status == .buffering || status == .ended || isGivenUp && aetherController?.isPausedByViewer == false)
++        // Only the player in use: the other one's clock stands still while this one plays.
++        let aether = activeEngineKind == .aether ? aetherController : nil
++        let clockSeconds = aether?.clockSeconds ?? sessionCoordinator.mpvController.clockSeconds
++        let isGivenUp = aether?.hasGivenUpLiveSource ?? false
++        let isWanted = (clockSeconds != nil || status == .ended) && (status == .playing || status == .buffering || status == .ended || isGivenUp && aether?.isPausedByViewer == false)
+             && !isFailingOver && !isReloadingStream && !isSwitchingSource && !isScrubbing && pendingSeekDelta == 0
+         let verdict = liveFreezeWatch.observe(
+-            position: aetherController?.clockSeconds ?? time.current,
++            position: clockSeconds ?? 0,
+             generation: generation,
+             isWanted: isWanted,
+             hasEnded: status == .ended || isGivenUp,
+             uptime: ProcessInfo.processInfo.systemUptime,
+-            stillPicture: aetherController?.stillPictureSeconds ?? 0,
+-            frames: aetherController?.softwareFrameCount ?? 0
++            stillPicture: aether?.stillPictureSeconds ?? 0,
++            frames: aether?.softwareFrameCount ?? 0
+         )
+         switch verdict {
+         case .none:

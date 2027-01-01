@@ -1,0 +1,13 @@
+diff --git a/tvosApp/NuvioTV/Sources/Core/Player/PlaybackSessionCoordinator.swift b/tvosApp/NuvioTV/Sources/Core/Player/PlaybackSessionCoordinator.swift
+index 641932a..909abbc 100644
+--- a/tvosApp/NuvioTV/Sources/Core/Player/PlaybackSessionCoordinator.swift
++++ b/tvosApp/NuvioTV/Sources/Core/Player/PlaybackSessionCoordinator.swift
+@@ -889,6 +889,8 @@ final class PlaybackSessionCoordinator: ObservableObject {
+             activeEngine.pausePlayback()
+             // A paused Aether session keeps publishing its Now Playing card over MPV's.
+             if activeBackend == .aether { aetherController?.destroyPlayer() }
++            // A paused MPV keeps its connection to the source open beside Aether's.
++            if activeBackend == .mpv { mpvController.destroyPlayer() }
+         }
+         activeBackend = kind
+         statusToast = toast

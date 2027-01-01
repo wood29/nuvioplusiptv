@@ -1,0 +1,88 @@
+diff --git a/tvosApp/NuvioTV/Sources/Core/IPTV/LiveTVPlayback.swift b/tvosApp/NuvioTV/Sources/Core/IPTV/LiveTVPlayback.swift
+index ba32895..a3c5050 100644
+--- a/tvosApp/NuvioTV/Sources/Core/IPTV/LiveTVPlayback.swift
++++ b/tvosApp/NuvioTV/Sources/Core/IPTV/LiveTVPlayback.swift
+@@ -62,6 +62,10 @@ struct LiveRewindPosition: Equatable {
+     let behind: Double
+ 
+     var isBehind: Bool { behind >= Self.behindThreshold }
++    /// Counted from where the channel began. Not known yet: it has only just begun.
++    func sinceStart(lag: Double?) -> LiveRewindPosition {
++        LiveRewindPosition(range: range, current: current, behind: lag.map { max(0, behind - $0) } ?? 0)
++    }
+     /// Seconds one can go back from here.
+     var available: Double { max(0, current - range.lowerBound) }
+ 
+diff --git a/tvosApp/NuvioTV/Sources/ViewModels/PlayerViewModel.swift b/tvosApp/NuvioTV/Sources/ViewModels/PlayerViewModel.swift
+index 2946e0e..b6a355c 100644
+--- a/tvosApp/NuvioTV/Sources/ViewModels/PlayerViewModel.swift
++++ b/tvosApp/NuvioTV/Sources/ViewModels/PlayerViewModel.swift
+@@ -709,6 +709,9 @@ class PlayerViewModel: ObservableObject {
+     private var activeVideoHash: String?
+     private var livePlaybackHasStarted = false
+     private var liveFreezeWatch = LiveFreezeWatch()
++    /// How far behind the broadcast this channel began: the provider sends what it has stored first. Not the viewer's doing.
++    private var liveStartLag: Double?
++    private var liveLagKnownAt: Date?
+     private var liveBufferingBeganAt: Date?
+     /// HLS playlist refreshes briefly report loading during healthy playback.
+     /// Only surface a spinner when that state persists long enough to be a stall.
+@@ -7789,7 +7792,7 @@ class PlayerViewModel: ObservableObject {
+         }
+         liveSkipTarget = (target, Date())
+         aetherController?.seekToMs(Int64(target * 1_000), exact: false)
+-        clock.liveBehind = max(0, (position.range.upperBound - target).rounded())
++        clock.liveBehind = max(0, (position.range.upperBound - target - (liveStartLag ?? 0)).rounded())
+         if showControls { scheduleControlsHide() } else { showLiveInfoBar() }
+     }
+ 
+@@ -7797,6 +7800,7 @@ class PlayerViewModel: ObservableObject {
+         liveSkipTarget = nil
+         aetherController?.goToLive()
+         status = .playing
++        liveStartLag = 0
+         clock.liveBehind = 0
+         isBehindLive = false
+         if showControls { scheduleControlsHide() }
+@@ -7807,12 +7811,20 @@ class PlayerViewModel: ObservableObject {
+             liveExtrasGeneration = generation
+             liveCaptionsUntil = nil
+             liveSkipTarget = nil
++            liveStartLag = nil
++            liveLagKnownAt = nil
+             if !livePictureLabel.isEmpty { livePictureLabel = "" }
+             let options = LiveTVOptions.current
+             showsLiveFrameRate = options.showFrameRate
+             if options.captions { liveCaptionsUntil = Date().addingTimeInterval(30) }
+         }
+-        let position = aetherController?.liveRewindPosition
++        var position = aetherController?.liveRewindPosition
++        if liveStartLag == nil, hasRenderedFirstFrame, status == .playing, let behind = position?.behind {
++            // The first looks still say 0.
++            if let known = liveLagKnownAt, Date().timeIntervalSince(known) >= 2 { liveStartLag = behind }
++            if liveLagKnownAt == nil { liveLagKnownAt = Date() }
++        }
++        position = position?.sinceStart(lag: liveStartLag)
+         let isSkipping = liveSkipTarget.map { Date().timeIntervalSince($0.at) < 1.5 } ?? false
+         if !isSkipping {
+             let behind = position.map { $0.isBehind || status == .paused ? $0.behind.rounded() : 0 } ?? 0
+diff --git a/tvosApp/NuvioTVTests/LiveTVPlaybackTests.swift b/tvosApp/NuvioTVTests/LiveTVPlaybackTests.swift
+index 30ea934..5b8248c 100644
+--- a/tvosApp/NuvioTVTests/LiveTVPlaybackTests.swift
++++ b/tvosApp/NuvioTVTests/LiveTVPlaybackTests.swift
+@@ -153,6 +153,15 @@ final class LiveTVPlaybackTests: XCTestCase {
+         XCTAssertEqual(restarts(&watch, seconds: 300, isWanted: false) { _ in 10 }, [])
+     }
+ 
++    /// What the provider had stored counts from where the channel began, not as the viewer's doing.
++    func testAFreshChannelIsNotBehind() {
++        let fresh = LiveRewindPosition(range: 0...27, current: 2, behind: 25)
++        XCTAssertFalse(fresh.sinceStart(lag: nil).isBehind)
++        XCTAssertEqual(fresh.sinceStart(lag: 25).behind, 0)
++        XCTAssertEqual(LiveRewindPosition(range: 0...90, current: 35, behind: 55).sinceStart(lag: 25).behind, 30)
++        XCTAssertEqual(LiveRewindPosition(range: 0...90, current: 88, behind: 2).sinceStart(lag: 25).behind, 0)
++    }
++
+     func testAnEndedChannelIsOpenedAgainSoonAndAGoodMinuteForgetsIt() {
+         var watch = LiveFreezeWatch()
+         XCTAssertEqual(restarts(&watch, seconds: 4, hasEnded: true) { _ in 10 }.count, 1)

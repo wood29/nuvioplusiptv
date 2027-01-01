@@ -1,0 +1,160 @@
+diff --git a/Vendor/AetherEngine/Sources/AetherEngine/AetherEngine.swift b/Vendor/AetherEngine/Sources/AetherEngine/AetherEngine.swift
+index 653e33f..a98a41b 100644
+--- a/Vendor/AetherEngine/Sources/AetherEngine/AetherEngine.swift
++++ b/Vendor/AetherEngine/Sources/AetherEngine/AetherEngine.swift
+@@ -3108,6 +3108,9 @@ public final class AetherEngine: ObservableObject {
+     /// AE#446 round 3: the source read behind that poll has been given up, so the poll cannot come
+     /// true. Set when the engine hands the session to the host; cleared with the session.
+     var liveOutageSourceGivenUp = false
++    /// The current live load no longer reads its source and waits for the host to open it again. The
++    /// same moments send `liveSourceReset`, but this also tells a host that took the engine over later.
++    public var hasGivenUpLiveSource: Bool { liveOutageSourceGivenUp }
+     /// Thread-safe starvation inputs for session-coupled FrameExtractor yield closures
+     /// (#93 startup); written on load/stop and by the 1 Hz telemetry tick.
+     let extractorYieldState = ExtractorYieldState()
+diff --git a/tvosApp/NuvioTV/Sources/Core/Player/AetherPlaybackController.swift b/tvosApp/NuvioTV/Sources/Core/Player/AetherPlaybackController.swift
+index 6434f90..d4a01fa 100644
+--- a/tvosApp/NuvioTV/Sources/Core/Player/AetherPlaybackController.swift
++++ b/tvosApp/NuvioTV/Sources/Core/Player/AetherPlaybackController.swift
+@@ -3178,6 +3178,12 @@ final class AetherPlaybackController: UIViewController, PlaybackEngineControllin
+     /// Seconds played on without a new picture, and the pictures shown so far on the software path.
+     var stillPictureSeconds: Double { isAwaitingEngineLoad ? 0 : engine.nativeStillPictureSeconds }
+     var softwareFrameCount: Int { isAwaitingEngineLoad ? 0 : engine.softwareHostFramesEnqueued }
++    /// The player's clock. Unlike `positionMs` it also runs on live channels, which have no duration.
++    var clockSeconds: Double { isAwaitingEngineLoad ? 0 : engine.clock.currentTime }
++    /// The engine gave the live source up and left opening it again to the app. It may then say paused,
++    /// although the viewer hasn't paused.
++    var hasGivenUpLiveSource: Bool { !isAwaitingEngineLoad && engine.hasGivenUpLiveSource }
++    var isPausedByViewer: Bool { diagnosticPlayIntent == "pause" }
+     private var lastRefusedNativeSubtitleOrdinal: Int?
+     var hasFirstFrameReadyForDisplay: Bool {
+         guard !isAwaitingEngineLoad else { return false }
+diff --git a/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVLiveView.swift b/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVLiveView.swift
+index ea3902e..6cc5690 100644
+--- a/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVLiveView.swift
++++ b/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVLiveView.swift
+@@ -3838,6 +3838,23 @@ struct IPTVLiveView: View {
+                     }
+                 }
+             )
++            reopenPreviewWhenFrozen(controller, channelID: channelID, sourceID: sourceID)
++        }
++    }
++
++    /// The preview's channel is opened again when its picture stands still.
++    private func reopenPreviewWhenFrozen(_ controller: IPTVInlineAetherPreviewController, channelID: String, sourceID: UUID?) {
++        controller.watchForFreeze {
++            guard inlineAetherPreviewController === controller,
++                  inlinePreviewChannelID == channelID,
++                  selectedChannelID == channelID,
++                  previewRetryTask == nil,
++                  isActive,
++                  scenePhase == .active,
++                  !isFullscreenPreviewTransitionActive,
++                  !showingCredentialsModal,
++                  let target = inlinePreviewTarget, target.channelID == channelID else { return }
++            startInlinePreview(channelID: channelID, sourceID: sourceID, url: target.url, headers: target.headers, backend: .aether)
+         }
+     }
+ 
+@@ -3986,6 +4003,7 @@ struct IPTVLiveView: View {
+             )
+             inlinePreviewStartedAt = returned.startedAt
+             inlineAetherPreviewIsReady = true
++            reopenPreviewWhenFrozen(adopted, channelID: channelID, sourceID: preparedLineup.baseChannelsByID[channelID]?.sourceID)
+             Task { @MainActor in
+                 await Task.yield()
+                 guard isActive, scenePhase == .active, selectedChannelID == channelID else { return }
+@@ -8301,6 +8319,10 @@ final class IPTVInlineAetherPreviewController {
+     private var readinessCancellable: AnyCancellable?
+     private var errorCancellable: AnyCancellable?
+     private var generation: UInt64 = 0
++    private var freezeWatch = LiveFreezeWatch()
++    private var freezeTask: Task<Void, Never>?
++    private var watchedChannelID: String?
++    private var hasPlayed = false
+ 
+     init?() {
+         guard let engine = try? AetherEngine() else { return nil }
+@@ -8314,6 +8336,31 @@ final class IPTVInlineAetherPreviewController {
+         self.engine.bind(view: self.playerView)
+     }
+ 
++    /// Says when the picture stands still for too long, with the same waits as in full screen. They go on
++    /// over a new load of the same channel, and end with `stop` or when full screen takes over.
++    func watchForFreeze(onFreeze: @escaping () -> Void) {
++        if watchedChannelID != activeChannelID {
++            watchedChannelID = activeChannelID
++            freezeWatch = LiveFreezeWatch()
++            hasPlayed = false
++        }
++        freezeTask?.cancel()
++        let gen = generation
++        freezeTask = Task { @MainActor [weak self] in
++            while !Task.isCancelled {
++                try? await Task.sleep(for: .seconds(0.5))
++                guard !Task.isCancelled, let self, self.generation == gen else { return }
++                if self.engine.hasFirstFrameReadyForDisplay { self.hasPlayed = true }
++                let verdict = self.freezeWatch.observe(
++                    position: self.engine.clock.currentTime, generation: 0, isWanted: self.hasPlayed,
++                    hasEnded: self.engine.hasGivenUpLiveSource, uptime: ProcessInfo.processInfo.systemUptime,
++                    stillPicture: self.engine.nativeStillPictureSeconds, frames: self.engine.softwareHostFramesEnqueued
++                )
++                if verdict == .restart, LiveTVOptions.current.autoReconnect { onFreeze() }
++            }
++        }
++    }
++
+     /// Adopts an already-playing `AetherEngine` returned from fullscreen `PlayerView`
+     /// so inline preview continues rendering with zero reconnect or reload.
+     init(
+@@ -8461,6 +8508,7 @@ final class IPTVInlineAetherPreviewController {
+ 
+     func detachForFullscreenHandoff() -> (engine: AetherEngine, probe: SourceProbe?) {
+         generation &+= 1
++        freezeTask?.cancel()
+         loadTask?.cancel()
+         loadTask = nil
+         readinessCancellable?.cancel()
+@@ -8476,6 +8524,7 @@ final class IPTVInlineAetherPreviewController {
+ 
+     func stop() {
+         generation &+= 1
++        freezeTask?.cancel()
+         loadTask?.cancel()
+         loadTask = nil
+         readinessCancellable?.cancel()
+diff --git a/tvosApp/NuvioTV/Sources/ViewModels/PlayerViewModel.swift b/tvosApp/NuvioTV/Sources/ViewModels/PlayerViewModel.swift
+index 1fe14f2..2946e0e 100644
+--- a/tvosApp/NuvioTV/Sources/ViewModels/PlayerViewModel.swift
++++ b/tvosApp/NuvioTV/Sources/ViewModels/PlayerViewModel.swift
+@@ -5250,7 +5250,7 @@ class PlayerViewModel: ObservableObject {
+ 
+         if isAwaitingStreamStart { return }
+ 
+-        if restartFrozenLiveChannelIfNeeded(position: latestTime.current, generation: sampledLoadGeneration) { return }
++        if restartFrozenLiveChannelIfNeeded(generation: sampledLoadGeneration) { return }
+ 
+         addPendingExternalSubtitlesIfNeeded()
+         if !isLiveStream {
+@@ -10140,15 +10140,16 @@ class PlayerViewModel: ObservableObject {
+ 
+     /// A channel whose picture stands still is opened again, as changing the channel and back does.
+     /// The engine alone doesn't tell: once a picture was there, it keeps counting as playing.
+-    private func restartFrozenLiveChannelIfNeeded(position: Double, generation: UInt64) -> Bool {
++    private func restartFrozenLiveChannelIfNeeded(generation: UInt64) -> Bool {
+         guard isLiveStream, livePlaybackHasStarted, !isStandalonePlaybackSession else { return false }
+-        let isWanted = (status == .playing || status == .buffering || status == .ended)
++        let isGivenUp = aetherController?.hasGivenUpLiveSource ?? false
++        let isWanted = (status == .playing || status == .buffering || status == .ended || isGivenUp && aetherController?.isPausedByViewer == false)
+             && !isFailingOver && !isReloadingStream && !isSwitchingSource && !isScrubbing && pendingSeekDelta == 0
+         let verdict = liveFreezeWatch.observe(
+-            position: position,
++            position: aetherController?.clockSeconds ?? time.current,
+             generation: generation,
+             isWanted: isWanted,
+-            hasEnded: status == .ended,
++            hasEnded: status == .ended || isGivenUp,
+             uptime: ProcessInfo.processInfo.systemUptime,
+             stillPicture: aetherController?.stillPictureSeconds ?? 0,
+             frames: aetherController?.softwareFrameCount ?? 0
