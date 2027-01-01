@@ -1,0 +1,460 @@
+diff --git a/tvosApp/NuvioTV/Resources/SettingsSearchIndex.json b/tvosApp/NuvioTV/Resources/SettingsSearchIndex.json
+index 0dc4944..e53e34d 100644
+--- a/tvosApp/NuvioTV/Resources/SettingsSearchIndex.json
++++ b/tvosApp/NuvioTV/Resources/SettingsSearchIndex.json
+@@ -11906,6 +11906,26 @@
+    "subtitleText": "How often TV listings are downloaded again",
+    "titleText": "Check Guides for Updates Every"
+   },
++  {
++   "category": "Live TV",
++   "groupText": "Playlists & Guides",
++   "kind": "action",
++   "leaf": "livetv",
++   "pages": [],
++   "section": "Playlists & Guides",
++   "subtitleText": "A channel list from the M3U link your provider gave you",
++   "titleText": "Add M3U Playlist"
++  },
++  {
++   "category": "Live TV",
++   "groupText": "Playlists & Guides",
++   "kind": "action",
++   "leaf": "livetv",
++   "pages": [],
++   "section": "Playlists & Guides",
++   "subtitleText": "Server, username and password from your provider. Its TV guide comes with it.",
++   "titleText": "Add Xtream Codes Login"
++  },
+   {
+    "category": "Live TV",
+    "groupText": "Playlists & Guides",
+diff --git a/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVLiveView.swift b/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVLiveView.swift
+index f089b75..5463706 100644
+--- a/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVLiveView.swift
++++ b/tvosApp/NuvioTV/Sources/UI/IPTV/IPTVLiveView.swift
+@@ -4654,6 +4654,8 @@ struct IPTVLiveView: View {
+ 
+             let now = Date()
+             let enabledIDs = Set(enabled.map(\.id))
++            // Turned off or deleted in the settings: its channels have to leave the guide.
++            let hasLeftovers = loadedSourcesByID.keys.contains { !enabledIDs.contains($0) }
+             // 1. Check fresh in-memory payloads (current view state + tab-level LoadedCache).
+             var validPayloads: [UUID: IPTVLoadedSourcePayload] = [:]
+             for source in enabled {
+@@ -4703,7 +4705,7 @@ struct IPTVLiveView: View {
+                     loadCategoryPreferences(for: activeCategoryPreferencesScopeID)
+                     refreshGuideIfDue(now: now)
+                     consumePendingAutoTuneIfNeeded()
+-                } else if Set(loadedSourcesByID.keys) != enabledIDs || preparedLineup.baseChannels.isEmpty || Self.lineupNaming != naming {
++                } else if hasLeftovers || Set(loadedSourcesByID.keys) != enabledIDs || preparedLineup.baseChannels.isEmpty || Self.lineupNaming != naming {
+                     Task { @MainActor in
+                         await rebuildLineupFromLoadedSources(preserveSelection: true)
+                         refreshGuideIfDue(now: Date())
+diff --git a/tvosApp/NuvioTV/Sources/UI/Settings/LiveTVPlaylistSheet.swift b/tvosApp/NuvioTV/Sources/UI/Settings/LiveTVPlaylistSheet.swift
+new file mode 100644
+index 0000000..8bd4393
+--- /dev/null
++++ b/tvosApp/NuvioTV/Sources/UI/Settings/LiveTVPlaylistSheet.swift
+@@ -0,0 +1,235 @@
++import SwiftUI
++
++/// The playlists of a profile, as Settings → Live TV changes them. Live TV reads them again when it opens.
++enum LiveTVPlaylists {
++    /// "host:8080" becomes "http://host:8080".
++    static func address(_ typed: String) -> String {
++        let text = typed.trimmingCharacters(in: .whitespacesAndNewlines)
++        return text.isEmpty || text.contains("://") ? text : "http://" + text
++    }
++
++    static func detail(_ source: IPTVSource, account: IPTVAccountInfo?) -> String {
++        let kind: String
++        switch source.kind {
++        case .m3u: kind = "M3U playlist"
++        case .xtream: kind = "Xtream Codes"
++        case .stalker: kind = "Stalker portal"
++        case .addon: kind = "From an add-on"
++        }
++        return [kind, source.customEPGURL == nil ? nil : "own TV guide", account?.summary()]
++            .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
++    }
++
++    static func save(_ source: IPTVSource, profileID: String) throws {
++        let store = IPTVSourceStore()
++        var all = try store.load(profileID: profileID)
++        if let index = all.firstIndex(where: { $0.id == source.id }) {
++            let old = all[index]
++            all[index] = source
++            try store.save(all, profileID: profileID)
++            // Another address or login can have other channels.
++            if old.playlistURL != source.playlistURL || old.username != source.username || old.password != source.password {
++                IPTVLineupDiskCache.shared.removeSource(profileID: profileID, sourceID: source.id)
++            }
++        } else {
++            try store.save(all + [source], profileID: profileID)
++        }
++    }
++
++    /// Also takes what hangs on its channels, like Live TV's own page does.
++    static func delete(_ source: IPTVSource, profileID: String) throws {
++        let store = IPTVSourceStore()
++        try store.save(store.load(profileID: profileID).filter { $0.id != source.id }, profileID: profileID)
++        IPTVLineupDiskCache.shared.removeSource(profileID: profileID, sourceID: source.id)
++        let defaults = ProfileSettings.store(for: profileID)
++        IPTVCategoryPreferencesStore.remove(sourceID: source.id, defaults: defaults)
++        let favorites = IPTVFavoritesStore(defaults: defaults)
++        let kept = IPTVFavoritesStore.removingSource(source.id, from: favorites.load())
++        let order = favorites.loadOrder().filter { kept.contains($0) }
++        favorites.save(kept)
++        favorites.saveOrder(order)
++        IPTVRecentChannelStore(defaults: defaults).removeIfOwned(by: source.id)
++        OnDemandSettings.setIncluded(true, playlist: source.id, defaults)
++    }
++}
++
++/// Adds or changes one playlist.
++struct LiveTVPlaylistSheet: View {
++    enum Target: Identifiable {
++        case add(IPTVSource.Kind)
++        case edit(IPTVSource)
++
++        var id: String {
++            switch self {
++            case .add(let kind): return "add." + kind.rawValue
++            case .edit(let source): return source.id.uuidString
++            }
++        }
++    }
++
++    let profileID: String
++    let onChange: () -> Void
++    private let isNew: Bool
++
++    @Environment(\.dismiss) private var dismiss
++    @AppStorage(SettingsKey.amoled) private var amoled = false
++    @AppStorage(SettingsKey.bodyColor) private var bodyColor = SettingsBackground.charcoal.rawValue
++    @AppStorage(SettingsKey.theme) private var theme = SettingsAccent.white.rawValue
++    @State private var source: IPTVSource
++    @State private var username: String
++    @State private var password: String
++    @State private var guide: String
++    @State private var agent: String
++    @State private var hasFilms: Bool
++    @State private var problem: String?
++    @State private var asksToDelete = false
++
++    init(target: Target, profileID: String, onChange: @escaping () -> Void) {
++        self.profileID = profileID
++        self.onChange = onChange
++        let source: IPTVSource
++        switch target {
++        case .add(let kind):
++            source = IPTVSource(id: UUID(), name: "", playlistURL: "", kind: kind)
++            isNew = true
++        case .edit(let existing):
++            source = existing
++            isNew = false
++        }
++        _source = State(initialValue: source)
++        _username = State(initialValue: source.username ?? "")
++        _password = State(initialValue: source.password ?? "")
++        _guide = State(initialValue: source.customEPGURL ?? "")
++        _agent = State(initialValue: source.customUserAgent ?? "")
++        let excluded = OnDemandSettings.excludedPlaylists(ProfileSettings.store(for: profileID))
++        _hasFilms = State(initialValue: !excluded.contains(source.id.uuidString))
++    }
++
++    private var title: String {
++        if !isNew { return source.kind == .xtream ? "Edit Xtream Login" : "Edit Playlist" }
++        return source.kind == .xtream ? "Add Xtream Codes Login" : "Add M3U Playlist"
++    }
++
++    private var canSave: Bool {
++        !source.playlistURL.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
++            && (source.kind != .xtream || (!username.isEmpty && !password.isEmpty))
++    }
++
++    var body: some View {
++        ZStack {
++            Color.nuvioBackground(amoled: amoled, body: bodyColor).ignoresSafeArea()
++            ScrollView {
++                VStack(alignment: .leading, spacing: 24) {
++                    Text(title)
++                        .font(.system(size: 36, weight: .bold))
++                        .foregroundColor(.white)
++                    login
++                    options
++                    if let problem {
++                        Text(problem).font(.system(size: 24, weight: .semibold)).foregroundColor(.orange)
++                    }
++                    buttons
++                }
++                .padding(40)
++            }
++        }
++        .alert("Delete this playlist?", isPresented: $asksToDelete) {
++            Button("Delete", role: .destructive, action: delete)
++            Button("Cancel", role: .cancel) {}
++        } message: {
++            Text("Its channels, favorites and guide go from this Apple TV. Nothing changes at your provider.")
++        }
++    }
++
++    private var login: some View {
++        SettingsGroup(title: "Playlist", subtitle: "Kept on this Apple TV. Your provider gave you these.") {
++            field("Name", "Shown in the guide and in the menus", "My provider", $source.name)
++            switch source.kind {
++            case .m3u:
++                field("Playlist URL", "The M3U link", "http://…/playlist.m3u", $source.playlistURL, width: 640)
++            case .xtream:
++                field("Server", "With the port, if there is one", "http://host:port", $source.playlistURL, width: 640)
++                field("Username", "", "Not set", $username)
++                SettingsNativeTextFieldRow(title: "Password", subtitle: "", placeholder: "Not set", text: $password, isSecure: true)
++            case .stalker, .addon:
++                // Portals and add-ons are set up in Live TV itself.
++                EmptyView()
++            }
++        }
++    }
++
++    private var options: some View {
++        SettingsGroup(title: "Options", subtitle: "") {
++            SettingsToggleRow(
++                title: "Use This Playlist", subtitle: "Off keeps it here without loading it",
++                isOn: $source.isEnabled, accentColor: SettingsAccent.color(for: theme)
++            )
++            if source.kind == .xtream {
++                SettingsToggleRow(
++                    title: "Include Movies & Series", subtitle: "Shows the provider's films and series under On Demand",
++                    isOn: $hasFilms, accentColor: SettingsAccent.color(for: theme)
++                )
++            }
++            field(
++                "Extra TV Guide (EPG)", "An XMLTV link. Leave it empty to use the guide that comes with the playlist.",
++                "http://…/epg.xml.gz", $guide, width: 640
++            )
++            if source.kind != .addon {
++                field("User Agent", "Leave it empty unless your provider asks for one", "Default", $agent)
++            }
++        }
++    }
++
++    private var buttons: some View {
++        HStack(spacing: 24) {
++            SMBDialogButton(title: "Cancel", isPrimary: false) { dismiss() }
++            if !isNew { SMBDialogButton(title: "Delete", isPrimary: false) { asksToDelete = true } }
++            Spacer()
++            SMBDialogButton(title: "Save", isPrimary: true, enabled: canSave, action: save)
++        }
++        .focusSection()
++    }
++
++    private func field(
++        _ title: String, _ subtitle: String, _ placeholder: String, _ text: Binding<String>, width: CGFloat = 420
++    ) -> some View {
++        SettingsNativeTextFieldRow(title: title, subtitle: subtitle, placeholder: placeholder, text: text, fieldWidth: width)
++    }
++
++    private func save() {
++        var saved = source
++        saved.playlistURL = LiveTVPlaylists.address(source.playlistURL)
++        saved.name = source.name.trimmingCharacters(in: .whitespacesAndNewlines)
++        if saved.name.isEmpty { saved.name = URL(string: saved.playlistURL)?.host ?? "My provider" }
++        if saved.kind == .xtream {
++            saved.username = username.trimmingCharacters(in: .whitespacesAndNewlines)
++            saved.password = password.trimmingCharacters(in: .whitespacesAndNewlines)
++        }
++        saved.customEPGURL = LiveTVPlaylists.address(guide)
++        saved.customUserAgent = agent
++        do {
++            try LiveTVPlaylists.save(saved, profileID: profileID)
++        } catch IPTVSourceStoreError.invalidSource {
++            problem = "Please check the addresses. They look like http://host:port."
++            return
++        } catch {
++            problem = "This couldn't be saved on the Apple TV. Please try again."
++            return
++        }
++        if saved.kind == .xtream {
++            OnDemandSettings.setIncluded(hasFilms, playlist: saved.id, ProfileSettings.store(for: profileID))
++        }
++        onChange()
++        dismiss()
++    }
++
++    private func delete() {
++        do {
++            try LiveTVPlaylists.delete(source, profileID: profileID)
++            onChange()
++            dismiss()
++        } catch {
++            problem = "This couldn't be deleted. Please try again."
++        }
++    }
++}
+diff --git a/tvosApp/NuvioTV/Sources/UI/Settings/LiveTVSettingsView.swift b/tvosApp/NuvioTV/Sources/UI/Settings/LiveTVSettingsView.swift
+index 7595b71..24cc564 100644
+--- a/tvosApp/NuvioTV/Sources/UI/Settings/LiveTVSettingsView.swift
++++ b/tvosApp/NuvioTV/Sources/UI/Settings/LiveTVSettingsView.swift
+@@ -136,6 +136,7 @@ struct LiveTVSettingsView: View {
+     @State private var isUpdateRequested = false
+     @State private var showsAndroidSetup = false
+     @State private var list: List?
++    @State private var playlistTarget: LiveTVPlaylistSheet.Target?
+ 
+     /// Counts up when something changed that isn't in an `@AppStorage`.
+     @State private var revision = 0
+@@ -162,6 +163,13 @@ struct LiveTVSettingsView: View {
+     private var defaults: UserDefaults { ProfileSettings.current }
+     private var profileID: String { ProfileSettings.activeProfileID ?? "" }
+ 
++    private var playlists: [IPTVSource] {
++        _ = revision
++        return (try? IPTVSourceStore().load(profileID: profileID)) ?? []
++    }
++
++    private var accounts: [String: IPTVAccountInfo] { IPTVAccountInfoStore.shared.all(profileID: profileID) }
++
+     private var channelPreferences: IPTVChannelPreferences {
+         _ = revision
+         return IPTVChannelPreferencesStore.load(defaults: defaults, profileID: profileID)
+@@ -183,6 +191,9 @@ struct LiveTVSettingsView: View {
+             help
+         }
+         .fullScreenCover(item: $list) { shown in listSheet(shown) }
++        .fullScreenCover(item: $playlistTarget) { target in
++            LiveTVPlaylistSheet(target: target, profileID: profileID) { revision += 1 }
++        }
+     }
+ 
+     private func toggle(_ title: String, _ subtitle: String, _ isOn: Binding<Bool>) -> some View {
+@@ -220,14 +231,37 @@ struct LiveTVSettingsView: View {
+     // MARK: - Playlists
+ 
+     private var updates: some View {
+-        AvonioSettingsSection(
+-            leaf: .livetv, title: "Playlists & Guides", subtitle: "Your playlists themselves are under Live TV, in the source settings there"
++        // Read once: they are in the Keychain.
++        let playlists = playlists, accounts = accounts
++        return AvonioSettingsSection(
++            leaf: .livetv, title: "Playlists & Guides", subtitle: "Select a playlist to change it, turn it off or give it another TV guide"
+         ) {
++            ForEach(playlists) { source in
++                SettingsActionRow(
++                    title: source.name, subtitle: LiveTVPlaylists.detail(source, account: accounts[source.id.uuidString]),
++                    value: source.isEnabled ? "On" : "Off", accentColor: accentColor
++                ) {
++                    playlistTarget = .edit(source)
++                }
++                .settingsEntryAnchor(source.id == playlists.first?.id)
++            }
++            SettingsActionRow(
++                title: "Add M3U Playlist", subtitle: "A channel list from the M3U link your provider gave you",
++                value: "", accentColor: accentColor
++            ) {
++                playlistTarget = .add(.m3u)
++            }
++            .settingsEntryAnchor(playlists.isEmpty)
++            SettingsActionRow(
++                title: "Add Xtream Codes Login", subtitle: "Server, username and password from your provider. Its TV guide comes with it.",
++                value: "", accentColor: accentColor
++            ) {
++                playlistTarget = .add(.xtream)
++            }
+             minutes(
+                 "Check Playlists for Updates Every", "How often channel lists are downloaded again",
+                 $playlistHours, [0, 6, 12, 24, 48, 72, 168], Self.hours
+             )
+-            .settingsEntryAnchor()
+             minutes(
+                 "Check Guides for Updates Every", "How often TV listings are downloaded again",
+                 $guideHours, [0, 6, 12, 24, 48, 72, 168], Self.hours
+@@ -245,7 +279,7 @@ struct LiveTVSettingsView: View {
+             ) {
+                 showsAndroidSetup = true
+             }
+-            .sheet(isPresented: $showsAndroidSetup) {
++            .sheet(isPresented: $showsAndroidSetup, onDismiss: { revision += 1 }) {
+                 AndroidSetupSheet(accentColor: accentColor)
+                     .modifier(ClearPresentationBackgroundIfAvailable())
+             }
+diff --git a/tvosApp/NuvioTVTests/LiveTVPlaylistsTests.swift b/tvosApp/NuvioTVTests/LiveTVPlaylistsTests.swift
+new file mode 100644
+index 0000000..d25f8ba
+--- /dev/null
++++ b/tvosApp/NuvioTVTests/LiveTVPlaylistsTests.swift
+@@ -0,0 +1,74 @@
++import XCTest
++@testable import NuvioTV
++
++/// Settings → Live TV → Playlists & Guides.
++final class LiveTVPlaylistsTests: XCTestCase {
++    private final class MemoryStorage: IPTVSourceStorage {
++        var data: [String: Data] = [:]
++        func read(profileID: String) throws -> Data? { data[profileID] }
++        func write(_ value: Data, profileID: String) throws { data[profileID] = value }
++        func remove(profileID: String) throws { data.removeValue(forKey: profileID) }
++    }
++
++    private let profile = "live-tv-playlists-tests"
++    private var before: (any IPTVSourceStorage)!
++
++    override func setUp() {
++        super.setUp()
++        before = IPTVSourceStore.defaultStorage
++        IPTVSourceStore.defaultStorage = MemoryStorage()
++    }
++
++    override func tearDown() {
++        let defaults = ProfileSettings.store(for: profile)
++        IPTVFavoritesStore(defaults: defaults).save([])
++        defaults.removeObject(forKey: OnDemandSettings.excludedKey)
++        IPTVSourceStore.defaultStorage = before
++        super.tearDown()
++    }
++
++    private var stored: [IPTVSource] { (try? IPTVSourceStore().load(profileID: profile)) ?? [] }
++
++    func testAddressGetsAScheme() {
++        XCTAssertEqual(LiveTVPlaylists.address(" tv.example.test:8080 "), "http://tv.example.test:8080")
++        XCTAssertEqual(LiveTVPlaylists.address("https://tv.example.test/a.m3u"), "https://tv.example.test/a.m3u")
++        XCTAssertEqual(LiveTVPlaylists.address("  "), "")
++    }
++
++    func testAPlaylistIsAddedChangedAndDeleted() throws {
++        let other = IPTVSource(id: UUID(), name: "Other", playlistURL: "https://other.example.test/a.m3u")
++        try LiveTVPlaylists.save(other, profileID: profile)
++        var login = IPTVSource(
++            id: UUID(), name: "Home", playlistURL: "http://tv.example.test:8080", kind: .xtream, username: "me", password: "fixture"
++        )
++        try LiveTVPlaylists.save(login, profileID: profile)
++        XCTAssertEqual(stored.map(\.name), ["Other", "Home"])
++
++        login.name = "House"
++        login.isEnabled = false
++        login.customEPGURL = ""
++        try LiveTVPlaylists.save(login, profileID: profile)
++        XCTAssertEqual(stored.map(\.name), ["Other", "House"])
++        XCTAssertFalse(stored[1].isEnabled)
++        XCTAssertNil(stored[1].customEPGURL)
++        XCTAssertEqual(stored[1].password, "fixture")
++
++        OnDemandSettings.setIncluded(false, playlist: login.id, ProfileSettings.store(for: profile))
++        try LiveTVPlaylists.delete(login, profileID: profile)
++        XCTAssertEqual(stored.map(\.name), ["Other"])
++        XCTAssertTrue(OnDemandSettings.excludedPlaylists(ProfileSettings.store(for: profile)).isEmpty)
++    }
++
++    func testALoginWithoutPasswordIsRefused() {
++        let login = IPTVSource(id: UUID(), name: "Home", playlistURL: "http://tv.example.test", kind: .xtream, username: "me", password: "")
++        XCTAssertThrowsError(try LiveTVPlaylists.save(login, profileID: profile))
++        XCTAssertTrue(stored.isEmpty)
++    }
++
++    func testTheRowNamesKindAndGuide() {
++        var source = IPTVSource(id: UUID(), name: "Home", playlistURL: "http://tv.example.test/a.m3u")
++        XCTAssertEqual(LiveTVPlaylists.detail(source, account: nil), "M3U playlist")
++        source.customEPGURL = "http://guide.example.test/epg.xml"
++        XCTAssertEqual(LiveTVPlaylists.detail(source, account: nil), "M3U playlist · own TV guide")
++    }
++}
