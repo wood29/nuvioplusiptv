@@ -1,0 +1,52 @@
+diff --git a/Vendor/AetherEngine/Sources/AetherEngine/AetherEngine.swift b/Vendor/AetherEngine/Sources/AetherEngine/AetherEngine.swift
+index 433bb8d..653e33f 100644
+--- a/Vendor/AetherEngine/Sources/AetherEngine/AetherEngine.swift
++++ b/Vendor/AetherEngine/Sources/AetherEngine/AetherEngine.swift
+@@ -11423,6 +11423,11 @@ resumeOverride: selection.resumePosition,
+     }
+ 
+     #if os(iOS) || os(tvOS)
++    /// Whether the end of playback may let go of the session with the sound going to these outputs.
++    nonisolated static func releasesSession(outputs: [AVAudioSession.Port]) -> Bool {
++        !outputs.contains(.airPlay)
++    }
++
+     /// Counterpart to the activations the engine takes part in (#215). The native path never activates the
+     /// session itself (AVKit does it per playback, #24); the software and audio renderer paths do, in
+     /// `activateRendererAudioSession()`. Either way, holding an active `.playback` session after playback is
+@@ -11431,6 +11436,13 @@ resumeOverride: selection.resumePosition,
+     /// audio stutters on after leaving the video and persists off-screen). `.notifyOthersOnDeactivation` so
+     /// whatever was interrupted resumes. Best effort: a failure here costs the ring, not the teardown.
+     nonisolated static func deactivateSharedAudioSession() {
++        // A speaker over AirPlay has no passthrough ring to release. Letting the session go there makes
++        // the system drop the speaker, and the next channel starts on the television before it is back.
++        let outputs = AVAudioSession.sharedInstance().currentRoute.outputs.map(\.portType)
++        guard releasesSession(outputs: outputs) else {
++            EngineLog.emit("[AetherEngine] AVAudioSession kept on teardown: the sound goes to AirPlay", category: .engine)
++            return
++        }
+         let started = DispatchTime.now()
+         func elapsedMs() -> Int {
+             Int((DispatchTime.now().uptimeNanoseconds - started.uptimeNanoseconds) / 1_000_000)
+diff --git a/Vendor/AetherEngine/Tests/AetherEngineTests/AirPlaySessionKeptTests.swift b/Vendor/AetherEngine/Tests/AetherEngineTests/AirPlaySessionKeptTests.swift
+new file mode 100644
+index 0000000..eedb551
+--- /dev/null
++++ b/Vendor/AetherEngine/Tests/AetherEngineTests/AirPlaySessionKeptTests.swift
+@@ -0,0 +1,16 @@
++#if os(iOS) || os(tvOS)
++import AVFoundation
++import Testing
++@testable import AetherEngine
++
++@Suite("The audio session stays with an AirPlay speaker")
++struct AirPlaySessionKeptTests {
++    @Test("only other outputs are let go at the end of playback")
++    func releasedOutputs() {
++        #expect(!AetherEngine.releasesSession(outputs: [.airPlay]))
++        #expect(!AetherEngine.releasesSession(outputs: [.HDMI, .airPlay]))
++        #expect(AetherEngine.releasesSession(outputs: [.HDMI]))
++        #expect(AetherEngine.releasesSession(outputs: []))
++    }
++}
++#endif
