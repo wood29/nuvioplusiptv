@@ -1,0 +1,212 @@
+diff --git a/Vendor/AetherEngine/Sources/AetherEngine/Video/HLSSegmentProducer.swift b/Vendor/AetherEngine/Sources/AetherEngine/Video/HLSSegmentProducer.swift
+index 0332f07..64e97bc 100644
+--- a/Vendor/AetherEngine/Sources/AetherEngine/Video/HLSSegmentProducer.swift
++++ b/Vendor/AetherEngine/Sources/AetherEngine/Video/HLSSegmentProducer.swift
+@@ -516,6 +516,14 @@ final class HLSSegmentProducer: @unchecked Sendable {
+     /// 10 s symmetric threshold left a dead zone for short SSAI bumpers (~5 s reset); audio stutter resulted.
+     static let discontinuityBackwardThresholdSeconds: Double = 1.5
+ 
++    /// A track that jumps forward to where the other one already is has been missing: there is no new
++    /// timeline. Joined on like one, it would stay apart from the other by the length of the hole for good.
++    static func isTrackHole(isLive: Bool, jumpSeconds: Double, returnsAt seconds: Double,
++                            otherTrackAt other: Double?, otherJustJumped: Bool) -> Bool {
++        guard isLive, !otherJustJumped, let other, jumpSeconds >= discontinuityThresholdSeconds else { return false }
++        return abs(seconds - other) < discontinuityThresholdSeconds
++    }
++
+     /// #368: rebase math of the video-stream timeline rebase; pure so the 2^33 chunk-seam wrap can be
+     /// pinned in a unit test against the device trace. Output dts continues one fallback frame past
+     /// the last output, whatever the source leaped to.
+@@ -700,6 +708,8 @@ final class HLSSegmentProducer: @unchecked Sendable {
+     /// Pump-thread-only packet history for exact overlap after a live source reconnect.
+     var liveReplayGuard = LivePacketReplayGuard()
+     var interruptedReplayHistory: LivePacketReplayGuard?
++    /// How far the history taken over from the producer before this one reaches.
++    private var continuedFrontier: (video: Int64, audio: Int64)?
+ 
+     /// Called only after the predecessor pump finished and before this pump starts.
+     /// Cache continuation owns the admitted frontier, including media not rendered yet;
+@@ -713,8 +723,12 @@ final class HLSSegmentProducer: @unchecked Sendable {
+               audioConfig?.sourceTimeBase.num == predecessor.audioConfig?.sourceTimeBase.num,
+               audioConfig?.sourceTimeBase.den == predecessor.audioConfig?.sourceTimeBase.den else { return }
+         liveReplayGuard = (predecessor.interruptedReplayHistory ?? predecessor.liveReplayGuard).sourceContinuation()
+-        lastVideoSourceDts = predecessor.lastVideoSourceDts
+-        lastAudioSourceDts = predecessor.lastAudioSourceDts
++        // A connection that ended before its first picture has passed nothing on. What it read past the
++        // history is new to the next one, and counting it as seen would end that one as an interrupted replay.
++        let reached = predecessor.videoGateOpened ? nil : predecessor.continuedFrontier
++        lastVideoSourceDts = reached?.video ?? predecessor.lastVideoSourceDts
++        lastAudioSourceDts = reached?.audio ?? predecessor.lastAudioSourceDts
++        continuedFrontier = (lastVideoSourceDts, lastAudioSourceDts)
+         EngineLog.emit("[HLSSegmentProducer] live source replay history continued: entries=\(liveReplayGuard.historyEntryCount)",
+                        category: .session)
+     }
+@@ -1673,6 +1687,9 @@ final class HLSSegmentProducer: @unchecked Sendable {
+         /// real audio frame on its way out (`capturedAudioMoovPrimeFrame`); the host rebuilds with it as the
+         /// muxer's moov prime, which keeps the stream-copy (and any Atmos) instead of falling back.
+         case needsAudioSampleEntryPrime
++        /// Live: the picture was away longer than a timeline jump while the sound ran on. The producer is
++        /// rebuilt on the same connection, so both start again together after the hole.
++        case pictureHole
+         /// No AV_PKT_FLAG_KEY video packet within timeout; live only (VOD waits unbounded).
+         case keyframeStarvation
+         /// Source replay cannot safely continue in place; the host must negotiate a fresh session.
+@@ -1696,6 +1713,7 @@ final class HLSSegmentProducer: @unchecked Sendable {
+             case .muxerFailed: return "muxerFailed"
+             case .videoConfigurationChanged: return "videoConfigurationChanged"
+             case .needsAudioSampleEntryPrime: return "needsAudioSampleEntryPrime"
++            case .pictureHole: return "pictureHole"
+             case .keyframeStarvation: return "keyframeStarvation"
+             case .sourceReplay: return "sourceReplay"
+             case .segmentStall: return "segmentStall"
+@@ -1713,6 +1731,8 @@ final class HLSSegmentProducer: @unchecked Sendable {
+     /// tail (a legitimately short final segment). Live always adopts: its playlist advertises the
+     /// ACTUAL duration via reportLiveSegmentFinalized, so a short live tail is not a lie.
+     static func shouldAdoptTeardownSegment(exitReason: PumpExitReason, isLive: Bool) -> Bool {
++        // It holds all the sound of the hole and next to no picture.
++        if case .pictureHole = exitReason { return false }
+         if isLive { return true }
+         if case .eof = exitReason { return true }
+         return false
+@@ -4718,6 +4738,24 @@ final class HLSSegmentProducer: @unchecked Sendable {
+                             exitReason = .sourceReplay
+                             break readLoop
+                         }
++                        if Self.isTrackHole(
++                            isLive: isLive && sideAudioDemuxer == nil && audioConfig != nil,
++                            jumpSeconds: Double(jumpTicks) * sourceVideoTbSeconds,
++                            returnsAt: Double(packet.pointee.dts) * sourceVideoTbSeconds,
++                            otherTrackAt: lastAudioSourceDts == Int64.min
++                                ? nil : Double(lastAudioSourceDts) * audioSourceTbSeconds,
++                            otherJustJumped: lastIndependentAudioRebase.map {
++                                Date().timeIntervalSince($0.at) < Self.rebasePairingWindowSeconds } ?? false
++                        ) {
++                            EngineLog.emit(
++                                "[HLSSegmentProducer] live picture away for "
++                                + "\(String(format: "%.1f", Double(jumpTicks) * sourceVideoTbSeconds))s while the sound ran on; "
++                                + "starting both again together after the hole",
++                                category: .session
++                            )
++                            exitReason = .pictureHole
++                            break readLoop
++                        }
+                         resetLiveReplayGuardAtSeam(isVideoSeam: true)
+                         let (newShift, continuationDts) = Self.rebasedVideoShift(
+                             srcDts: packet.pointee.dts,
+diff --git a/Vendor/AetherEngine/Sources/AetherEngine/Video/HLSVideoEngine+LiveReopen.swift b/Vendor/AetherEngine/Sources/AetherEngine/Video/HLSVideoEngine+LiveReopen.swift
+index 33e5e60..f42aba6 100644
+--- a/Vendor/AetherEngine/Sources/AetherEngine/Video/HLSVideoEngine+LiveReopen.swift
++++ b/Vendor/AetherEngine/Sources/AetherEngine/Video/HLSVideoEngine+LiveReopen.swift
+@@ -88,7 +88,7 @@ extension HLSVideoEngine {
+         switch reason {
+         case .segmentStall, .decryptionRefused:
+             return true
+-        case .sourceReplay, .eof, .readError, .keyframeStarvation:
++        case .sourceReplay, .eof, .readError, .keyframeStarvation, .pictureHole:
+             return !sourceReopenable
+         case .stopRequested, .muxerFailed, .backpressureWedge, .needsAudioSampleEntryPrime, .videoConfigurationChanged:
+             // muxerFailed / needsAudioSampleEntryPrime: handleLiveMuxerFailure and the AE#222 arm rebuild
+@@ -288,6 +288,18 @@ extension HLSVideoEngine {
+             handleAudioSampleEntryPrimeNeeded(prod)
+             return
+         }
++        if case .pictureHole = reason {
++            restartLock.lock()
++            livePictureHoles = Self.pictureHoles(
++                livePictureHoles, at: Date(), outputEnd: provider?.liveContinuationPoint().outputEndSeconds ?? 0)
++            let rebuilds = livePictureHoles.count < Self.maxLivePictureHoles
++            restartLock.unlock()
++            if rebuilds {
++                handleLiveMuxerFailure(prod)
++                return
++            }
++            EngineLog.emit("[HLSVideoEngine] the live picture keeps going away; reopening the source", category: .session)
++        }
+         // #99 failure mode B: a muxer death (e.g. first cut before any bridged audio packet, so
+         // mov_write_moov cannot build the dec3 box) previously had NO recovery arm; the session sat
+         // starved forever. VOD: bounded revive through the normal restart path, which rebuilds the muxer
+@@ -449,7 +461,7 @@ extension HLSVideoEngine {
+             )
+             onLiveSourceReset?()
+             return
+-        case .eof, .readError, .keyframeStarvation:
++        case .eof, .readError, .keyframeStarvation, .pictureHole:
+             // Host-provided custom readers own their own reconnection and no in-engine transport can
+             // rebuild them, so their loss surfaces to the host immediately. #199: engine-created
+             // ingest readers DO have a transport (the fresh-reader factory) and fall through into the
+@@ -994,6 +1006,15 @@ extension HLSVideoEngine {
+         requestRestart(at: idx, authoritative: true)
+     }
+ 
++    static let maxLivePictureHoles = 3
++
++    /// The holes that count towards `maxLivePictureHoles`: within a minute and without 10 s of picture since.
++    static func pictureHoles(_ before: [(at: Date, outputEnd: Double)], at now: Date, outputEnd: Double)
++        -> [(at: Date, outputEnd: Double)] {
++        let isRepeat = before.last.map { outputEnd - $0.outputEnd < 10 } ?? false
++        return (isRepeat ? before.filter { now.timeIntervalSince($0.at) < 60 } : []) + [(now, outputEnd)]
++    }
++
+     /// Live arm for a pump death with `muxerFailed`, previously a bare return: the provider kept serving
+     /// a frozen playlist, AVPlayer parked on it, and the session zombified until the viewer zapped away.
+     /// The connection is healthy (the muxer died, not the socket), so the recovery rebuilds the producer
+diff --git a/Vendor/AetherEngine/Sources/AetherEngine/Video/HLSVideoEngine.swift b/Vendor/AetherEngine/Sources/AetherEngine/Video/HLSVideoEngine.swift
+index 03d75e9..245e82a 100644
+--- a/Vendor/AetherEngine/Sources/AetherEngine/Video/HLSVideoEngine.swift
++++ b/Vendor/AetherEngine/Sources/AetherEngine/Video/HLSVideoEngine.swift
+@@ -5633,6 +5633,8 @@ hasIFrameRendition: Bool = false,
+     var liveRecoveryProducer: HLSSegmentProducer?
+     var lastReopenSegmentCount = -1
+     static let maxBarrenReopenCycles = 3
++    /// Holes in the live picture since the last good stretch, see `pictureHoles` (under `restartLock`).
++    var livePictureHoles: [(at: Date, outputEnd: Double)] = []
+     /// Live muxerFailed in-place rebuilds, bounded by progress like the reopen cycles above: new segments
+     /// since the last death reset the budget (an hours-long channel legitimately crosses several encoder
+     /// restarts, so a session-lifetime gate like the VOD #99 one would be wrong here); consecutive barren
+diff --git a/Vendor/AetherEngine/Tests/AetherEngineTests/LivePictureHoleTests.swift b/Vendor/AetherEngine/Tests/AetherEngineTests/LivePictureHoleTests.swift
+new file mode 100644
+index 0000000..b9f0d68
+--- /dev/null
++++ b/Vendor/AetherEngine/Tests/AetherEngineTests/LivePictureHoleTests.swift
+@@ -0,0 +1,41 @@
++import Foundation
++import Testing
++@testable import AetherEngine
++
++/// A live picture or sound that is away for a while must come back beside the other one, which ran on.
++struct LivePictureHoleTests {
++    private func hole(live: Bool = true, jump: Double, at: Double, other: Double?, otherJumped: Bool = false) -> Bool {
++        HLSSegmentProducer.isTrackHole(isLive: live, jumpSeconds: jump, returnsAt: at, otherTrackAt: other, otherJustJumped: otherJumped)
++    }
++
++    @Test func aTrackComingBackBesideTheOtherWasAway() {
++        #expect(hole(jump: 33, at: 133, other: 133.1))
++        #expect(hole(jump: 10, at: 110, other: 109.8))
++    }
++
++    @Test func otherJumpsStayANewTimeline() {
++        #expect(!hole(jump: 33, at: 133, other: 100), "only this track's times moved")
++        #expect(!hole(jump: 900, at: 1000, other: 1000, otherJumped: true), "a new programme, the other track first")
++        #expect(!hole(jump: -33, at: 67, other: 67), "sent again")
++        #expect(!hole(jump: 9, at: 109, other: 109), "short enough to stay in step")
++        #expect(!hole(jump: 33, at: 133, other: nil))
++        #expect(!hole(live: false, jump: 33, at: 133, other: 133))
++    }
++
++    @Test func theUnfinishedPieceWithTheSoundOfTheHoleIsDropped() {
++        #expect(!HLSSegmentProducer.shouldAdoptTeardownSegment(exitReason: .pictureHole, isLive: true))
++        #expect(HLSSegmentProducer.shouldAdoptTeardownSegment(exitReason: .eof, isLive: true))
++    }
++
++    @Test func aPictureThatKeepsGoingAwayIsLeftToTheReopen() {
++        let start = Date()
++        func count(_ holes: [(Double, Double)]) -> Int {
++            var counted: [(at: Date, outputEnd: Double)] = []
++            for (at, end) in holes { counted = HLSVideoEngine.pictureHoles(counted, at: start + at, outputEnd: end) }
++            return counted.count
++        }
++        #expect(count([(0, 100), (15, 102), (30, 105)]) == HLSVideoEngine.maxLivePictureHoles)
++        #expect(count([(0, 100), (15, 112), (30, 114)]) == 2, "10 s of picture in between start the count again")
++        #expect(count([(0, 100), (50, 102), (100, 104)]) == 2, "spread over more than a minute")
++    }
++}

@@ -1,0 +1,54 @@
+diff --git a/Vendor/AetherEngine/Sources/AetherEngine/Demuxer/LiveTrackAligner.swift b/Vendor/AetherEngine/Sources/AetherEngine/Demuxer/LiveTrackAligner.swift
+index 6d54df2..5b9a961 100644
+--- a/Vendor/AetherEngine/Sources/AetherEngine/Demuxer/LiveTrackAligner.swift
++++ b/Vendor/AetherEngine/Sources/AetherEngine/Demuxer/LiveTrackAligner.swift
+@@ -26,6 +26,9 @@ struct LiveTrackAligner<Element> {
+     /// How long a track may keep the other one waiting.
+     static var patience: Double { 0.5 }
+     static var maxHeld: Int { 600 }
++    /// One turn of the 33-bit clock. libavformat may put one of the two a turn higher than the other,
++    /// depending on which a connection begins with.
++    static var turn: Double { 8_589_934_592.0 / 90_000 }
+ 
+     private struct Held { let element: Element; let track: Track; let time: Double? }
+     private struct State { var shift = 0.0; var last: Double? }
+@@ -101,6 +104,17 @@ struct LiveTrackAligner<Element> {
+         }
+         // Together, also when both have just moved to a new time.
+         if abs((sound + audio.shift) - (picture + video.shift)) <= Self.limit { return release() }
++        // Exactly one turn apart: nothing to measure, and a repeat keeps the times it had before.
++        let turns = (((sound + audio.shift) - (picture + video.shift)) / Self.turn).rounded()
++        if turns != 0, abs((sound + audio.shift) - (picture + video.shift) - turns * Self.turn) <= Self.limit {
++            if audio.last == nil || movesVideo(firstPicture: pictures[0], firstSound: sounds[0]) {
++                video.shift += turns * Self.turn
++            } else {
++                audio.shift -= turns * Self.turn
++            }
++            corrections += 1
++            return release()
++        }
+         let isEnough = span(pictures) >= Self.window && span(sounds) >= Self.window
+         guard isEnough || held.count >= Self.maxHeld else { return [] }
+ 
+diff --git a/Vendor/AetherEngine/Tests/AetherEngineTests/LiveTrackAlignerTests.swift b/Vendor/AetherEngine/Tests/AetherEngineTests/LiveTrackAlignerTests.swift
+index be75c72..3fd5389 100644
+--- a/Vendor/AetherEngine/Tests/AetherEngineTests/LiveTrackAlignerTests.swift
++++ b/Vendor/AetherEngine/Tests/AetherEngineTests/LiveTrackAlignerTests.swift
+@@ -123,6 +123,17 @@ struct LiveTrackAlignerTests {
+         #expect(healed.aligner.audioShift == 0 && lipError(healed) < 0.01)
+     }
+ 
++    /// libavformat can put one of the two a whole turn of the 33-bit clock higher, on one connection and
++    /// not on the next: the sound keeps its shift, the picture moves by exactly the turn.
++    @Test(arguments: [(0.0, 0.0, 1), (0.0, 0.0, -1), (177.2, -177.2, 1), (177.2, -177.2, -1)])
++    func aTurnOfTheClockIsExact(ahead: Double, shift: Double, turns: Int) {
++        let moved = Double(turns) * Aligner.turn
++        let next = run(stream(20, sound: { $0 + 100 + ahead }, picture: { $0 + 100 + moved }),
++                       with: Aligner(continuing: LiveTrackShifts(audio: shift, video: 0)))
++        #expect(next.aligner.audioShift == shift && next.aligner.videoShift == -moved)
++        #expect(lipError(next) < 0.05)
++    }
++
+     @Test func aStreamWithOneTrackIsNotHeldUp() {
+         let silent = run(stream(20, sound: { _ in nil }, picture: { $0 + 100 }))
+         #expect(isUnchanged(silent) && silent.maxHeld < 20)

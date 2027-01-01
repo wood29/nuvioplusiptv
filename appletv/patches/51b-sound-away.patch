@@ -1,0 +1,42 @@
+diff --git a/Vendor/AetherEngine/Sources/AetherEngine/Video/HLSSegmentProducer.swift b/Vendor/AetherEngine/Sources/AetherEngine/Video/HLSSegmentProducer.swift
+index 64e97bc..6212416 100644
+--- a/Vendor/AetherEngine/Sources/AetherEngine/Video/HLSSegmentProducer.swift
++++ b/Vendor/AetherEngine/Sources/AetherEngine/Video/HLSSegmentProducer.swift
+@@ -4840,7 +4840,15 @@ final class HLSSegmentProducer: @unchecked Sendable {
+                             exitReason = .sourceReplay
+                             break readLoop
+                         }
+-                        resetLiveReplayGuardAtSeam(isVideoSeam: false)
++                        let soundWasAway = Self.isTrackHole(
++                            isLive: isLive && sideAudioDemuxer == nil,
++                            jumpSeconds: Double(jumpTicks) * audioSourceTbSeconds,
++                            returnsAt: Double(packet.pointee.dts) * audioSourceTbSeconds,
++                            otherTrackAt: lastVideoSourceDts == Int64.min
++                                ? nil : Double(lastVideoSourceDts) * sourceVideoTbSeconds,
++                            otherJustJumped: pendingAudioInheritSeamOut.map {
++                                Date().timeIntervalSince($0.at) < Self.rebasePairingWindowSeconds } ?? false)
++                        if !soundWasAway { resetLiveReplayGuardAtSeam(isVideoSeam: false) }
+                         if pendingAudioShiftOverride != nil {
+                             EngineLog.emit(
+                                 "[HLSSegmentProducer] audio rebase: discarding stale shift override (new boundary)",
+@@ -4902,6 +4910,11 @@ final class HLSSegmentProducer: @unchecked Sendable {
+                                 }
+                                 inherited = true
+                             }
++                        } else if soundWasAway {
++                            // The picture ran on: the sound keeps its place beside it, with silence before.
++                            newShift = audioShiftPts
++                            audio.bridge?.noteTimelineJump(deltaSeconds: Double(
++                                SourceTimestampBounds.difference(measuredShift, audioShiftPts)) * audioSourceTbSeconds)
+                         } else {
+                             // Audio-first boundary: record srcDts for video rebase to re-derive shift from.
+                             lastIndependentAudioRebase = (packet.pointee.dts, Date())
+@@ -4912,7 +4925,7 @@ final class HLSSegmentProducer: @unchecked Sendable {
+                             + "jumpTicks=\(jumpTicks) srcDts=\(packet.pointee.dts) "
+                             + "lastSrcDts=\(lastAudioSourceDts) oldShift=\(audioShiftPts) "
+                             + "newShift=\(newShift) "
+-                            + "(\(inherited ? "video-derived" : "independent"))",
++                            + "(\(soundWasAway ? "sound was away" : inherited ? "video-derived" : "independent"))",
+                             category: .session
+                         )
+                         audioShiftPts = newShift
