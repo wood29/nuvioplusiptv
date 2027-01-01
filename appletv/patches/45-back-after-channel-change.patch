@@ -1,0 +1,35 @@
+diff --git a/tvosApp/NuvioTV/Sources/UI/Player/PlayerView+Lifecycle.swift b/tvosApp/NuvioTV/Sources/UI/Player/PlayerView+Lifecycle.swift
+index bfe721b..c7ce2a4 100644
+--- a/tvosApp/NuvioTV/Sources/UI/Player/PlayerView+Lifecycle.swift
++++ b/tvosApp/NuvioTV/Sources/UI/Player/PlayerView+Lifecycle.swift
+@@ -66,6 +66,14 @@ extension PlayerView {
+         }
+         onPlaybackStarted?()
+     }
++
++    /// Another channel and a reconnect show the loading screen again, and it takes the remote. Playback
++    /// was reported before, so nothing above hands the remote back: Back and the rest would go nowhere.
++    private func takeRemoteBackAfterLoading() {
++        guard !isLoadingOverlayVisible, isFocusSinkEligible, !viewModel.showControls else { return }
++        focusRemoteInput()
++    }
++
+     var animatedLayers: some View {
+         playerLayers
+             .animation(.playerControls, value: viewModel.showSettingsPanel)
+@@ -268,6 +276,7 @@ extension PlayerView {
+             }
+             .onChange(of: viewModel.isAwaitingStreamStart) { _, _ in
+                 reportPlaybackStartedIfReady()
++                takeRemoteBackAfterLoading()
+             }
+             .onChange(of: viewModel.isSwitchingSource) { _, isSwitching in
+                 syncPlaybackWakeLock()
+@@ -289,6 +298,7 @@ extension PlayerView {
+                 syncPlaybackWakeLock()
+                 if !isReloading {
+                     reportPlaybackStartedIfReady()
++                    takeRemoteBackAfterLoading()
+                 }
+             }
+             .onChange(of: viewModel.didDetectReplacementStream) { _, isReplacement in
