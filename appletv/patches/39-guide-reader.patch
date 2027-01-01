@@ -1,0 +1,211 @@
+diff --git a/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVGuideLoader.swift b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVGuideLoader.swift
+index 3d1ad9f..7b89fe4 100644
+--- a/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVGuideLoader.swift
++++ b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVGuideLoader.swift
+@@ -39,10 +39,17 @@ struct IPTVGuideLoader {
+     private static let maximumConcurrentFeeds = 2
+     private static let maximumMergedProgrammes = 250_000
+     private static let updateInterval: TimeInterval = 1.5
+-    static let maximumTransferBytes = 128 * 1024 * 1024
++    static let maximumTransferBytes = IPTVXMLTV.maximumXMLBytes
+     private let session: URLSession
+     init(session: URLSession = .shared) { self.session = session }
+ 
++    /// A provider may need a while to put a big guide together: as long as Android gives it.
++    static func request(for url: URL, userAgent: String?) -> URLRequest {
++        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 90)
++        request.setValue(IPTVUserAgent.resolved(userAgent), forHTTPHeaderField: "User-Agent")
++        return request
++    }
++
+     func load(
+         url: URL,
+         channelIDs: Set<String>,
+@@ -55,9 +62,7 @@ struct IPTVGuideLoader {
+         try Task.checkCancellation()
+         guard let scheme = url.scheme?.lowercased(), ["http", "https"].contains(scheme),
+               let host = url.host, !host.isEmpty else { throw IPTVGuideLoadError.invalidURL }
+-        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 30)
+-        request.setValue(IPTVUserAgent.resolved(userAgent), forHTTPHeaderField: "User-Agent")
+-        let response = try await IPTVGuideDataReceiver().load(request, in: session)
++        let response = try await IPTVGuideDataReceiver().load(Self.request(for: url, userAgent: userAgent), in: session)
+         try Task.checkCancellation()
+         let payload = response
+         let responseHost = payload.responseURL?.host?.lowercased()
+@@ -138,6 +143,7 @@ struct IPTVGuideLoader {
+         // Keep the earliest advertised feed as the deterministic winner for duplicate slots.
+         var nextIndex = 0
+         var failedFeedCount = 0
++        let lastFailure = LastFailure()
+         var published: [ProgrammeKey: (feed: Int, programme: IPTVProgramme)] = [:]
+         var lastPublishedAt: Date?
+         var hasUnpublishedChanges = false
+@@ -145,7 +151,11 @@ struct IPTVGuideLoader {
+         try await withThrowingTaskGroup(of: (Int, [IPTVProgramme]?).self) { group in
+             func enqueue(_ index: Int) {
+                 let url = urls[index]
+-                group.addTask {
++                var extras = extras
++                extras.onDamage = { place in
++                    LiveTVLoadReport.shared.add("Guide: file \(index + 1) is damaged at \(place). Kept what was read before that.")
++                }
++                group.addTask { [extras] in
+                     do {
+                         return (index, try await self.load(
+                             url: url,
+@@ -159,6 +169,8 @@ struct IPTVGuideLoader {
+                     } catch is CancellationError {
+                         throw CancellationError()
+                     } catch {
++                        LiveTVLoadReport.shared.add("Guide: file \(index + 1) failed, \(LiveTVLoadReport.reason(error))")
++                        lastFailure.keep(error)
+                         return (index, nil)
+                     }
+                 }
+@@ -219,11 +231,19 @@ struct IPTVGuideLoader {
+         let programmes = try await sorting.value
+         try Task.checkCancellation()
+         guard failedFeedCount < urls.count else {
+-            throw IPTVGuideLoadError.invalidResponse
++            throw lastFailure.error ?? IPTVGuideLoadError.invalidResponse
+         }
+         return IPTVGuideBatch(programmes: programmes, failedFeedCount: failedFeedCount)
+     }
+ 
++    /// Why the last file failed, for when none of them could be read.
++    private final class LastFailure: @unchecked Sendable {
++        private let lock = NSLock()
++        private var kept: Error?
++        var error: Error? { lock.withLock { kept } }
++        func keep(_ error: Error) { lock.withLock { kept = error } }
++    }
++
+     private struct ProgrammeKey: Hashable {
+         let channelID: String
+         let start: Date
+diff --git a/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVXMLTV.swift b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVXMLTV.swift
+index 96c6141..27c5f15 100644
+--- a/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVXMLTV.swift
++++ b/tvosApp/NuvioTV/Sources/Core/IPTV/IPTVXMLTV.swift
+@@ -64,7 +64,8 @@ enum IPTVXMLTVError: Error, Equatable { case invalidDocument, tooLarge }
+ /// Reads only programmes relevant to the requested channels and time window.
+ /// Does not fetch a guide or persist it; callers decide how to handle failure.
+ enum IPTVXMLTV {
+-    static let maximumXMLBytes = 128 * 1024 * 1024
++    /// A guide is read from a file, piece by piece, so this only keeps the storage from filling up.
++    static let maximumXMLBytes = 512 * 1024 * 1024
+     static let maximumProgrammes = 150_000
+     /// Descriptions are kept up to here in all, so that a very big guide still fits in memory.
+     static let maximumDetailCharacters = 12_000_000
+@@ -139,9 +140,13 @@ enum IPTVXMLTV {
+         )
+         parser.delegate = reader
+         parser.shouldResolveExternalEntities = false
+-        guard parser.parse(), reader.sawRoot else {
+-            if reader.exceededLimit { throw IPTVXMLTVError.tooLarge }
+-            throw IPTVXMLTVError.invalidDocument
++        let isWhole = parser.parse()
++        try Task.checkCancellation()
++        guard reader.sawRoot else { throw IPTVXMLTVError.invalidDocument }
++        if !isWhole, !reader.isFull {
++            // Damaged or cut off somewhere: what came before that is still good.
++            guard !reader.programmes.isEmpty else { throw IPTVXMLTVError.invalidDocument }
++            extras.onDamage?("line \(parser.lineNumber) (code \((parser.parserError as NSError?)?.code ?? 0))")
+         }
+         if !reader.listed.isEmpty { extras.onChannels?(reader.listed) }
+         return reader.programmes.sorted { $0.start < $1.start }
+@@ -177,6 +182,7 @@ enum IPTVXMLTV {
+         let window: Range<Date>
+         let assignedIDs: Set<String>
+         let listsChannels: Bool
++        let maximumShows: Int
+         /// Every channel of the file, by its first name.
+         var listed: [LiveTVGuideChannel] = []
+         var firstName: String?
+@@ -184,7 +190,11 @@ enum IPTVXMLTV {
+         var programmes: [IPTVProgramme] = []
+         var nameMatchedTargets: [String: [String]] = [:]
+         var sawRoot = false
+-        var exceededLimit = false
++        var isFull = false
++        /// Shows that start from here on are left out. Comes closer when there are too many.
++        var horizon: Date
++        /// Shows that end before this are left out. Moves up when there are too many.
++        var earliest: Date
+         var depth = 0
+         var current: (channels: [String], start: Date, end: Date)?
+         var currentChannelTagID: String?
+@@ -220,8 +230,11 @@ enum IPTVXMLTV {
+             self.channelNamesByID = channelNamesByID
+             self.timeOffsetSeconds = timeOffsetSeconds
+             self.window = window
++            horizon = window.upperBound
++            earliest = window.lowerBound
+             assignedIDs = extras.assignedIDs
+             listsChannels = extras.onChannels != nil
++            maximumShows = max(1, extras.maximumShows)
+         }
+ 
+         func parser(_ parser: XMLParser, didStartElement elementName: String, namespaceURI: String?, qualifiedName qName: String?, attributes: [String: String] = [:]) {
+@@ -252,7 +265,7 @@ enum IPTVXMLTV {
+                       let rawEnd = attributes["stop"], let parsedEnd = parseDate(rawEnd) else { return }
+                 let start = timeOffsetSeconds != 0 ? parsedStart.addingTimeInterval(timeOffsetSeconds) : parsedStart
+                 let end = timeOffsetSeconds != 0 ? parsedEnd.addingTimeInterval(timeOffsetSeconds) : parsedEnd
+-                guard start < end, start < window.upperBound, end > window.lowerBound else { return }
++                guard start < end, start < horizon, end > window.lowerBound else { return }
+                 current = (targets, start, end)
+             } else if elementName == "title", depth == 3, current != nil, title.isEmpty {
+                 readingTitle = true
+@@ -343,11 +356,13 @@ enum IPTVXMLTV {
+                 if !trimmed.isEmpty {
+                     let programme = detailed(entry, title: trimmed)
+                     for targetChannelID in entry.channels {
+-                        guard programmes.count < IPTVXMLTV.maximumProgrammes else {
+-                            exceededLimit = true
++                        if programmes.count >= maximumShows { makeRoom() }
++                        guard programmes.count < maximumShows else {
++                            isFull = true
+                             parser.abortParsing()
+                             return
+                         }
++                        guard entry.start < horizon, entry.end > earliest else { break }
+                         programmes.append(programme.on(targetChannelID))
+                     }
+                 }
+@@ -356,6 +371,21 @@ enum IPTVXMLTV {
+             depth -= 1
+         }
+ 
++        /// Makes room: first without what is over for some hours, then without the last quarter in time,
++        /// so that every channel keeps what is on now and next.
++        private func makeRoom() {
++            let recent = Date().addingTimeInterval(-3 * 3_600)
++            if earliest < recent {
++                earliest = recent
++                programmes.removeAll { $0.end <= recent }
++                if programmes.count < maximumShows { return }
++            }
++            let starts = programmes.map(\.start).sorted()
++            guard let first = starts.first, let latest = starts.dropFirst(starts.count * 3 / 4).first, latest > first else { return }
++            horizon = latest
++            programmes.removeAll { $0.start >= latest }
++        }
++
+         private func parseDate(_ text: String) -> Date? {
+             if let date = Self.fixedWidthDate(text) { return date }
+             let value = text.trimmingCharacters(in: .whitespacesAndNewlines)
+diff --git a/tvosApp/NuvioTV/Sources/Core/IPTV/LiveTVGuideChannels.swift b/tvosApp/NuvioTV/Sources/Core/IPTV/LiveTVGuideChannels.swift
+index 3ac5e02..cdba5e5 100644
+--- a/tvosApp/NuvioTV/Sources/Core/IPTV/LiveTVGuideChannels.swift
++++ b/tvosApp/NuvioTV/Sources/Core/IPTV/LiveTVGuideChannels.swift
+@@ -13,6 +13,10 @@ struct IPTVGuideExtras: Sendable {
+     var assignedIDs: Set<String> = []
+     /// Told every channel the file lists.
+     var onChannels: (@Sendable ([LiveTVGuideChannel]) -> Void)?
++    /// Told where a guide is damaged, when what came before that is kept.
++    var onDamage: (@Sendable (String) -> Void)?
++    /// With more than this, the soonest shows are kept.
++    var maximumShows = IPTVXMLTV.maximumProgrammes
+ 
+     static let none = IPTVGuideExtras()
+ }
