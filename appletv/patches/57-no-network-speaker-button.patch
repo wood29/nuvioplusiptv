@@ -1,0 +1,87 @@
+diff --git a/tvosApp/NuvioTV/Sources/UI/Player/PlayerControls.swift b/tvosApp/NuvioTV/Sources/UI/Player/PlayerControls.swift
+index 6f31446..47dff64 100644
+--- a/tvosApp/NuvioTV/Sources/UI/Player/PlayerControls.swift
++++ b/tvosApp/NuvioTV/Sources/UI/Player/PlayerControls.swift
+@@ -5766,8 +5766,6 @@ struct PlayerSettingsPanel: View {
+                     ) {
+                         viewModel.setAudioDelayPerDeviceEnabled(!viewModel.isAudioDelayPerDeviceEnabled)
+                     }
+-
+-                    audioOutputSection
+                 }
+                 .padding(.vertical, 6)
+                 .padding(.bottom, 26)
+@@ -5778,47 +5776,6 @@ struct PlayerSettingsPanel: View {
+         .frame(maxWidth: .infinity, alignment: .leading)
+     }
+ 
+-    private var audioOutputSection: some View {
+-        VStack(alignment: .leading, spacing: 10) {
+-            Text(L10n.string("player_audio_output", fallback: "Audio Output"))
+-                .font(.system(size: 27, weight: .semibold))
+-                .foregroundColor(.white)
+-
+-            HStack(spacing: 16) {
+-                Image(systemName: "airplayaudio")
+-                    .font(.system(size: 26, weight: .semibold))
+-                    .foregroundColor(.white)
+-
+-                VStack(alignment: .leading, spacing: 4) {
+-                    Text(viewModel.currentAudioRouteDescription)
+-                        .font(.system(size: 22, weight: .semibold))
+-                        .foregroundColor(.white)
+-                        .lineLimit(1)
+-
+-                    Text(L10n.string(
+-                        "player_audio_output_hint",
+-                        fallback: "Control volume with Siri Remote ± or hold TV button"
+-                    ))
+-                        .font(.system(size: 17, weight: .medium))
+-                        .foregroundColor(.white.opacity(0.5))
+-                        .lineLimit(1)
+-                }
+-
+-                Spacer(minLength: 8)
+-
+-                SystemAudioRoutePicker()
+-                    .frame(width: 80, height: 50)
+-            }
+-            .padding(.horizontal, 22)
+-            .padding(.vertical, 14)
+-            .frame(maxWidth: .infinity, alignment: .leading)
+-            .background(
+-                RoundedRectangle(cornerRadius: 18, style: .continuous)
+-                    .fill(Color.white.opacity(0.07))
+-            )
+-        }
+-    }
+-
+     private func audioStepper(
+         title: String,
+         value: String,
+@@ -6377,25 +6334,6 @@ struct PlayerSettingsPanel: View {
+     }
+ }
+ 
+-struct SystemAudioRoutePicker: UIViewRepresentable {
+-    var tintColor: UIColor = .white
+-    var activeTintColor: UIColor = .white
+-
+-    func makeUIView(context: Context) -> AVRoutePickerView {
+-        let picker = AVRoutePickerView()
+-        picker.prioritizesVideoDevices = false
+-        picker.tintColor = tintColor
+-        picker.activeTintColor = activeTintColor
+-        picker.backgroundColor = .clear
+-        return picker
+-    }
+-
+-    func updateUIView(_ uiView: AVRoutePickerView, context: Context) {
+-        uiView.tintColor = tintColor
+-        uiView.activeTintColor = activeTintColor
+-    }
+-}
+-
+ private struct PlaybackLogsPage: View {
+     @State private var entries: [PlaybackDiagnosticLogEntry] = []
+     @State private var isRefreshPaused = false
