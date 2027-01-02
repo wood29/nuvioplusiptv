@@ -1,0 +1,379 @@
+diff --git a/Vendor/AetherEngine/Sources/AetherEngine/AetherEngine.swift b/Vendor/AetherEngine/Sources/AetherEngine/AetherEngine.swift
+index a98a41b..dc4f141 100644
+--- a/Vendor/AetherEngine/Sources/AetherEngine/AetherEngine.swift
++++ b/Vendor/AetherEngine/Sources/AetherEngine/AetherEngine.swift
+@@ -3198,7 +3198,13 @@ public final class AetherEngine: ObservableObject {
+         case .sessionCommands:
+             return SystemNowPlayingSink(infoCenter: nil, commands: SharedRemoteCommandSurface(center: sessionCenter))
+         case .sharedCenter(let commands):
++            #if os(tvOS)
++            // avonio: one command on the shared center makes tvOS treat the app as long-form audio until it
++            // is closed, and its sound then goes to a network speaker.
++            return SystemNowPlayingSink(commands: nil)
++            #else
+             return SystemNowPlayingSink(commands: commands ? SharedRemoteCommandSurface() : nil)
++            #endif
+         case .none:
+             return SystemNowPlayingSink(infoCenter: nil, commands: nil)
+         }
+@@ -5836,17 +5842,14 @@ public final class AetherEngine: ObservableObject {
+     }
+ 
+     #if os(iOS) || os(tvOS)
+-    /// Route-sharing policy the engine declares with the session category. Platform-split (#116):
+-    /// tvOS keeps `.longFormAudio` for HDMI route negotiation (#24); on iOS that policy marks the
++    /// Route-sharing policy the engine declares with the session category. (#116)
++    /// avonio: tvOS declares `.default` too. Long form sends the sound to the shared long-form output, a
++    /// network speaker, although the Apple TV is set to play through the television. On iOS it marks the
+     /// process as a long-form audio client, which pins AVKit's
+     /// `AVPictureInPictureController.isPictureInPicturePossible` to false for any host-built PiP
+     /// controller around the engine's player layer, so iOS declares `.default`.
+-    #if os(tvOS)
+-    nonisolated static let audioSessionRouteSharingPolicy: AVAudioSession.RouteSharingPolicy = .longFormAudio
+-    #else
+     nonisolated static let audioSessionRouteSharingPolicy: AVAudioSession.RouteSharingPolicy = .default
+     #endif
+-    #endif
+ 
+     /// AE#1148: what `loadSession` calls first, for every route. A test swaps it to see the call
+     /// without sweeping the process's real temporary directory.
+diff --git a/Vendor/AetherEngine/Tests/AetherEngineTests/AudioSessionRouteSharingPolicyTests.swift b/Vendor/AetherEngine/Tests/AetherEngineTests/AudioSessionRouteSharingPolicyTests.swift
+index f487e3c..51e8f72 100644
+--- a/Vendor/AetherEngine/Tests/AetherEngineTests/AudioSessionRouteSharingPolicyTests.swift
++++ b/Vendor/AetherEngine/Tests/AetherEngineTests/AudioSessionRouteSharingPolicyTests.swift
+@@ -6,27 +6,21 @@ import XCTest
+ /// Issue #116: `.longFormAudio` marks the process as a long-form audio client. On iOS that makes
+ /// `AVPictureInPictureController.isPictureInPicturePossible` permanently false for hosts that build
+ /// a PiP controller around the engine's player layer, and since the engine re-declares the policy on
+-/// every init (from a detached task, #114), hosts cannot durably opt out. The policy is therefore
+-/// platform-split: tvOS keeps `.longFormAudio` (HDMI route negotiation, #24), iOS declares `.default`.
++/// every init (from a detached task, #114), hosts cannot durably opt out.
++/// avonio: tvOS declares `.default` too, so the sound follows the audio output set on the Apple TV.
+ final class AudioSessionRouteSharingPolicyTests: XCTestCase {
+ 
+-    private var expected: AVAudioSession.RouteSharingPolicy {
+-        #if os(tvOS)
+-        return .longFormAudio
+-        #else
+-        return .default
+-        #endif
+-    }
++    private let expected = AVAudioSession.RouteSharingPolicy.default
+ 
+     @MainActor
+-    func testEngineDeclaresPlatformSplitRouteSharingPolicy() async throws {
++    func testEngineDeclaresDefaultRouteSharingPolicy() async throws {
+         XCTAssertEqual(AetherEngine.audioSessionRouteSharingPolicy, expected,
+-                       "iOS must not declare .longFormAudio, it disables AVKit PiP for hosts (#116)")
++                       "long form disables AVKit PiP on iOS (#116) and sends the sound to a network speaker on tvOS")
+ 
+         let engine = try AetherEngine()
+         await engine.awaitAudioSessionCategoryConfigured()
+         XCTAssertEqual(AVAudioSession.sharedInstance().routeSharingPolicy, expected,
+-                       "init() must declare the platform policy on the shared session")
++                       "init() must declare the policy on the shared session")
+     }
+ }
+ #endif
+diff --git a/tvosApp/NuvioTV/Sources/Core/Player/AetherPlaybackController.swift b/tvosApp/NuvioTV/Sources/Core/Player/AetherPlaybackController.swift
+index d4a01fa..c48fd03 100644
+--- a/tvosApp/NuvioTV/Sources/Core/Player/AetherPlaybackController.swift
++++ b/tvosApp/NuvioTV/Sources/Core/Player/AetherPlaybackController.swift
+@@ -4818,7 +4818,7 @@ final class AetherPlaybackController: UIViewController, PlaybackEngineControllin
+             .sink { [weak self] event in self?.subtitleOverlayState.secondaryASSReloadSignal.send(event) }
+             .store(in: &cancellables)
+         #if os(tvOS) || os(iOS)
+-        self.engine.ownsVideoNowPlayingSession = true
++        self.engine.ownsVideoNowPlayingSession = PlayerSystemNowPlaying.isUsed
+         // On the software route the engine binds the shared remote commands along with its card (see
+         // `load`). `installRemoteCommands` already answers them, Watch Party included, so this keeps the
+         // engine from performing each one a second time.
+@@ -6172,7 +6172,7 @@ final class AetherPlaybackController: UIViewController, PlaybackEngineControllin
+         sourceProbe = probe
+ 
+         #if os(tvOS) || os(iOS)
+-        engine.ownsVideoNowPlayingSession = true
++        engine.ownsVideoNowPlayingSession = PlayerSystemNowPlaying.isUsed
+         var nowPlaying: [String: Any] = [:]
+         if let title = request.nowPlayingTitle ?? request.streamName, !title.isEmpty {
+             nowPlaying[MPMediaItemPropertyTitle] = title
+@@ -6348,7 +6348,7 @@ final class AetherPlaybackController: UIViewController, PlaybackEngineControllin
+         #if os(tvOS) || os(iOS)
+         // The software route has no AVPlayer to publish a Now Playing card from, so the engine writes the
+         // shared one. Not for live: a session handed back to the inline preview would keep the card.
+-        engine.ownsSoftwareNowPlaying = !request.isLiveStream
++        engine.ownsSoftwareNowPlaying = PlayerSystemNowPlaying.isUsed && !request.isLiveStream
+         var nowPlaying: [String: Any] = [:]
+         if let title = request.nowPlayingTitle ?? request.streamName, !title.isEmpty {
+             nowPlaying[MPMediaItemPropertyTitle] = title
+@@ -7657,15 +7657,20 @@ final class AetherPlaybackController: UIViewController, PlaybackEngineControllin
+         didConfigureRemoteCommands = true
+         remoteCommandCenter = sessionCenter
+ 
++        #if os(tvOS)
++        // Never on the shared center, see `PlayerSystemNowPlaying`.
++        if let sessionCenter { installRemoteCommands(sessionCenter) }
++        #else
+         let sharedCenter = MPRemoteCommandCenter.shared()
+         installRemoteCommands(sharedCenter)
+         if let sessionCenter, sessionCenter !== sharedCenter {
+             installRemoteCommands(sessionCenter)
+         }
++        #endif
+     }
+ 
+     private func installRemoteCommands(_ center: MPRemoteCommandCenter) {
+-        let isSharedRemoteCommandCenter = center === MPRemoteCommandCenter.shared()
++        let isSharedRemoteCommandCenter = center !== remoteCommandCenter
+         let action: @MainActor @Sendable (PlayerRemoteIntent) -> Void = { [weak self] intent in
+             guard let self else { return }
+             let resolvedIntent = intent.resolvingPauseAsPlay(self.engine.pauseCommandMeansPlay)
+diff --git a/tvosApp/NuvioTV/Sources/Core/Player/MPVPlaybackController.swift b/tvosApp/NuvioTV/Sources/Core/Player/MPVPlaybackController.swift
+index a92d157..8a14b8b 100644
+--- a/tvosApp/NuvioTV/Sources/Core/Player/MPVPlaybackController.swift
++++ b/tvosApp/NuvioTV/Sources/Core/Player/MPVPlaybackController.swift
+@@ -2301,14 +2301,18 @@ final class MPVPlayerViewController: UIViewController, PlaybackEngineControlling
+         info[MPNowPlayingInfoPropertyElapsedPlaybackTime] = Double(positionMs) / 1000.0
+         info[MPMediaItemPropertyPlaybackDuration] = Double(durationMs) / 1000.0
+         info[MPNowPlayingInfoPropertyPlaybackRate] = isPlayerPlaying ? Double(currentSpeed) : 0.0
++        #if !os(tvOS)
+         MPNowPlayingInfoCenter.default().nowPlayingInfo = info
++        #endif
+     }
+ 
+     private func setupMPVRemoteCommandsIfNeeded() {
++        #if !os(tvOS) // Never on tvOS, see `PlayerSystemNowPlaying`.
+         guard !didConfigureMPVRemoteCommands else { return }
+         didConfigureMPVRemoteCommands = true
+         let center = MPRemoteCommandCenter.shared()
+         installRemoteCommands(center)
++        #endif
+     }
+ 
+     private func installRemoteCommands(_ center: MPRemoteCommandCenter) {
+@@ -2994,7 +2998,9 @@ final class MPVPlayerViewController: UIViewController, PlaybackEngineControlling
+         artworkLoadTask?.cancel()
+         artworkLoadTask = nil
+         currentMediaArtwork = nil
++        #if !os(tvOS)
+         MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
++        #endif
+         teardownMPVRemoteCommands()
+         #endif
+         guard let ctx = mpv else { return }
+diff --git a/tvosApp/NuvioTV/Sources/Core/Player/PictureInPictureManager.swift b/tvosApp/NuvioTV/Sources/Core/Player/PictureInPictureManager.swift
+index 0f41e31..f08e0db 100644
+--- a/tvosApp/NuvioTV/Sources/Core/Player/PictureInPictureManager.swift
++++ b/tvosApp/NuvioTV/Sources/Core/Player/PictureInPictureManager.swift
+@@ -410,6 +410,7 @@ extension PictureInPictureManager: @preconcurrency AVPictureInPictureControllerD
+         let failedCoordinator = activeCoordinator
+         let failedAetherController = activeAetherController
+         print("[PictureInPicture] failedToStartPictureInPictureWithError: \(error.localizedDescription)")
++        PlaybackAudioSession.followSystemOutput()
+         activeAetherController?.engine.setNativeSubtitleRendering(false)
+         activeAetherController?.engine.pictureInPictureActive = false
+         guard sessionGeneration == failedGeneration, pipController === pictureInPictureController else { return }
+@@ -436,6 +437,7 @@ extension PictureInPictureManager: @preconcurrency AVPictureInPictureControllerD
+         let stoppedPendingPiP = pipStartState.isStarting
+         let stoppedConfirmedPiP = pipStartState.stop()
+         print("[PictureInPicture] didStopPictureInPicture (isRestoringUI=\(isRestoringUI))")
++        PlaybackAudioSession.followSystemOutput()
+         isPictureInPictureActive = false
+         guard sessionGeneration == stoppedGeneration, pipController === pictureInPictureController else { return }
+         activeAetherController?.engine.setNativeSubtitleRendering(false)
+diff --git a/tvosApp/NuvioTV/Sources/Core/Player/PlaybackWakeLock.swift b/tvosApp/NuvioTV/Sources/Core/Player/PlaybackWakeLock.swift
+index 5db67a2..5d2c43c 100644
+--- a/tvosApp/NuvioTV/Sources/Core/Player/PlaybackWakeLock.swift
++++ b/tvosApp/NuvioTV/Sources/Core/Player/PlaybackWakeLock.swift
+@@ -12,7 +12,7 @@ enum PlaybackAudioSession {
+             let session = AVAudioSession.sharedInstance()
+             do {
+                 #if os(tvOS)
+-                try session.setCategory(.playback, mode: .moviePlayback, policy: .longFormAudio)
++                try session.setCategory(.playback, mode: .moviePlayback, policy: .default)
+                 #else
+                 try session.setCategory(.playback, mode: .moviePlayback)
+                 #endif
+@@ -22,6 +22,22 @@ enum PlaybackAudioSession {
+             }
+         }
+     }
++
++    /// Picture in picture declares long-form audio for the whole app, which sends the sound to a network
++    /// speaker. Once it has closed, the sound follows the output set on the Apple TV again.
++    static func followSystemOutput() {
++        #if os(tvOS)
++        queue.async {
++            let session = AVAudioSession.sharedInstance()
++            guard session.routeSharingPolicy != .default else { return }
++            do {
++                try session.setCategory(.playback, mode: .moviePlayback, policy: .default)
++            } catch {
++                print("[PlaybackAudioSession] policy not restored: \(error.localizedDescription)")
++            }
++        }
++        #endif
++    }
+ }
+ 
+ /// Whether the player session should block Apple TV screensaver / Sleep After.
+diff --git a/tvosApp/NuvioTV/Sources/Core/Player/PlayerRemoteCommandTargets.swift b/tvosApp/NuvioTV/Sources/Core/Player/PlayerRemoteCommandTargets.swift
+index 418e534..72ef626 100644
+--- a/tvosApp/NuvioTV/Sources/Core/Player/PlayerRemoteCommandTargets.swift
++++ b/tvosApp/NuvioTV/Sources/Core/Player/PlayerRemoteCommandTargets.swift
+@@ -1,6 +1,19 @@
+ import Foundation
+ import MediaPlayer
+ 
++/// Whether the player registers with the system's Now Playing (card, its own session and remote commands).
++///
++/// Not on tvOS: a registered remote command makes the system treat the app as long-form audio until it is
++/// closed, and the sound goes to a network speaker instead of the output set on the Apple TV. The Siri
++/// Remote reaches the player screen directly and does not need it.
++enum PlayerSystemNowPlaying {
++    #if os(tvOS)
++    static let isUsed = false
++    #else
++    static let isUsed = true
++    #endif
++}
++
+ /// Values copied out of MediaPlayer callbacks before crossing to the main actor.
+ enum PlayerRemoteIntent: Sendable, Equatable {
+     case play, pause, toggle, position(Double), skip(Double)
+diff --git a/tvosApp/NuvioTVTests/PlayerControlsSettingsTests.swift b/tvosApp/NuvioTVTests/PlayerControlsSettingsTests.swift
+index 062b8aa..0ac5594 100644
+--- a/tvosApp/NuvioTVTests/PlayerControlsSettingsTests.swift
++++ b/tvosApp/NuvioTVTests/PlayerControlsSettingsTests.swift
+@@ -1214,7 +1214,7 @@ final class PlayerControlsSettingsTests: XCTestCase {
+             XCTFail("AetherEngine should initialize in the test environment")
+             return
+         }
+-        XCTAssertTrue(controller.engine.ownsVideoNowPlayingSession)
++        XCTAssertEqual(controller.engine.ownsVideoNowPlayingSession, PlayerSystemNowPlaying.isUsed)
+         controller.destroyPlayer()
+     }
+ 
+@@ -1225,7 +1225,7 @@ final class PlayerControlsSettingsTests: XCTestCase {
+         defer { controller.destroyPlayer() }
+         let url = URL(fileURLWithPath: "/nonexistent/now-playing.mkv")
+         controller.load(PlaybackLoadRequest(videoURL: url), generation: 1)
+-        XCTAssertTrue(controller.engine.ownsSoftwareNowPlaying)
++        XCTAssertEqual(controller.engine.ownsSoftwareNowPlaying, PlayerSystemNowPlaying.isUsed)
+         controller.load(PlaybackLoadRequest(videoURL: url, isLiveStream: true), generation: 2)
+         XCTAssertFalse(controller.engine.ownsSoftwareNowPlaying)
+     }
+diff --git a/tvosApp/NuvioTVTests/SoundFollowsAppleTVTests.swift b/tvosApp/NuvioTVTests/SoundFollowsAppleTVTests.swift
+new file mode 100644
+index 0000000..8c389a7
+--- /dev/null
++++ b/tvosApp/NuvioTVTests/SoundFollowsAppleTVTests.swift
+@@ -0,0 +1,108 @@
++import AVFoundation
++import MediaPlayer
++import XCTest
++@testable import AetherEngine
++@testable import NuvioTV
++
++/// One remote command on the shared center, or a long-form policy, sends the app's sound to a network
++/// speaker although the Apple TV is set to play through the television. It lasts until the app is closed,
++/// so no part of the app or the engine may do it on tvOS.
++final class SoundFollowsAppleTVTests: XCTestCase {
++    private static let forbidden = ["MPRemoteCommandCenter.shared()", "MPNowPlayingInfoCenter.default()", ".longFormAudio"]
++
++    func testNoTVCodeRegistersOrAsksForLongForm() throws {
++        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
++        var read = 0
++        var found: [String] = []
++        for folder in ["tvosApp/NuvioTV/Sources", "Vendor/AetherEngine/Sources/AetherEngine"] {
++            let files = try XCTUnwrap(FileManager.default.enumerator(at: root.appendingPathComponent(folder), includingPropertiesForKeys: nil))
++            for case let file as URL in files where file.pathExtension == "swift" {
++                read += 1
++                let text = try String(contentsOf: file, encoding: .utf8)
++                guard Self.forbidden.contains(where: text.contains) else { continue }
++                found += Self.linesOnTV(text).map { "\(file.lastPathComponent): \($0)" }
++            }
++        }
++        XCTAssertGreaterThan(read, 300, "the sources were not found")
++        // The engine's sink names the shared centers as defaults; `testEngineSinkTakesNoSharedCommands` covers it.
++        XCTAssertEqual(found.filter { !$0.hasPrefix("SoftwareNowPlaying.swift: ") }, [])
++    }
++
++    func testTheSearchSeesOnlyTVCode() {
++        let call = "MPRemoteCommandCenter.shared()"
++        XCTAssertEqual(Self.linesOnTV(call).count, 1)
++        XCTAssertEqual(Self.linesOnTV("#if os(tvOS) || os(iOS)\n\(call)\n#endif").count, 1)
++        XCTAssertEqual(Self.linesOnTV("#if !os(tvOS)\n\(call)\n#endif\n// \(call)").count, 0)
++        XCTAssertEqual(Self.linesOnTV("#if os(tvOS)\nx\n#else\n\(call)\n#endif").count, 0)
++        XCTAssertEqual(Self.linesOnTV("#if os(iOS)\nx\n#else\n\(call)\n#endif\n\(call)").count, 2)
++    }
++
++    /// The lines with a forbidden call that are compiled for tvOS. A condition it does not know counts as compiled.
++    private static func linesOnTV(_ text: String) -> [String] {
++        var open: [Bool] = []
++        var lines: [String] = []
++        for raw in text.split(separator: "\n") {
++            let line = raw.trimmingCharacters(in: .whitespaces)
++            if line.hasPrefix("#if ") {
++                let condition = line.components(separatedBy: "//")[0].dropFirst(4).trimmingCharacters(in: .whitespaces)
++                open.append(!["os(iOS)", "!os(tvOS)", "os(macOS)", "os(visionOS)"].contains(condition))
++            } else if line.hasPrefix("#else") || line.hasPrefix("#elseif") {
++                // Off only after a branch that is surely the TV's.
++                let before = open.popLast() ?? true
++                open.append(line == "#else" && before && Self.lastConditionIsTV(text, upTo: raw.startIndex) ? false : true)
++            } else if line.hasPrefix("#endif") {
++                _ = open.popLast()
++            } else if !open.contains(false), !line.hasPrefix("//"), forbidden.contains(where: line.contains) {
++                lines.append(line)
++            }
++        }
++        return lines
++    }
++
++    private static func lastConditionIsTV(_ text: String, upTo end: String.Index) -> Bool {
++        var depth = 0
++        for raw in text[..<end].split(separator: "\n").reversed() {
++            let line = raw.trimmingCharacters(in: .whitespaces)
++            if line.hasPrefix("#endif") { depth += 1 }
++            if line.hasPrefix("#if ") {
++                if depth == 0 { return line == "#if os(tvOS)" }
++                depth -= 1
++            }
++        }
++        return false
++    }
++
++    /// Live and film, on the native and the software route: no card, no session, no commands.
++    @MainActor
++    func testPlayerOptsOutOfSystemNowPlaying() throws {
++        let controller = try XCTUnwrap(AetherPlaybackController())
++        defer { controller.destroyPlayer() }
++        let url = URL(fileURLWithPath: "/nonexistent/sound.mkv")
++        for (generation, live) in [(UInt64(1), false), (2, true)] {
++            controller.load(PlaybackLoadRequest(videoURL: url, isLiveStream: live), generation: generation)
++            XCTAssertFalse(controller.engine.ownsVideoNowPlayingSession)
++            XCTAssertFalse(controller.engine.ownsSoftwareNowPlaying)
++            XCTAssertNil(controller.engine.videoNowPlayingSession)
++        }
++    }
++
++    @MainActor
++    func testEngineSinkTakesNoSharedCommands() throws {
++        let engine = try AetherEngine()
++        let sink = engine.makeNowPlayingSink(.sharedCenter(commands: true), nil)
++        sink.activate(skipInterval: 10) { _ in }
++        defer { sink.deactivate(clearCard: true) }
++        let commands = try XCTUnwrap(Mirror(reflecting: sink).children.first { $0.label == "commands" })
++        XCTAssertEqual(Mirror(reflecting: commands.value).children.count, 0, "the sink holds a command center")
++    }
++
++    @MainActor
++    func testPolicyReturnsAfterPictureInPicture() async throws {
++        let session = AVAudioSession.sharedInstance()
++        try session.setCategory(.playback, mode: .moviePlayback, policy: .longFormAudio)
++        XCTAssertEqual(session.routeSharingPolicy, .longFormAudio)
++        PlaybackAudioSession.followSystemOutput()
++        for _ in 0..<50 where session.routeSharingPolicy != .default { try await Task.sleep(for: .milliseconds(20)) }
++        XCTAssertEqual(session.routeSharingPolicy, .default)
++    }
++}
